@@ -1,0 +1,19 @@
+"""BTS Reporting Carrier On-Time Performance, monthly zip from transtats.bts.gov.
+The file URL pattern changes occasionally: if the download fails, grab the file by hand
+from the TranStats page and drop the zip into data/raw/bts/."""
+import zipfile
+from pathlib import Path
+import pandas as pd
+
+KEEP = ["FlightDate", "Reporting_Airline", "Origin", "Dest", "CRSDepTime", "DepDelay",
+        "ArrDelay", "ArrDel15", "Cancelled", "Diverted"]
+
+
+def load_zip(path: Path, airlines: list[str], hubs: list[str], threshold: int = 15) -> pd.DataFrame:
+    with zipfile.ZipFile(path) as z:
+        name = next(n for n in z.namelist() if n.lower().endswith(".csv"))
+        df = pd.read_csv(z.open(name), usecols=KEEP, low_memory=False)
+    df = df[df["Reporting_Airline"].isin(airlines) & (df["Origin"].isin(hubs) | df["Dest"].isin(hubs))]
+    df = df[(df["Cancelled"] == 0) & (df["Diverted"] == 0)].copy()
+    df["delayed"] = (df["ArrDelay"] >= threshold).astype(int)
+    return df

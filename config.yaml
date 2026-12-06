@@ -1,0 +1,9 @@
+# Delay Radar scope: 5 airlines, each at its main hub.
+airlines:
+  - {name: Delta,     bts_code: DL, callsign_prefix: DAL, hub: ATL}
+  - {name: American,  bts_code: AA, callsign_prefix: AAL, hub: DFW}
+  - {name: United,    bts_code: UA, callsign_prefix: UAL, hub: IAH}
+  - {name: Southwest, bts_code: WN, callsign_prefix: SWA, hub: LAS}
+  - {name: Alaska,    bts_code: AS, callsign_prefix: ASA, hub: SEA}
+delay_threshold_minutes: 15
+poll_minutes: 15

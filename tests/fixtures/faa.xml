@@ -1,0 +1,9 @@
+<AIRPORT_STATUS_INFORMATION>
+  <Update_Time>Sat Dec 05 23:00:00 2026 GMT</Update_Time>
+  <Delay_type><Name>Ground Delay Programs</Name>
+    <Ground_Delay_List><Ground_Delay><ARPT>SEA</ARPT><Reason>low ceilings</Reason><Avg>45 minutes</Avg><Max>2 hours</Max></Ground_Delay></Ground_Delay_List>
+  </Delay_type>
+  <Delay_type><Name>Airport Closures</Name>
+    <Airport_Closure_List><Airport><ARPT>LAS</ARPT><Reason>!LAS 10/160 LAS AD AP CLSD TO NON SKED TRANSIENT GA ACFT EXC 24HR PPR</Reason><Start>Oct 28 at 19:26 UTC.</Start><Reopen>Jan 27 at 23:00 UTC.</Reopen></Airport></Airport_Closure_List>
+  </Delay_type>
+</AIRPORT_STATUS_INFORMATION>
