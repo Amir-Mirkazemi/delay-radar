@@ -1,0 +1,32 @@
+import zipfile
+from pathlib import Path
+import pandas as pd
+from delay_radar.build_dataset import build
+
+CFG = {"delay_threshold_minutes": 15, "airlines": [
+    {"name": "Delta", "bts_code": "DL", "hub": "ATL"}, {"name": "Alaska", "bts_code": "AS", "hub": "SEA"}]}
+
+
+def make_zip(path: Path):
+    rows = [  # FlightDate, airline, origin, dest, CRSDepTime, DepDelay, ArrDelay, ArrDel15, Cancelled, Diverted
+        ("2026-08-01", "DL", "ATL", "JFK", 1830, 20, 5, 0, 0, 0),    # departure late at hub -> delayed
+        ("2026-08-01", "DL", "JFK", "ATL", 900, 0, 30, 1, 0, 0),     # arrival late at hub -> delayed
+        ("2026-08-01", "DL", "JFK", "ATL", 1000, 40, 2, 0, 0, 0),    # left JFK late but arrived on time -> not delayed
+        ("2026-08-01", "DL", "SEA", "ATL", 1200, 0, 0, 0, 0, 0),     # Delta flight, ATL is dest: kept
+        ("2026-08-01", "DL", "LAX", "SEA", 1200, 0, 99, 1, 0, 0),    # Delta not touching ATL: dropped
+        ("2026-08-01", "AS", "SEA", "LAX", 700, 0, 0, 0, 1, 0),      # cancelled: dropped
+    ]
+    df = pd.DataFrame(rows, columns=["FlightDate", "Reporting_Airline", "Origin", "Dest", "CRSDepTime",
+                                     "DepDelay", "ArrDelay", "ArrDel15", "Cancelled", "Diverted"])
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("x.csv", df.to_csv(index=False))
+
+
+def test_build_target_is_measured_at_hub(tmp_path):
+    make_zip(tmp_path / "On_Time_test.zip")
+    out = build(tmp_path, CFG)
+    assert len(out) == 4
+    dep = out[out.direction == "departure"].iloc[0]
+    assert dep.delayed == 1 and dep.sched_hour == 18
+    arr = out[(out.direction == "arrival") & (out.other_airport == "JFK")].sort_values("sched_hour")
+    assert list(arr.delayed) == [1, 0]
