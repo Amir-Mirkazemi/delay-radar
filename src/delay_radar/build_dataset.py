@@ -34,7 +34,10 @@ def build(raw_dir: Path, cfg: dict) -> pd.DataFrame:
     df["direction"] = (df["Origin"] == df["hub"]).map({True: "departure", False: "arrival"})
     df["other_airport"] = df["Dest"].where(df["direction"] == "departure", df["Origin"])
     delay = df["DepDelay"].where(df["direction"] == "departure", df["ArrDelay"])
-    df = df.assign(delay_min=delay).dropna(subset=["delay_min", "CRSDepTime"])
+    # Hour that matters is the hour AT THE HUB (local): scheduled departure for departures,
+    # scheduled arrival for arrivals (CRSDepTime of an arrival is the origin's clock).
+    sched = df["CRSDepTime"].where(df["direction"] == "departure", df["CRSArrTime"])
+    df = df.assign(delay_min=delay, sched_time=sched).dropna(subset=["delay_min", "sched_time"])
     df["delayed"] = (df["delay_min"] >= thr).astype(int)
 
     date = pd.to_datetime(df["FlightDate"])
@@ -46,7 +49,7 @@ def build(raw_dir: Path, cfg: dict) -> pd.DataFrame:
         "other_airport": df["other_airport"],
         "month": date.dt.month,
         "day_of_week": date.dt.dayofweek,
-        "sched_hour": (df["CRSDepTime"].astype(int) // 100).clip(upper=23),
+        "sched_hour": (df["sched_time"].astype(int) // 100).clip(upper=23),
         "delay_min": df["delay_min"],
         "delayed": df["delayed"],
     })

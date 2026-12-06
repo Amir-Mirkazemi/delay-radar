@@ -5,7 +5,7 @@ import zipfile
 from pathlib import Path
 import pandas as pd
 
-KEEP = ["FlightDate", "Reporting_Airline", "Origin", "Dest", "CRSDepTime", "DepDelay",
+KEEP = ["FlightDate", "Reporting_Airline", "Origin", "Dest", "CRSDepTime", "CRSArrTime", "DepDelay",
         "ArrDelay", "ArrDel15", "Cancelled", "Diverted"]
 
 
