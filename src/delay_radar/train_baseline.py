@@ -12,6 +12,7 @@ from delay_radar.config import ROOT
 CAT = ["airline", "direction", "other_airport"]
 NUM = ["month", "day_of_week", "sched_hour"]
 CHAIN = ["prev_dep_delay", "prev_arr_delay"]
+HISTORY = ["prev2_arr_delay", "turnaround_slack_min", "leg_number_today"]
 RECENT = ["hub_recent_n", "hub_recent_late_rate"]
 WEATHER = ["temp_f", "vis_mi", "wind_kt", "gust_kt", "precip_in", "ceiling_ft", "thunder"]
 
@@ -22,6 +23,13 @@ def split_by_day(df: pd.DataFrame, test_frac: float = 0.2, seed: int = 42):
     test_days = set(rng.choice(days, size=int(len(days) * test_frac), replace=False))
     is_test = df["flight_date"].dt.normalize().isin(test_days)
     return df[~is_test], df[is_test]
+
+
+def split_future(df: pd.DataFrame, test_days: int = 61):
+    """Strict future test: train on everything before the last `test_days` days, test on those.
+    This is how the model would really be used (never sees the future)."""
+    cutoff = df["flight_date"].max() - pd.Timedelta(days=test_days)
+    return df[df["flight_date"] <= cutoff], df[df["flight_date"] > cutoff]
 
 
 def add_weather(df: pd.DataFrame, weather: pd.DataFrame) -> pd.DataFrame:
@@ -64,8 +72,8 @@ def predict(model, df: pd.DataFrame, categories: dict, num: list[str] = NUM) -> 
     return model.predict_proba(X)[:, 1]
 
 
-def evaluate(df: pd.DataFrame, num: list[str] = NUM) -> pd.DataFrame:
-    train, test = split_by_day(df)
+def evaluate(df: pd.DataFrame, num: list[str] = NUM, split=split_by_day) -> pd.DataFrame:
+    train, test = split(df)
     model = fit(train, num)
     cats = {c: train[c].astype("category").cat.categories for c in CAT}
     p = predict(model, test, cats, num)
@@ -86,10 +94,10 @@ def evaluate(df: pd.DataFrame, num: list[str] = NUM) -> pd.DataFrame:
     return pd.DataFrame(rows).round(3)
 
 
-def summarize(df: pd.DataFrame, stages: dict) -> pd.DataFrame:
+def summarize(df: pd.DataFrame, stages: dict, split=split_by_day) -> pd.DataFrame:
     rows = []
     for name, cols in stages.items():
-        r = evaluate(df, cols).iloc[0]
+        r = evaluate(df, cols, split).iloc[0]
         rows.append({"features": name, "auc": r["auc"], "brier_model": r["brier_model"],
                      "brier_constant": r["brier_constant"], "acc_model": r["acc_model"],
                      "acc_always_on_time": r["acc_always_on_time"]})
@@ -107,7 +115,12 @@ if __name__ == "__main__":
     pd.set_option("display.width", 200)
     stages = {"schedule only": NUM, "+ weather": NUM + WEATHER,
               "+ previous leg": NUM + WEATHER + CHAIN,
-              "+ recent hub delays": NUM + WEATHER + CHAIN + RECENT}
+              "+ turnaround & aircraft history": NUM + WEATHER + CHAIN + HISTORY,
+              "+ recent hub delays": NUM + WEATHER + CHAIN + HISTORY + RECENT}
+    allf = NUM + WEATHER + CHAIN + HISTORY + RECENT
+    print("=== Random held-out days ===")
     print(summarize(df, stages).to_string(index=False))
-    print("\n=== Per airline and direction (all features) ===")
-    print(evaluate(df, NUM + WEATHER + CHAIN + RECENT).to_string(index=False))
+    print("\n=== Strict future test: train on everything before the last 61 days ===")
+    print(summarize(df, {"all features": allf}, split_future).to_string(index=False))
+    print("\n=== Per airline and direction (all features, random held-out days) ===")
+    print(evaluate(df, allf).to_string(index=False))

@@ -4,9 +4,13 @@ One row = one flight of one of our airlines touching that airline's own hub.
 Target `delayed` is measured AT the hub: departure delay for flights leaving the hub,
 arrival delay for flights arriving at it. Cancelled/diverted flights are dropped.
 
-Previous-leg features (prev_dep_delay, prev_arr_delay) come from the same aircraft's
-previous flight (by tail number). ASSUMPTION stated in the README: a prediction is made
-once that previous leg has landed, so those values are known at prediction time."""
+Aircraft-history features come from the same tail number's earlier legs. ASSUMPTION
+(stated in the README): a prediction is made once the previous leg has landed, so those
+values are known at prediction time.
+
+Memory: months are processed one at a time; the last 2 days of the previous month are
+carried over so chains that cross a month boundary are not broken."""
+import re
 from pathlib import Path
 
 import numpy as np
@@ -14,6 +18,14 @@ import pandas as pd
 
 from delay_radar.config import ROOT, load_config
 from delay_radar.ingest import bts
+
+HISTORY_COLS = ["prev_dep_delay", "prev_arr_delay", "prev2_arr_delay",
+                "turnaround_slack_min", "leg_number_today"]
+
+
+def _minutes(hhmm: pd.Series) -> pd.Series:
+    h = pd.to_numeric(hhmm, errors="coerce")
+    return (h // 100) * 60 + (h % 100)
 
 
 def add_previous_leg(df: pd.DataFrame) -> pd.DataFrame:
@@ -23,29 +35,40 @@ def add_previous_leg(df: pd.DataFrame) -> pd.DataFrame:
     df["date"] = pd.to_datetime(df["FlightDate"])
     df = df.sort_values(["tail", "date", "CRSDepTime"], kind="stable")
     g = df.groupby("tail", sort=False)
-    prev_dest = g["Dest"].shift(1)
-    prev_date = g["date"].shift(1)
-    ok = (prev_dest == df["Origin"]) & ((df["date"] - prev_date).dt.days <= 1)  # unbroken chain
-    df["prev_dep_delay"] = g["DepDelay"].shift(1).where(ok)
-    df["prev_arr_delay"] = g["ArrDelay"].shift(1).where(ok)
+
+    prev_dest, prev_date, prev_origin = g["Dest"].shift(1), g["date"].shift(1), g["Origin"].shift(1)
+    ok1 = (prev_dest == df["Origin"]) & ((df["date"] - prev_date).dt.days <= 1)  # unbroken chain
+    df["prev_dep_delay"] = g["DepDelay"].shift(1).where(ok1)
+    df["prev_arr_delay"] = g["ArrDelay"].shift(1).where(ok1)
+
+    prev2_dest, prev2_date = g["Dest"].shift(2), g["date"].shift(2)
+    ok2 = ok1 & (prev2_dest == prev_origin) & ((prev_date - prev2_date).dt.days <= 1)
+    df["prev2_arr_delay"] = g["ArrDelay"].shift(2).where(ok2)
+
+    # Scheduled slack at the airport between the previous landing and this departure.
+    # Both clocks are LOCAL TIME AT THIS FLIGHT'S ORIGIN (prev leg's destination), so no
+    # time-zone conversion is needed. Tight slack passes delay on; long slack absorbs it.
+    prev_arr = _minutes(g["CRSArrTime"].shift(1))
+    overnight = (g["CRSArrTime"].shift(1) < g["CRSDepTime"].shift(1)).astype(float) * 1440
+    gap_days = (df["date"] - prev_date).dt.days * 1440
+    slack = gap_days + _minutes(df["CRSDepTime"]) - (prev_arr + overnight)
+    df["turnaround_slack_min"] = slack.where(ok1 & (slack >= 0)).clip(upper=1440)
+
+    leg = df.groupby(["tail", "date"], sort=False).cumcount() + 1
+    df["leg_number_today"] = leg.where(df["tail"].notna())
     return df.drop(columns=["tail", "date"])
 
 
-def build(raw_dir: Path, cfg: dict) -> pd.DataFrame:
-    codes = [a["bts_code"] for a in cfg["airlines"]]
+def _zip_key(p: Path):
+    m = re.search(r"_(\d{4})_(\d{1,2})\.zip$", p.name)
+    return (int(m[1]), int(m[2])) if m else (0, 0)
+
+
+def _finalize(df: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     thr = cfg["delay_threshold_minutes"]
     hub_of = {a["bts_code"]: a["hub"] for a in cfg["airlines"]}
     name_of = {a["bts_code"]: a["name"] for a in cfg["airlines"]}
-
-    parts = []
-    for z in sorted(raw_dir.glob("*On_Time*.zip")):
-        d = bts.load_chain(z, codes)
-        print(f"{z.name}: {len(d)} flights read")
-        parts.append(d)
-    if not parts:
-        raise SystemExit(f"No On_Time zip files found in {raw_dir}")
-    df = add_previous_leg(pd.concat(parts, ignore_index=True))
-
+    df = df.copy()
     df["hub"] = df["Reporting_Airline"].map(hub_of)
     df = df[(df["Origin"] == df["hub"]) | (df["Dest"] == df["hub"])]
     df = df[(df["Cancelled"] == 0) & (df["Diverted"] == 0)].copy()
@@ -69,12 +92,31 @@ def build(raw_dir: Path, cfg: dict) -> pd.DataFrame:
         "month": date.dt.month,
         "day_of_week": date.dt.dayofweek,
         "sched_hour": (df["sched_time"].astype(int) // 100).clip(upper=23),
-        "prev_dep_delay": df["prev_dep_delay"],
-        "prev_arr_delay": df["prev_arr_delay"],
+        **{c: df[c] for c in HISTORY_COLS},
         "delay_min": df["delay_min"],
         "delayed": df["delayed"],
     })
-    return out.drop_duplicates().reset_index(drop=True)
+    return out
+
+
+def build(raw_dir: Path, cfg: dict) -> pd.DataFrame:
+    codes = [a["bts_code"] for a in cfg["airlines"]]
+    zips = sorted(raw_dir.glob("*On_Time*.zip"), key=_zip_key)
+    if not zips:
+        raise SystemExit(f"No On_Time zip files found in {raw_dir}")
+    results, carry = [], None
+    for z in zips:
+        cur = bts.load_chain(z, codes)
+        cur["_cur"] = True
+        both = cur if carry is None else pd.concat([carry, cur], ignore_index=True)
+        both = add_previous_leg(both)
+        res = _finalize(both[both["_cur"].fillna(False).astype(bool)], cfg)
+        print(f"{z.name}: {len(cur)} flights read, {len(res)} kept")
+        results.append(res)
+        last_days = sorted(cur["FlightDate"].unique())[-2:]
+        carry = cur[cur["FlightDate"].isin(last_days)].copy()
+        carry["_cur"] = False
+    return pd.concat(results, ignore_index=True).drop_duplicates().reset_index(drop=True)
 
 
 if __name__ == "__main__":
@@ -84,5 +126,6 @@ if __name__ == "__main__":
     dest.mkdir(parents=True, exist_ok=True)
     out.to_parquet(dest / "training.parquet", index=False)
     print(f"\nSaved {len(out)} rows, {out.flight_date.min().date()} to {out.flight_date.max().date()}")
-    print(f"Previous-leg known for {out.prev_arr_delay.notna().mean():.1%} of flights")
+    print(f"Previous-leg known for {out.prev_arr_delay.notna().mean():.1%} of flights, "
+          f"turnaround slack for {out.turnaround_slack_min.notna().mean():.1%}")
     print(out.groupby(["airline", "direction"]).delayed.agg(["count", "mean"]).round(3))

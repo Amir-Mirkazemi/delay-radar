@@ -59,3 +59,9 @@ def test_recent_hub_delays_only_use_past_hours():
     # 10:00 rows look at hours 7,8,9 -> 2 flights (8:00 late, 9:00 on time) -> rate 0.5, NOT using 10:00 itself
     assert out.loc[2, "hub_recent_n"] == 2 and out.loc[2, "hub_recent_late_rate"] == 0.5
     assert out.loc[2, "hub_recent_n"] == out.loc[3, "hub_recent_n"]
+
+
+def test_future_split_has_no_overlap_in_time():
+    from delay_radar.train_baseline import split_future
+    tr, te = split_future(fake(), test_days=20)
+    assert tr.flight_date.max() < te.flight_date.min()
