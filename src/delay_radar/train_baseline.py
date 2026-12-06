@@ -11,6 +11,8 @@ from delay_radar.config import ROOT
 
 CAT = ["airline", "direction", "other_airport"]
 NUM = ["month", "day_of_week", "sched_hour"]
+CHAIN = ["prev_dep_delay", "prev_arr_delay"]
+RECENT = ["hub_recent_n", "hub_recent_late_rate"]
 WEATHER = ["temp_f", "vis_mi", "wind_kt", "gust_kt", "precip_in", "ceiling_ft", "thunder"]
 
 
@@ -26,6 +28,24 @@ def add_weather(df: pd.DataFrame, weather: pd.DataFrame) -> pd.DataFrame:
     """Left-join hub weather for the scheduled hour. Missing hours stay NaN (the model
     handles NaN natively) instead of being dropped or guessed."""
     return df.merge(weather, on=["hub", "flight_date", "sched_hour"], how="left")
+
+
+def add_recent_hub_delays(df: pd.DataFrame, window: int = 3) -> pd.DataFrame:
+    """For each flight: how many of our flights at this hub, and what share were late, in the
+    previous `window` COMPLETED hours (current hour excluded, so nothing from the future leaks).
+    Computed from our own 5 airlines only, so it is a proxy for hub congestion."""
+    d = df.assign(ts=df["flight_date"].dt.normalize() + pd.to_timedelta(df["sched_hour"], unit="h"))
+    hourly = d.groupby(["hub", "ts"]).agg(n=("delayed", "size"), late=("delayed", "sum"))
+    parts = []
+    for hub, g in hourly.groupby(level="hub"):
+        g = g.droplevel("hub").sort_index()
+        g = g.reindex(pd.date_range(g.index.min(), g.index.max(), freq="h"), fill_value=0)
+        r = g.rolling(window, min_periods=1).sum().shift(1)  # hours t-window .. t-1
+        r["hub_recent_late_rate"] = r["late"] / r["n"].where(r["n"] > 0)
+        r = r.rename(columns={"n": "hub_recent_n"})[["hub_recent_n", "hub_recent_late_rate"]]
+        r.insert(0, "hub", hub)
+        parts.append(r.rename_axis("ts").reset_index())
+    return d.merge(pd.concat(parts), on=["hub", "ts"], how="left").drop(columns="ts")
 
 
 def fit(train: pd.DataFrame, num: list[str] = NUM) -> HistGradientBoostingClassifier:
@@ -66,17 +86,28 @@ def evaluate(df: pd.DataFrame, num: list[str] = NUM) -> pd.DataFrame:
     return pd.DataFrame(rows).round(3)
 
 
+def summarize(df: pd.DataFrame, stages: dict) -> pd.DataFrame:
+    rows = []
+    for name, cols in stages.items():
+        r = evaluate(df, cols).iloc[0]
+        rows.append({"features": name, "auc": r["auc"], "brier_model": r["brier_model"],
+                     "brier_constant": r["brier_constant"], "acc_model": r["acc_model"],
+                     "acc_always_on_time": r["acc_always_on_time"]})
+    return pd.DataFrame(rows).round(3)
+
+
 if __name__ == "__main__":
     from delay_radar.config import load_config, hubs
     from delay_radar.ingest import iem
     df = pd.read_parquet(ROOT / "data" / "processed" / "training.parquet")
+    df = add_weather(df, iem.load_all(hubs(load_config())))
+    df = add_recent_hub_delays(df)
+    print(f"Previous leg known for {df['prev_arr_delay'].notna().mean():.1%} of flights, "
+          f"weather for {df['temp_f'].notna().mean():.1%}\n")
     pd.set_option("display.width", 200)
-    print("=== Without weather ===")
-    print(evaluate(df).to_string(index=False))
-    if all(iem.raw_path(h).exists() for h in hubs(load_config())):
-        dfw = add_weather(df, iem.load_all(hubs(load_config())))
-        print(f"\nWeather matched for {dfw['temp_f'].notna().mean():.1%} of flights")
-        print("=== With weather ===")
-        print(evaluate(dfw, NUM + WEATHER).to_string(index=False))
-    else:
-        print("\nNo weather files yet: run  python3 -m delay_radar.fetch_weather")
+    stages = {"schedule only": NUM, "+ weather": NUM + WEATHER,
+              "+ previous leg": NUM + WEATHER + CHAIN,
+              "+ recent hub delays": NUM + WEATHER + CHAIN + RECENT}
+    print(summarize(df, stages).to_string(index=False))
+    print("\n=== Per airline and direction (all features) ===")
+    print(evaluate(df, NUM + WEATHER + CHAIN + RECENT).to_string(index=False))

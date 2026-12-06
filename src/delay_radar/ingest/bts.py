@@ -17,3 +17,16 @@ def load_zip(path: Path, airlines: list[str], hubs: list[str], threshold: int = 
     df = df[(df["Cancelled"] == 0) & (df["Diverted"] == 0)].copy()
     df["delayed"] = (df["ArrDelay"] >= threshold).astype(int)
     return df
+
+
+CHAIN_COLS = ["FlightDate", "Reporting_Airline", "Tail_Number", "Origin", "Dest", "CRSDepTime",
+              "CRSArrTime", "DepDelay", "ArrDelay", "Cancelled", "Diverted"]
+
+
+def load_chain(path: Path, airlines: list[str]) -> pd.DataFrame:
+    """ALL flights of our airlines (not just hub ones): the previous leg of an aircraft
+    usually happened somewhere else, so chains can't be built from hub rows alone."""
+    with zipfile.ZipFile(path) as z:
+        name = next(n for n in z.namelist() if n.lower().endswith(".csv"))
+        df = pd.read_csv(z.open(name), usecols=CHAIN_COLS, low_memory=False)
+    return df[df["Reporting_Airline"].isin(airlines)].copy()

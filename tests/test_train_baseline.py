@@ -40,3 +40,22 @@ def test_weather_signal_improves_model():
     no_w = evaluate(d).loc[0, "auc"]
     with_w = evaluate(d, NUM + WEATHER).loc[0, "auc"]
     assert with_w > no_w + 0.1
+
+
+def test_previous_leg_signal_improves_model():
+    from delay_radar.train_baseline import evaluate, NUM, CHAIN
+    d = fake(8000)
+    rng = np.random.default_rng(2)
+    d["prev_arr_delay"] = rng.normal(5, 25, len(d)); d["prev_dep_delay"] = d["prev_arr_delay"] + 3
+    d["delayed"] = (rng.random(len(d)) < np.where(d.prev_arr_delay > 15, 0.8, 0.08)).astype(int)
+    assert evaluate(d, NUM + CHAIN).loc[0, "auc"] > evaluate(d, NUM).loc[0, "auc"] + 0.1
+
+
+def test_recent_hub_delays_only_use_past_hours():
+    from delay_radar.train_baseline import add_recent_hub_delays
+    d = pd.DataFrame({"flight_date": pd.to_datetime(["2026-08-01"] * 4), "hub": "ATL",
+                      "sched_hour": [8, 9, 10, 10], "delayed": [1, 0, 1, 0]})
+    out = add_recent_hub_delays(d).sort_values("sched_hour").reset_index(drop=True)
+    # 10:00 rows look at hours 7,8,9 -> 2 flights (8:00 late, 9:00 on time) -> rate 0.5, NOT using 10:00 itself
+    assert out.loc[2, "hub_recent_n"] == 2 and out.loc[2, "hub_recent_late_rate"] == 0.5
+    assert out.loc[2, "hub_recent_n"] == out.loc[3, "hub_recent_n"]

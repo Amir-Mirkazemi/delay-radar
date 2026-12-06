@@ -18,6 +18,7 @@ def make_zip(path: Path):
     ]
     df = pd.DataFrame(rows, columns=["FlightDate", "Reporting_Airline", "Origin", "Dest", "CRSDepTime", "CRSArrTime",
                                      "DepDelay", "ArrDelay", "ArrDel15", "Cancelled", "Diverted"])
+    df.insert(2, "Tail_Number", ["N1", "N1", "N2", "N3", "N4", "N5"])
     with zipfile.ZipFile(path, "w") as z:
         z.writestr("x.csv", df.to_csv(index=False))
 
@@ -31,3 +32,24 @@ def test_build_target_is_measured_at_hub(tmp_path):
     arr = out[(out.direction == "arrival") & (out.other_airport == "JFK")].sort_values("sched_hour")
     assert list(arr.delayed) == [1, 0]
     assert list(arr.sched_hour) == [12, 13]  # hour is the arrival hour at the hub (dep 9/10 + 3h)
+
+
+def test_previous_leg_follows_the_same_aircraft(tmp_path):
+    from delay_radar.build_dataset import add_previous_leg
+    rows = pd.DataFrame({
+        "FlightDate": ["2026-08-01"] * 3, "Tail_Number": ["N1", "N1", "N1"],
+        "Origin": ["JFK", "ATL", "MIA"], "Dest": ["ATL", "MIA", "ORD"],   # last leg: MIA->ORD but prev landed in MIA: ok
+        "CRSDepTime": [600, 900, 1500], "DepDelay": [35, 10, 0], "ArrDelay": [40, 12, 0]})
+    out = add_previous_leg(rows).reset_index(drop=True)
+    assert out.prev_arr_delay.isna().iloc[0]
+    assert out.prev_arr_delay.iloc[1] == 40 and out.prev_dep_delay.iloc[1] == 35
+    assert out.prev_arr_delay.iloc[2] == 12
+
+
+def test_broken_chain_gives_no_previous_leg():
+    from delay_radar.build_dataset import add_previous_leg
+    rows = pd.DataFrame({
+        "FlightDate": ["2026-08-01"] * 2, "Tail_Number": ["N1", "N1"],
+        "Origin": ["JFK", "DEN"], "Dest": ["ATL", "SEA"],  # plane teleported ATL -> DEN: missing leg
+        "CRSDepTime": [600, 900], "DepDelay": [35, 10], "ArrDelay": [40, 12]})
+    assert add_previous_leg(rows).prev_arr_delay.isna().all()
