@@ -100,3 +100,20 @@ def test_in_flight_features_exist_only_for_arrivals(tmp_path):
     assert out.distance.eq(760).all() and out.sched_elapsed_min.eq(180).all()
     # the JFK->ATL arrival that left JFK 40 min late carries that 40
     assert 40 in set(arr.own_dep_delay)
+
+
+def test_slack_after_delay_prev_gain_and_tail_average():
+    from delay_radar.build_dataset import add_previous_leg
+    rows = pd.DataFrame({
+        "FlightDate": ["2026-08-01"] * 3, "Tail_Number": ["N1"] * 3,
+        "Origin": ["JFK", "ATL", "MIA"], "Dest": ["ATL", "MIA", "ORD"],
+        "CRSDepTime": [600, 900, 1500], "CRSArrTime": [830, 1130, 1800],
+        "DepDelay": [35, 10, 0], "ArrDelay": [40, 12, 0]})
+    out = add_previous_leg(rows).reset_index(drop=True)
+    # leg2: scheduled slack 30, previous leg landed 40 late -> -10 left
+    assert out.slack_after_prev_delay.iloc[1] == -10
+    # leg2: previous leg left 35 late and landed 40 late -> lost 5 more
+    assert out.prev_gain.iloc[1] == 5
+    # earlier-legs average delay today: leg1 none; leg2 = 40; leg3 = (40+12)/2 = 26
+    assert pd.isna(out.tail_avg_delay_today.iloc[0])
+    assert out.tail_avg_delay_today.iloc[1] == 40 and out.tail_avg_delay_today.iloc[2] == 26

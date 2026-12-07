@@ -79,3 +79,27 @@ def test_inflight_info_lifts_arrivals_only_and_by_direction_reports_both():
     a0 = base.loc[base.forecast.str.startswith("arrivals"), "auc"].iloc[0]
     a1 = withf.loc[withf.forecast.str.startswith("arrivals"), "auc"].iloc[0]
     assert a1 > a0 + 0.2 and list(withf.forecast)[-1] == "ALL flights"
+
+
+def test_recent_by_direction_is_separate_per_direction_and_past_only():
+    from delay_radar.train_baseline import add_recent_by_direction
+    d = pd.DataFrame({"flight_date": pd.to_datetime(["2026-08-01"] * 5), "hub": "ATL",
+                      "direction": ["departure", "departure", "arrival", "departure", "arrival"],
+                      "sched_hour": [8, 9, 9, 10, 10], "delayed": [1, 0, 1, 0, 0],
+                      "delay_min": [40, 0, 50, 5, 5]})
+    out = add_recent_by_direction(d).sort_values(["direction", "sched_hour"]).reset_index(drop=True)
+    dep10 = out[(out.direction == "departure") & (out.sched_hour == 10)].iloc[0]
+    # 10:00 departures look at 7-9 departures only: 2 flights, delays 40 and 0 -> mean 20; last hour (9:00) -> 0
+    assert dep10.dir_recent_n == 2 and dep10.dir_recent_mean_delay == 20
+    assert dep10.dir_last_hour_n == 1 and dep10.dir_last_hour_mean_delay == 0
+    arr10 = out[(out.direction == "arrival") & (out.sched_hour == 10)].iloc[0]
+    assert arr10.dir_recent_n == 1 and arr10.dir_recent_mean_delay == 50   # arrivals ignore departures
+
+
+def test_simple_rule_is_reported_when_columns_exist():
+    from delay_radar.train_baseline import simple_rule
+    t = pd.DataFrame({"direction": ["arrival", "arrival", "departure", "departure"],
+                      "own_dep_delay": [20, 5, np.nan, np.nan],
+                      "turnaround_slack_min": [np.nan, np.nan, 30, 30],
+                      "prev_arr_delay": [np.nan, np.nan, 50, 10]})
+    assert list(simple_rule(t)) == [True, False, True, False]   # dep: 30-50=-20 <= -15 -> late

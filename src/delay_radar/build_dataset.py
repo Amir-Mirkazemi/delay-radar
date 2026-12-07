@@ -23,7 +23,8 @@ from delay_radar.config import ROOT, load_config
 from delay_radar.ingest import bts
 
 HISTORY_COLS = ["prev_dep_delay", "prev_arr_delay", "prev2_arr_delay",
-                "turnaround_slack_min", "leg_number_today"]
+                "turnaround_slack_min", "leg_number_today",
+                "slack_after_prev_delay", "prev_gain", "tail_avg_delay_today"]
 
 
 def _minutes(hhmm: pd.Series) -> pd.Series:
@@ -59,6 +60,19 @@ def add_previous_leg(df: pd.DataFrame) -> pd.DataFrame:
 
     leg = df.groupby(["tail", "date"], sort=False).cumcount() + 1
     df["leg_number_today"] = leg.where(df["tail"].notna())
+
+    # Minutes of slack LEFT once the previous leg's actual lateness is subtracted. Negative
+    # means the plane lands after this flight was scheduled to leave.
+    df["slack_after_prev_delay"] = df["turnaround_slack_min"] - df["prev_arr_delay"]
+    # Did the previous leg make up time in the air (negative) or lose more (positive)?
+    df["prev_gain"] = df["prev_arr_delay"] - df["prev_dep_delay"]
+    # Average arrival delay of this aircraft's EARLIER legs the same day (this flight excluded).
+    keys = [df["tail"], df["date"]]
+    arr = df["ArrDelay"]
+    notna = arr.notna().astype(float)
+    before_sum = arr.groupby(keys, sort=False).cumsum() - arr.fillna(0)
+    before_cnt = notna.groupby(keys, sort=False).cumsum() - notna
+    df["tail_avg_delay_today"] = before_sum / before_cnt.where(before_cnt > 0)
     return df.drop(columns=["tail", "date"])
 
 

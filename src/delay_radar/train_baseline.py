@@ -15,6 +15,9 @@ CHAIN = ["prev_dep_delay", "prev_arr_delay"]
 HISTORY = ["prev2_arr_delay", "turnaround_slack_min", "leg_number_today"]
 ROUTE = ["sched_elapsed_min", "distance"]
 INFLIGHT = ["own_dep_delay", "taxi_out"]  # arrivals only: known after takeoff
+EXTRA = ["slack_after_prev_delay", "prev_gain", "tail_avg_delay_today"]
+DIRRECENT = ["dir_recent_n", "dir_recent_late_rate", "dir_recent_mean_delay",
+             "dir_last_hour_n", "dir_last_hour_mean_delay"]
 RECENT = ["hub_recent_n", "hub_recent_late_rate"]
 WEATHER = ["temp_f", "vis_mi", "wind_kt", "gust_kt", "precip_in", "ceiling_ft", "thunder"]
 
@@ -70,6 +73,32 @@ def to_X(df: pd.DataFrame, num: list[str], cats: dict) -> pd.DataFrame:
     return X
 
 
+def add_recent_by_direction(df: pd.DataFrame, window: int = 3) -> pd.DataFrame:
+    """Like add_recent_hub_delays but separate for departures and arrivals, and in MINUTES:
+    how many flights, what late share, and what average delay over the previous `window`
+    completed hours, plus the same for just the last completed hour. Current hour excluded."""
+    d = df.assign(ts=df["flight_date"].dt.normalize() + pd.to_timedelta(df["sched_hour"], unit="h"),
+                  dm=df["delay_min"].clip(-30, 240))
+    hourly = d.groupby(["hub", "direction", "ts"]).agg(
+        n=("delayed", "size"), late=("delayed", "sum"), dsum=("dm", "sum"))
+    parts = []
+    for (hub, direction), g in hourly.groupby(level=["hub", "direction"]):
+        g = g.droplevel(["hub", "direction"]).sort_index()
+        g = g.reindex(pd.date_range(g.index.min(), g.index.max(), freq="h"), fill_value=0)
+        r3 = g.rolling(window, min_periods=1).sum().shift(1)
+        r1 = g.shift(1)
+        out = pd.DataFrame({
+            "dir_recent_n": r3["n"],
+            "dir_recent_late_rate": r3["late"] / r3["n"].where(r3["n"] > 0),
+            "dir_recent_mean_delay": r3["dsum"] / r3["n"].where(r3["n"] > 0),
+            "dir_last_hour_n": r1["n"],
+            "dir_last_hour_mean_delay": r1["dsum"] / r1["n"].where(r1["n"] > 0)})
+        out.insert(0, "direction", direction)
+        out.insert(0, "hub", hub)
+        parts.append(out.rename_axis("ts").reset_index())
+    return d.merge(pd.concat(parts), on=["hub", "direction", "ts"], how="left").drop(columns=["ts", "dm"])
+
+
 def fit(train: pd.DataFrame, num: list[str] = NUM, params: dict | None = None) -> HistGradientBoostingClassifier:
     cats = {c: train[c].astype("category").cat.categories for c in CAT}
     model = HistGradientBoostingClassifier(categorical_features="from_dtype", random_state=42,
@@ -83,7 +112,7 @@ def load_features() -> pd.DataFrame:
     from delay_radar.ingest import iem
     df = pd.read_parquet(ROOT / "data" / "processed" / "training.parquet")
     df = add_weather(df, iem.load_all(hubs(load_config())))
-    return add_recent_hub_delays(df)
+    return add_recent_by_direction(add_recent_hub_delays(df))
 
 
 def predict(model, df: pd.DataFrame, categories: dict, num: list[str] = NUM) -> np.ndarray:
@@ -115,6 +144,18 @@ def evaluate(df: pd.DataFrame, num: list[str] = NUM, split=split_by_day) -> pd.D
     return pd.DataFrame(rows).round(3)
 
 
+def simple_rule(test: pd.DataFrame):
+    """The 'obvious' baseline a skeptic would propose, with no model at all:
+    arrivals: late if the plane left its origin 15+ min late;
+    departures: late if the previous leg landed 15+ min AFTER this flight's scheduled slack ran out."""
+    need = ["own_dep_delay", "turnaround_slack_min", "prev_arr_delay"]
+    if not all(c in test for c in need):
+        return None
+    arr = (test["own_dep_delay"] >= 15).fillna(False)
+    dep = ((test["turnaround_slack_min"] - test["prev_arr_delay"]) <= -15).fillna(False)
+    return np.where(test["direction"] == "arrival", arr, dep).astype(bool)
+
+
 def by_direction(df: pd.DataFrame, num: list[str], split=split_by_day) -> pd.DataFrame:
     """Accuracy per prediction moment: departures (forecast before departure) versus
     arrivals (forecast made after takeoff, when the plane's own departure delay is known)."""
@@ -122,18 +163,22 @@ def by_direction(df: pd.DataFrame, num: list[str], split=split_by_day) -> pd.Dat
     model = fit(train, num)
     cats = {c: train[c].astype("category").cat.categories for c in CAT}
     p = predict(model, test, cats, num)
+    rule = simple_rule(test)
     rows = []
-    for d, g in test.assign(p=p).groupby("direction"):
+    for d, g in test.assign(p=p, rule=rule).groupby("direction"):
         rows.append({"forecast": {"departure": "departures (before departure)",
                                   "arrival": "arrivals (after takeoff)"}[d],
                      "n": len(g), "late_rate": g["delayed"].mean(),
                      "acc_always_on_time": 1 - g["delayed"].mean(),
+                     "acc_simple_rule": (accuracy_score(g["delayed"], g["rule"])
+                                         if rule is not None else np.nan),
                      "acc_model": accuracy_score(g["delayed"], g["p"] > 0.5),
                      "auc": roc_auc_score(g["delayed"], g["p"])})
     y, pp = test["delayed"].to_numpy(), p
     rows.append({"forecast": "ALL flights", "n": len(test), "late_rate": y.mean(),
-                 "acc_always_on_time": 1 - y.mean(), "acc_model": accuracy_score(y, pp > 0.5),
-                 "auc": roc_auc_score(y, pp)})
+                 "acc_always_on_time": 1 - y.mean(),
+                 "acc_simple_rule": accuracy_score(y, rule) if rule is not None else np.nan,
+                 "acc_model": accuracy_score(y, pp > 0.5), "auc": roc_auc_score(y, pp)})
     return pd.DataFrame(rows).round(3)
 
 
@@ -157,8 +202,9 @@ if __name__ == "__main__":
               "+ previous leg": NUM + WEATHER + CHAIN,
               "+ turnaround & aircraft history": NUM + WEATHER + CHAIN + HISTORY,
               "+ recent hub delays": base,
-              "+ route & in-flight info (arrivals, after takeoff)": base + ROUTE + INFLIGHT}
-    allf = base + ROUTE + INFLIGHT
+              "+ route & in-flight info (arrivals, after takeoff)": base + ROUTE + INFLIGHT,
+              "+ sharper aircraft & hub-direction signals": base + ROUTE + INFLIGHT + EXTRA + DIRRECENT}
+    allf = base + ROUTE + INFLIGHT + EXTRA + DIRRECENT
     print("=== Random held-out days ===")
     print(summarize(df, stages).to_string(index=False))
     print("\n=== Accuracy by when the forecast is made (random held-out days) ===")
