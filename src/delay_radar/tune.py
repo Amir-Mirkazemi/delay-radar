@@ -13,7 +13,7 @@ from sklearn.model_selection import ParameterSampler
 from delay_radar import train_baseline as tb
 from delay_radar.config import ROOT
 
-FEATURES = tb.NUM + tb.WEATHER + tb.CHAIN + tb.HISTORY + tb.RECENT
+FEATURES = tb.NUM + tb.WEATHER + tb.CHAIN + tb.HISTORY + tb.RECENT + tb.ROUTE + tb.INFLIGHT
 SPACE = {"learning_rate": [0.03, 0.05, 0.08, 0.12], "max_iter": [300, 500, 800],
          "max_leaf_nodes": [31, 63, 127], "min_samples_leaf": [20, 50, 100, 200],
          "l2_regularization": [0.0, 0.5, 2.0]}

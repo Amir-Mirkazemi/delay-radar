@@ -20,7 +20,8 @@ def load_zip(path: Path, airlines: list[str], hubs: list[str], threshold: int = 
 
 
 CHAIN_COLS = ["FlightDate", "Reporting_Airline", "Tail_Number", "Origin", "Dest", "CRSDepTime",
-              "CRSArrTime", "DepDelay", "ArrDelay", "Cancelled", "Diverted"]
+              "CRSArrTime", "DepDelay", "ArrDelay", "Cancelled", "Diverted",
+              "TaxiOut", "CRSElapsedTime", "Distance"]
 
 
 def load_chain(path: Path, airlines: list[str]) -> pd.DataFrame:

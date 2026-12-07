@@ -4,6 +4,9 @@ One row = one flight of one of our airlines touching that airline's own hub.
 Target `delayed` is measured AT the hub: departure delay for flights leaving the hub,
 arrival delay for flights arriving at it. Cancelled/diverted flights are dropped.
 
+In-flight features (own_dep_delay, taxi_out) exist only for arrivals: the prediction is then
+made AFTER the plane takes off. Departures are always forecast BEFORE departure.
+
 Aircraft-history features come from the same tail number's earlier legs. ASSUMPTION
 (stated in the README): a prediction is made once the previous leg has landed, so those
 values are known at prediction time.
@@ -93,6 +96,13 @@ def _finalize(df: pd.DataFrame, cfg: dict) -> pd.DataFrame:
         "day_of_week": date.dt.dayofweek,
         "sched_hour": (df["sched_time"].astype(int) // 100).clip(upper=23),
         **{c: df[c] for c in HISTORY_COLS},
+        # Route facts known from the schedule, for every flight:
+        "sched_elapsed_min": df["CRSElapsedTime"],
+        "distance": df["Distance"],
+        # In-flight facts: known only AFTER takeoff, so only meaningful for ARRIVALS at the hub
+        # (the plane has left its origin). They are left empty for departures on purpose.
+        "own_dep_delay": df["DepDelay"].where(df["direction"] == "arrival"),
+        "taxi_out": df["TaxiOut"].where(df["direction"] == "arrival"),
         "delay_min": df["delay_min"],
         "delayed": df["delayed"],
     })

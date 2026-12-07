@@ -19,6 +19,7 @@ def make_zip(path: Path):
     df = pd.DataFrame(rows, columns=["FlightDate", "Reporting_Airline", "Origin", "Dest", "CRSDepTime", "CRSArrTime",
                                      "DepDelay", "ArrDelay", "ArrDel15", "Cancelled", "Diverted"])
     df.insert(2, "Tail_Number", ["N1", "N1", "N2", "N3", "N4", "N5"])
+    df["TaxiOut"], df["CRSElapsedTime"], df["Distance"] = 15, 180, 760
     with zipfile.ZipFile(path, "w") as z:
         z.writestr("x.csv", df.to_csv(index=False))
 
@@ -78,6 +79,7 @@ def test_chain_survives_month_boundary(tmp_path):
     def z(name, rows):
         df = pd.DataFrame(rows, columns=["FlightDate", "Reporting_Airline", "Tail_Number", "Origin", "Dest",
                                          "CRSDepTime", "CRSArrTime", "DepDelay", "ArrDelay", "Cancelled", "Diverted"])
+        df["TaxiOut"], df["CRSElapsedTime"], df["Distance"] = 15, 180, 760
         with zipfile.ZipFile(tmp_path / name, "w") as f:
             f.writestr("x.csv", df.to_csv(index=False))
     # file names chosen so lexicographic order (2025_10 < 2025_9) is WRONG; numeric order is right
@@ -87,3 +89,14 @@ def test_chain_survives_month_boundary(tmp_path):
     out = build(tmp_path, cfg)
     dep = out[out.direction == "departure"].iloc[0]
     assert dep.prev_arr_delay == 55   # found the Sept 30 flight from the previous month's file
+
+
+def test_in_flight_features_exist_only_for_arrivals(tmp_path):
+    make_zip(tmp_path / "On_Time_test.zip")
+    out = build(tmp_path, CFG)
+    arr, dep = out[out.direction == "arrival"], out[out.direction == "departure"]
+    assert arr.own_dep_delay.notna().all() and arr.taxi_out.eq(15).all()
+    assert dep.own_dep_delay.isna().all() and dep.taxi_out.isna().all()   # unknown before departure
+    assert out.distance.eq(760).all() and out.sched_elapsed_min.eq(180).all()
+    # the JFK->ATL arrival that left JFK 40 min late carries that 40
+    assert 40 in set(arr.own_dep_delay)

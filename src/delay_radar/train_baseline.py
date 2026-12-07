@@ -13,6 +13,8 @@ CAT = ["airline", "direction", "other_airport"]
 NUM = ["month", "day_of_week", "sched_hour"]
 CHAIN = ["prev_dep_delay", "prev_arr_delay"]
 HISTORY = ["prev2_arr_delay", "turnaround_slack_min", "leg_number_today"]
+ROUTE = ["sched_elapsed_min", "distance"]
+INFLIGHT = ["own_dep_delay", "taxi_out"]  # arrivals only: known after takeoff
 RECENT = ["hub_recent_n", "hub_recent_late_rate"]
 WEATHER = ["temp_f", "vis_mi", "wind_kt", "gust_kt", "precip_in", "ceiling_ft", "thunder"]
 
@@ -113,6 +115,28 @@ def evaluate(df: pd.DataFrame, num: list[str] = NUM, split=split_by_day) -> pd.D
     return pd.DataFrame(rows).round(3)
 
 
+def by_direction(df: pd.DataFrame, num: list[str], split=split_by_day) -> pd.DataFrame:
+    """Accuracy per prediction moment: departures (forecast before departure) versus
+    arrivals (forecast made after takeoff, when the plane's own departure delay is known)."""
+    train, test = split(df)
+    model = fit(train, num)
+    cats = {c: train[c].astype("category").cat.categories for c in CAT}
+    p = predict(model, test, cats, num)
+    rows = []
+    for d, g in test.assign(p=p).groupby("direction"):
+        rows.append({"forecast": {"departure": "departures (before departure)",
+                                  "arrival": "arrivals (after takeoff)"}[d],
+                     "n": len(g), "late_rate": g["delayed"].mean(),
+                     "acc_always_on_time": 1 - g["delayed"].mean(),
+                     "acc_model": accuracy_score(g["delayed"], g["p"] > 0.5),
+                     "auc": roc_auc_score(g["delayed"], g["p"])})
+    y, pp = test["delayed"].to_numpy(), p
+    rows.append({"forecast": "ALL flights", "n": len(test), "late_rate": y.mean(),
+                 "acc_always_on_time": 1 - y.mean(), "acc_model": accuracy_score(y, pp > 0.5),
+                 "auc": roc_auc_score(y, pp)})
+    return pd.DataFrame(rows).round(3)
+
+
 def summarize(df: pd.DataFrame, stages: dict, split=split_by_day) -> pd.DataFrame:
     rows = []
     for name, cols in stages.items():
@@ -128,14 +152,18 @@ if __name__ == "__main__":
     print(f"Previous leg known for {df['prev_arr_delay'].notna().mean():.1%} of flights, "
           f"weather for {df['temp_f'].notna().mean():.1%}\n")
     pd.set_option("display.width", 200)
+    base = NUM + WEATHER + CHAIN + HISTORY + RECENT
     stages = {"schedule only": NUM, "+ weather": NUM + WEATHER,
               "+ previous leg": NUM + WEATHER + CHAIN,
               "+ turnaround & aircraft history": NUM + WEATHER + CHAIN + HISTORY,
-              "+ recent hub delays": NUM + WEATHER + CHAIN + HISTORY + RECENT}
-    allf = NUM + WEATHER + CHAIN + HISTORY + RECENT
+              "+ recent hub delays": base,
+              "+ route & in-flight info (arrivals, after takeoff)": base + ROUTE + INFLIGHT}
+    allf = base + ROUTE + INFLIGHT
     print("=== Random held-out days ===")
     print(summarize(df, stages).to_string(index=False))
+    print("\n=== Accuracy by when the forecast is made (random held-out days) ===")
+    print(by_direction(df, allf).to_string(index=False))
     print("\n=== Strict future test: train on everything before the last 61 days ===")
-    print(summarize(df, {"all features": allf}, split_future).to_string(index=False))
+    print(by_direction(df, allf, split_future).to_string(index=False))
     print("\n=== Per airline and direction (all features, random held-out days) ===")
     print(evaluate(df, allf).to_string(index=False))

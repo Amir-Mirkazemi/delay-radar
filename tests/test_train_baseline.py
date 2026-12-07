@@ -65,3 +65,17 @@ def test_future_split_has_no_overlap_in_time():
     from delay_radar.train_baseline import split_future
     tr, te = split_future(fake(), test_days=20)
     assert tr.flight_date.max() < te.flight_date.min()
+
+
+def test_inflight_info_lifts_arrivals_only_and_by_direction_reports_both():
+    from delay_radar.train_baseline import by_direction, NUM, INFLIGHT
+    d = fake(10000)
+    rng = np.random.default_rng(3)
+    arr = d.direction == "arrival"
+    d["own_dep_delay"] = np.where(arr, rng.normal(5, 25, len(d)), np.nan)
+    d["taxi_out"] = np.where(arr, rng.normal(15, 5, len(d)), np.nan)
+    d["delayed"] = np.where(arr, (d.own_dep_delay > 15).astype(int), d.delayed)  # planted: arrival late iff left late
+    base, withf = by_direction(d, NUM), by_direction(d, NUM + INFLIGHT)
+    a0 = base.loc[base.forecast.str.startswith("arrivals"), "auc"].iloc[0]
+    a1 = withf.loc[withf.forecast.str.startswith("arrivals"), "auc"].iloc[0]
+    assert a1 > a0 + 0.2 and list(withf.forecast)[-1] == "ALL flights"
