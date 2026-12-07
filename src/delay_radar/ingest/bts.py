@@ -31,3 +31,15 @@ def load_chain(path: Path, airlines: list[str]) -> pd.DataFrame:
         name = next(n for n in z.namelist() if n.lower().endswith(".csv"))
         df = pd.read_csv(z.open(name), usecols=CHAIN_COLS, low_memory=False)
     return df[df["Reporting_Airline"].isin(airlines)].copy()
+
+
+TRAFFIC_COLS = ["FlightDate", "Origin", "Dest", "CRSDepTime", "CRSArrTime", "DepDelay", "ArrDelay",
+                "Cancelled", "Diverted"]
+
+
+def load_hub_traffic(path: Path, hubs: list[str]) -> pd.DataFrame:
+    """Flights of EVERY airline that touch one of our hubs (for hub-wide congestion)."""
+    with zipfile.ZipFile(path) as z:
+        name = next(n for n in z.namelist() if n.lower().endswith(".csv"))
+        df = pd.read_csv(z.open(name), usecols=TRAFFIC_COLS, low_memory=False)
+    return df[df["Origin"].isin(hubs) | df["Dest"].isin(hubs)].copy()
