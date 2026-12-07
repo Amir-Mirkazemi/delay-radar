@@ -56,13 +56,32 @@ def add_recent_hub_delays(df: pd.DataFrame, window: int = 3) -> pd.DataFrame:
     return d.merge(pd.concat(parts), on=["hub", "ts"], how="left").drop(columns="ts")
 
 
-def fit(train: pd.DataFrame, num: list[str] = NUM) -> HistGradientBoostingClassifier:
-    X = train[CAT + num].copy()
+DEFAULT_PARAMS = {"max_iter": 200, "learning_rate": 0.1}
+
+
+def to_X(df: pd.DataFrame, num: list[str], cats: dict) -> pd.DataFrame:
+    """Feature matrix with the categorical levels FIXED from the training set, so train,
+    validation and test are encoded identically."""
+    X = df[CAT + num].copy()
     for c in CAT:
-        X[c] = X[c].astype("category")
-    model = HistGradientBoostingClassifier(categorical_features="from_dtype", max_iter=200,
-                                           learning_rate=0.1, random_state=42)
-    return model.fit(X, train["delayed"])
+        X[c] = pd.Categorical(X[c], categories=cats[c])
+    return X
+
+
+def fit(train: pd.DataFrame, num: list[str] = NUM, params: dict | None = None) -> HistGradientBoostingClassifier:
+    cats = {c: train[c].astype("category").cat.categories for c in CAT}
+    model = HistGradientBoostingClassifier(categorical_features="from_dtype", random_state=42,
+                                           **(params or DEFAULT_PARAMS))
+    return model.fit(to_X(train, num, cats), train["delayed"])
+
+
+def load_features() -> pd.DataFrame:
+    """Training table + hub weather + recent-hub-delay features (everything the model uses)."""
+    from delay_radar.config import load_config, hubs
+    from delay_radar.ingest import iem
+    df = pd.read_parquet(ROOT / "data" / "processed" / "training.parquet")
+    df = add_weather(df, iem.load_all(hubs(load_config())))
+    return add_recent_hub_delays(df)
 
 
 def predict(model, df: pd.DataFrame, categories: dict, num: list[str] = NUM) -> np.ndarray:
@@ -105,11 +124,7 @@ def summarize(df: pd.DataFrame, stages: dict, split=split_by_day) -> pd.DataFram
 
 
 if __name__ == "__main__":
-    from delay_radar.config import load_config, hubs
-    from delay_radar.ingest import iem
-    df = pd.read_parquet(ROOT / "data" / "processed" / "training.parquet")
-    df = add_weather(df, iem.load_all(hubs(load_config())))
-    df = add_recent_hub_delays(df)
+    df = load_features()
     print(f"Previous leg known for {df['prev_arr_delay'].notna().mean():.1%} of flights, "
           f"weather for {df['temp_f'].notna().mean():.1%}\n")
     pd.set_option("display.width", 200)
