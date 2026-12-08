@@ -90,3 +90,14 @@ def test_snapshot_writes_rows_and_timestamp_as_plain_json(tmp_path):
     data = json.loads(p.read_text())
     assert data["logged_at_utc"] == "2026-12-08T18:00:00Z"
     assert data["rows"][0]["risk"] == 0.21 and data["rows"][0]["faa_program"] is False
+
+
+def test_score_with_no_weather_returns_empty_table_instead_of_crashing(tmp_path):
+    out = ls.score(bundle(tmp_path), {}, {}, CFG, datetime(2026, 12, 8, 18, 0, tzinfo=timezone.utc))
+    assert out.empty and list(out.columns) == ls.LOG_COLS
+
+
+def test_hub_missing_from_the_weather_feed_is_skipped_others_scored(tmp_path):
+    wx = {"ATL": {"temp_f": 60, "vis_mi": 10, "wind_kt": 5, "gust_kt": 0, "ceiling_ft": 30000, "thunder": 0}}
+    out = ls.score(bundle(tmp_path), wx, {"ATL": False}, CFG, datetime(2026, 12, 8, 18, 0, tzinfo=timezone.utc))
+    assert set(out["hub"]) == {"ATL"} and len(out) == 2

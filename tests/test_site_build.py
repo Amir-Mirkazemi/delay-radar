@@ -29,3 +29,14 @@ def test_missing_metrics_file_reads_as_none(tmp_path):
 def test_real_config_airlines_have_the_fields_the_page_needs():
     for a in load_config()["airlines"]:
         assert {"name", "hub"} <= set(a)
+
+
+def test_main_fails_loudly_when_no_hub_has_weather(monkeypatch, tmp_path):
+    import pandas as pd
+    import pytest
+    from delay_radar import live_score
+    (tmp_path / "live.json").write_text(json.dumps(LIVE))
+    monkeypatch.setattr(sb, "LIVE_METRICS", tmp_path / "live.json")
+    monkeypatch.setattr(live_score, "run", lambda: pd.DataFrame(columns=live_score.LOG_COLS))
+    with pytest.raises(SystemExit, match="keeping the previous page"):
+        sb.main()

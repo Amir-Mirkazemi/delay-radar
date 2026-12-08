@@ -55,3 +55,11 @@ def test_bar_width_never_exceeds_100():
     d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t")
     d["board"][0]["departure"]["pct"] = 140
     assert "width:100%" in sr.render(d)
+
+
+def test_page_names_hubs_with_no_current_weather_and_escapes_them():
+    d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t")
+    d["missing"] = ["Alaska (SEA)", "<b>x</b>"]
+    h = sr.render(d)
+    assert "No current weather report for: Alaska (SEA), &lt;b&gt;x&lt;/b&gt;" in h
+    assert "No current weather report" not in page()

@@ -58,8 +58,12 @@ def per_flight(pipeline_metrics: dict | None) -> dict | None:
 
 def assemble(scored: pd.DataFrame, airlines: list[dict], live_metrics: dict,
              pipeline_metrics: dict | None, generated_at_utc: str) -> dict:
+    rows = board(scored, airlines)
+    shown = {r["airline"] for r in rows}
     return {"generated_at_utc": generated_at_utc,
-            "board": board(scored, airlines),
+            "board": rows,
+            "missing": [f'{a["name"]} ({a["hub"]})'
+                        for a in airlines if a["name"] not in shown],
             "live_model": {"auc": round(live_metrics["auc"], 3),
                            "accuracy": _pct1(live_metrics["accuracy"]),
                            "always_on_time": _pct1(live_metrics["accuracy_always_on_time"]),

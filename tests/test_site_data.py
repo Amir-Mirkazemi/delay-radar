@@ -58,7 +58,7 @@ def test_per_flight_numbers_and_missing_baseline():
 
 def test_assemble_has_every_section():
     d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08T18:00:00Z")
-    assert set(d) == {"generated_at_utc", "board", "live_model", "calibration", "per_flight"}
+    assert set(d) == {"generated_at_utc", "board", "missing", "live_model", "calibration", "per_flight"}
     assert d["live_model"]["auc"] == 0.725
 
 
@@ -66,3 +66,9 @@ def test_tested_accuracy_keeps_one_decimal_to_match_the_readme():
     d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t")
     assert d["per_flight"]["departures_before_departure"]["accuracy"] == 84.6
     assert d["live_model"]["accuracy"] == 74.7
+
+
+def test_airlines_without_scores_are_listed_as_missing():
+    d = sd.assemble(scored()[scored().hub == "ATL"], AIRLINES, LIVE, PIPE, "t")
+    assert d["missing"] == ["Alaska (SEA)"]
+    assert sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t")["missing"] == []

@@ -37,6 +37,9 @@ def main() -> Path:
     if live_metrics is None:
         raise SystemExit("models/live.json is missing. Run: python -m delay_radar.live_model")
     scored = live_score.run()
+    if scored.empty:
+        # Fail the run so the previously published page stays up instead of being replaced by a blank one.
+        raise SystemExit("No current weather for any hub; keeping the previous page.")
     return build(scored, load_config(), live_metrics, _read_json(PIPELINE_METRICS))
 
 

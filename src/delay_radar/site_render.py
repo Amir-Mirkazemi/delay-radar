@@ -92,6 +92,13 @@ def _per_flight(p: dict | None) -> str:
               "forecasts possible.</p>")
 
 
+def _missing(names: list[str]) -> str:
+    if not names:
+        return ""
+    return ('<p class="note" style="margin-top:12px">No current weather report for: '
+            + ", ".join(escape(n) for n in names) + ". They are left off until the next update.</p>")
+
+
 def render(data: dict) -> str:
     lm = data["live_model"]
     return f"""<!doctype html>
@@ -104,6 +111,7 @@ def render(data: dict) -> str:
 <h1>Delay Radar</h1>
 <p class="lede">The chance that a typical flight is 15 or more minutes late right now, for five airlines at their main hubs.</p>
 {_board(data["board"])}
+{_missing(data.get("missing", []))}
 <p class="note" style="margin-top:12px">Updated {escape(data["generated_at_utc"])} (UTC). Each number is for a typical flight of that airline at that hub this hour, not for a specific flight number.</p>
 
 <h2>Can you trust these numbers?</h2>
