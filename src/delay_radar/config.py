@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 import yaml
 
@@ -16,3 +17,9 @@ def hubs(cfg: dict) -> list[str]:
 def icao(iata: str) -> str:
     """US airports: ICAO = 'K' + IATA (true for all five hubs)."""
     return "K" + iata
+
+
+def log_path() -> Path:
+    """Where live predictions are logged. DELAY_RADAR_LOG overrides it (the scheduled
+    workflow points it at a file it keeps between runs)."""
+    return Path(os.environ.get("DELAY_RADAR_LOG", ROOT / "data" / "predictions" / "log.csv"))

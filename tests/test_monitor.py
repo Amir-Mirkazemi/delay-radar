@@ -61,3 +61,19 @@ def test_no_overlap_gives_clear_message_not_a_crash():
 def test_run_without_a_log_says_so(tmp_path):
     r = monitor.run(tmp_path / "missing.csv", tmp_path / "t.parquet", tmp_path / "o.json")
     assert r["note"] == "no predictions logged yet"
+
+
+def test_log_path_follows_environment_variable(monkeypatch, tmp_path):
+    from delay_radar.config import log_path
+    monkeypatch.setenv("DELAY_RADAR_LOG", str(tmp_path / "x.csv"))
+    assert log_path() == tmp_path / "x.csv"
+    monkeypatch.delenv("DELAY_RADAR_LOG")
+    assert log_path().name == "log.csv" and log_path().parent.name == "predictions"
+
+
+def test_append_log_defaults_to_the_configured_path(monkeypatch, tmp_path):
+    import pandas as pd
+    from delay_radar import live_score as ls
+    monkeypatch.setenv("DELAY_RADAR_LOG", str(tmp_path / "env" / "l.csv"))
+    ls.append_log(pd.DataFrame([{c: 1 for c in ls.LOG_COLS}]))
+    assert (tmp_path / "env" / "l.csv").exists()

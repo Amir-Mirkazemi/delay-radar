@@ -15,10 +15,9 @@ import numpy as np
 import pandas as pd
 
 from delay_radar import live_model as lm
-from delay_radar.config import ROOT, hubs, icao, load_config
+from delay_radar.config import ROOT, hubs, icao, load_config, log_path
 from delay_radar.ingest import faa, iem, metar
 
-LOG = ROOT / "data" / "predictions" / "log.csv"
 LOG_COLS = ["logged_at_utc", "hub", "airline", "direction", "local_date", "local_hour",
             "risk", "faa_program"]
 
@@ -78,6 +77,8 @@ def score(bundle: dict, weather: dict, programs: dict, cfg: dict, now_utc: datet
                          "local_date": local.date().isoformat(), "local_hour": int(local.hour),
                          "month": local.month, "day_of_week": local.dayofweek,
                          "sched_hour": int(local.hour), **weather[hub]})
+    if not rows:      # no hub had current weather: return an empty table, never a crash
+        return pd.DataFrame(columns=LOG_COLS)
     df = pd.DataFrame(rows)
     df["risk"] = bundle["model"].predict_proba(lm.to_X(df, bundle["categories"]))[:, 1].round(3)
     df["faa_program"] = df["hub"].map(programs)
@@ -85,7 +86,8 @@ def score(bundle: dict, weather: dict, programs: dict, cfg: dict, now_utc: datet
     return df
 
 
-def append_log(scored: pd.DataFrame, path: Path = LOG) -> int:
+def append_log(scored: pd.DataFrame, path: Path | None = None) -> int:
+    path = path or log_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     scored[LOG_COLS].to_csv(path, mode="a", header=not path.exists(), index=False)
     return len(scored)
@@ -101,7 +103,7 @@ def snapshot(scored: pd.DataFrame, path: Path) -> Path:
     return path
 
 
-def run(model_path: Path = lm.MODELS / "live.joblib", log: Path = LOG) -> pd.DataFrame:
+def run(model_path: Path = lm.MODELS / "live.joblib", log: Path | None = None) -> pd.DataFrame:
     cfg = load_config()
     hub_list = hubs(cfg)
     rows = metar.parse(metar.fetch([icao(h) for h in hub_list]))

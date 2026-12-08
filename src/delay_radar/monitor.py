@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from delay_radar.config import ROOT
+from delay_radar.config import ROOT, log_path
 
 KEYS = ["hub", "airline", "direction", "local_date", "local_hour"]
 MIN_FLIGHTS = 3   # an hour with 1-2 flights is noise, not evidence
@@ -42,13 +42,14 @@ def compare(log: pd.DataFrame, observed: pd.DataFrame, overall_late_rate: float)
             "correlation": None if corr is None else round(corr, 3)}
 
 
-def run(log_path: Path = ROOT / "data" / "predictions" / "log.csv",
+def run(log_file: Path | None = None,
         training_path: Path = ROOT / "data" / "processed" / "training.parquet",
         out_path: Path = ROOT / "models" / "live_monitor.json") -> dict:
-    if not log_path.exists():
+    log_file = log_file or log_path()
+    if not log_file.exists():
         return {"matched_hours": 0, "note": "no predictions logged yet"}
     training = pd.read_parquet(training_path)
-    result = compare(pd.read_csv(log_path), observed_rates(training), float(training["delayed"].mean()))
+    result = compare(pd.read_csv(log_file), observed_rates(training), float(training["delayed"].mean()))
     out_path.write_text(json.dumps(result, indent=2))
     return result
 
