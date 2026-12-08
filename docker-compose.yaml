@@ -1,0 +1,19 @@
+# Local Airflow for the monthly DAG:  docker compose up   ->  http://localhost:8080
+# `airflow standalone` prints the generated admin password in the container log.
+services:
+  airflow:
+    image: apache/airflow:2.10.5
+    command: standalone
+    ports:
+      - "8080:8080"
+    environment:
+      PYTHONPATH: /opt/airflow/project/src
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/project/dags
+      _PIP_ADDITIONAL_REQUIREMENTS: "requests pyyaml pandas pyarrow scikit-learn"
+    volumes:
+      - ./dags:/opt/airflow/project/dags
+      - ./src:/opt/airflow/project/src
+      - ./config.yaml:/opt/airflow/project/config.yaml
+      - ./data:/opt/airflow/project/data
+      - ./models:/opt/airflow/project/models
