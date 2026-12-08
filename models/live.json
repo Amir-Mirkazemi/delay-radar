@@ -32,5 +32,6 @@
       "observed": 0.524,
       "n": 44008
     }
-  ]
+  ],
+  "sklearn_version": "1.5.1"
 }
