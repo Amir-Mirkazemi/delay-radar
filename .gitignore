@@ -5,4 +5,5 @@ __pycache__/
 *.parquet
 .env
 *.joblib
-data/predictions/
+!models/live.joblib
+site/public/
