@@ -68,6 +68,31 @@ A monthly Airflow DAG (`dags/delay_radar_monthly.py`) keeps the model current:
 
 Each step is a plain function in `src/delay_radar/pipeline.py`, so it runs and is tested without Airflow. `docker compose up` starts a local Airflow with the DAG loaded. CI (GitHub Actions) runs the tests and builds the Docker image on every push.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Monthly["Monthly (Airflow)"]
+        A[BTS monthly zips] --> B[Quality checks]
+        W[IEM weather archive] --> B
+        B --> C[Training table]
+        C --> D[Retrain + strict future test]
+        D --> E[(models/latest.json)]
+    end
+    subgraph Live["Every 30 minutes (GitHub Actions)"]
+        M[NOAA METAR] --> S[Live scorer]
+        F[FAA status] --> S
+        S --> P[Static page on GitHub Pages]
+        S --> L[(live-data branch: prediction log)]
+    end
+    C --> LM[Weather-only live model]
+    LM --> S
+    L --> MON[Monitor vs BTS actuals]
+    C --> MON
+```
+
+The monthly side trains on history. The live side only needs current weather, so it runs on a free schedule with no server. Its prediction log is kept on a separate `live-data` branch, which keeps the main branch history free of bot commits.
+
 ## Live scoring
 
 `live_model.py` trains a weather-only model on the same history (airline, direction, month, weekday, hour, and the weather fields a live METAR can provide). `live_score.py` pulls current METAR and FAA status for the five hubs, scores a typical flight of each airline in each direction for the hub's current local hour, and appends every prediction to `data/predictions/log.csv`.
@@ -76,7 +101,7 @@ Each step is a plain function in `src/delay_radar/pipeline.py`, so it runs and i
 
 It answers "how likely is a typical Delta departure at ATL this hour to be 15+ minutes late?", not "will flight DL123 be late?". Per-flight scoring needs per-flight schedules, which free feeds do not provide. FAA programs are shown next to the score but are not a model input, since the training history has none.
 
-`monitor.py` checks the logged predictions against BTS once the month is published (6-8 weeks later): bias, mean absolute error and correlation against each hour's observed late share, next to the error of always guessing the overall late rate.
+The scheduled workflow appends every prediction to `log.csv` on the `live-data` branch. `monitor.py` checks those predictions against BTS once the month is published (6-8 weeks later; point `DELAY_RADAR_LOG` at a downloaded copy of the log): bias, mean absolute error and correlation against each hour's observed late share, next to the error of always guessing the overall late rate.
 
 ## Layout
 
@@ -92,7 +117,7 @@ It answers "how likely is a typical Delta departure at ATL this hour to be 15+ m
 - `src/delay_radar/pipeline.py` the pipeline steps; `dags/` the Airflow DAG
 - `src/delay_radar/live_model.py`, `live_score.py`, `monitor.py` weather-only model, live scoring with prediction log, accuracy monitor
 - `src/delay_radar/site_data.py`, `site_render.py`, `site_build.py` the live page
-- `tests/` 109 tests covering parsers, the chain logic (including month boundaries), splits, tuning, data quality, downloads, the pipeline, live scoring, the monitor and the page
+- `tests/` 116 tests covering parsers, the chain logic (including month boundaries), splits, tuning, data quality, downloads, the pipeline, live scoring, the monitor and the page
 
 ## Run
 
@@ -107,7 +132,7 @@ Data downloads (BTS zips go in `data/raw/`; weather via `fetch_weather.py`), the
 
 ## Next
 
-- Keep the prediction log between scheduled runs (it is currently local only) so the monitor can use the page's own history
+- Run the monitor once the first logged month appears in BTS, and publish the live-versus-actual result on the page
 
 ## Data sources
 
