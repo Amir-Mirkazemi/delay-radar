@@ -1,0 +1,31 @@
+import json
+from datetime import datetime, timezone
+
+from delay_radar import site_build as sb
+from delay_radar.config import load_config
+from tests.test_site_data import LIVE, PIPE, scored
+
+
+def test_build_writes_page_and_data_files(tmp_path):
+    cfg = {"airlines": [{"name": "Delta", "hub": "ATL"}, {"name": "Alaska", "hub": "SEA"}]}
+    now = datetime(2026, 12, 8, 18, 5, tzinfo=timezone.utc)
+    page = sb.build(scored(), cfg, LIVE, PIPE, tmp_path / "public", now)
+    html = page.read_text()
+    assert page.name == "index.html" and "Delay Radar" in html and "2026-12-08 18:05" in html
+    data = json.loads((tmp_path / "public" / "data.json").read_text())
+    assert [r["hub"] for r in data["board"]] == ["ATL", "SEA"]
+
+
+def test_build_works_without_pipeline_metrics(tmp_path):
+    cfg = {"airlines": [{"name": "Delta", "hub": "ATL"}]}
+    page = sb.build(scored(), cfg, LIVE, None, tmp_path)
+    assert "isn&rsquo;t live" not in page.read_text()
+
+
+def test_missing_metrics_file_reads_as_none(tmp_path):
+    assert sb._read_json(tmp_path / "nope.json") is None
+
+
+def test_real_config_airlines_have_the_fields_the_page_needs():
+    for a in load_config()["airlines"]:
+        assert {"name", "hub"} <= set(a)

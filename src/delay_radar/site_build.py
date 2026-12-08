@@ -1,0 +1,44 @@
+"""Build the live page: score now, assemble the data, write site/public/index.html.
+
+    PYTHONPATH=src python -m delay_radar.site_build
+"""
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pandas as pd
+
+from delay_radar import live_score, site_data, site_render
+from delay_radar.config import ROOT, load_config
+
+OUT = ROOT / "site" / "public"
+LIVE_METRICS = ROOT / "models" / "live.json"
+PIPELINE_METRICS = ROOT / "models" / "latest.json"
+
+
+def _read_json(path: Path) -> dict | None:
+    return json.loads(path.read_text()) if path.exists() else None
+
+
+def build(scored: pd.DataFrame, cfg: dict, live_metrics: dict, pipeline_metrics: dict | None,
+          out_dir: Path = OUT, now: datetime | None = None) -> Path:
+    now = now or datetime.now(timezone.utc)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    data = site_data.assemble(scored, cfg["airlines"], live_metrics, pipeline_metrics,
+                              now.strftime("%Y-%m-%d %H:%M"))
+    (out_dir / "data.json").write_text(json.dumps(data, indent=2))
+    page = out_dir / "index.html"
+    page.write_text(site_render.render(data))
+    return page
+
+
+def main() -> Path:
+    live_metrics = _read_json(LIVE_METRICS)
+    if live_metrics is None:
+        raise SystemExit("models/live.json is missing. Run: python -m delay_radar.live_model")
+    scored = live_score.run()
+    return build(scored, load_config(), live_metrics, _read_json(PIPELINE_METRICS))
+
+
+if __name__ == "__main__":
+    print(f"Wrote {main()}")
