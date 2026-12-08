@@ -56,6 +56,18 @@ Each of these was tested on the same strict future split and kept out of the fin
 
 Every source saves its raw response before parsing, so any parser bug can be fixed and replayed without downloading again. The dataset build runs month by month with a 2-day carryover so aircraft chains that cross a month boundary stay intact.
 
+## Pipeline
+
+A monthly Airflow DAG (`dags/delay_radar_monthly.py`) keeps the model current:
+
+    download_new -> refresh_weather -> build_training -> validate -> retrain_model
+
+- **download_new** looks for BTS months not yet on disk. BTS publishes about 6-8 weeks late, so a missing month is normal. If nothing new is found, the rest of the run is skipped.
+- **validate** stops the run if the data looks wrong: missing columns, a truncated month, an implausible late rate, rows with the wrong hub, future dates. Nothing downstream runs, so the previous model stays in place.
+- **retrain_model** scores the new model on the strict future test, writes the metrics to `models/runs/`, and replaces the current model only if neither forecast's AUC dropped by more than 0.01.
+
+Each step is a plain function in `src/delay_radar/pipeline.py`, so it runs and is tested without Airflow. `docker compose up` starts a local Airflow with the DAG loaded. CI (GitHub Actions) runs the tests and builds the Docker image on every push.
+
 ## Layout
 
 - `config.yaml` airlines, hubs, delay threshold
@@ -64,7 +76,11 @@ Every source saves its raw response before parsing, so any parser bug can be fix
 - `src/delay_radar/train_baseline.py` features, splits, model, evaluation
 - `src/delay_radar/tune.py` hyperparameter search with a 3-way split
 - `src/delay_radar/hub_traffic.py`, `improve.py` the congestion, separate-model and blend experiments
-- `tests/` 33 tests covering parsers, the chain logic (including month boundaries), splits and tuning
+- `src/delay_radar/quality.py` data quality checks that gate the pipeline
+- `src/delay_radar/ingest/bts_download.py` monthly BTS download with zip validation
+- `src/delay_radar/retrain.py` retraining, metrics per run, promotion gate
+- `src/delay_radar/pipeline.py` the pipeline steps; `dags/` the Airflow DAG
+- `tests/` 62 tests covering parsers, the chain logic (including month boundaries), splits, tuning, data quality, downloads and the pipeline
 
 ## Run
 
@@ -79,9 +95,6 @@ Data downloads (BTS zips go in `data/raw/`; weather via `fetch_weather.py`), the
 
 ## Next
 
-- Airflow DAG: monthly BTS download, validation, rebuild and retrain
-- Data quality checks before training
-- Docker and CI running the tests
 - Live page using the weather-level model, with prediction logging and live accuracy monitoring
 
 ## Data sources
