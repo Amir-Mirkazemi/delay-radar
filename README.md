@@ -1,8 +1,6 @@
 # Delay Radar
 
-Flight delay risk for 5 US airlines at their main hubs: trained on BTS history, scored with live weather, FAA programs and OpenSky traffic.
-
-**Scope (honest):** predicts delay risk per airline at an airport, not per ticketed flight. Free live data does not include per-flight schedules.
+Predicts whether a flight at a major US hub will be 15+ minutes late. It covers 5 airlines at their main hubs and is trained on 3 years of BTS on-time data (3.6 million flights) joined with hourly hub weather.
 
 | Airline | Hub |
 |---|---|
@@ -12,14 +10,80 @@ Flight delay risk for 5 US airlines at their main hubs: trained on BTS history, 
 | Southwest | LAS |
 | Alaska | SEA |
 
+## Results
+
+Evaluated on a strict future test: the model trains on everything before the last 61 days and is scored on those 61 days, which it has never seen. "Late" means 15 or more minutes late at the hub, which is the BTS definition.
+
+| Forecast | When it is made | Accuracy | AUC | Simple-rule baseline |
+|---|---|---|---|---|
+| Arrivals | After the plane has taken off | **94.7%** | 0.979 | 90.9% |
+| Departures | Before departure, once the previous leg has landed | **84.6%** | 0.874 | 70.3% |
+| All flights | Mixes the two above | 89.6% | 0.937 | 72.7% (always "on time") |
+
+How to read this:
+- **The two forecasts answer different questions.** After takeoff, we know the departure delay and taxi-out time, so arrivals are easy. Before departure we only know the schedule, the weather, the aircraft's previous leg and what is happening at the hub. The blended number mixes the two, so the per-forecast rows are the honest ones.
+- **Accuracy alone flatters rare events.** About 27% of flights are late, so always guessing "on time" scores about 73%. The baseline column shows what a simple rule with no model achieves, and the model's gain is measured against that.
+- **Departures are the hard problem.** The rest of the delay is driven by events no public dataset records before they happen: mechanical issues, crew timing, gate conflicts.
+
+## What drives the prediction
+
+- **The aircraft's previous leg.** Delay propagates along a tail number's day: previous arrival delay, turnaround slack, how many legs it has flown today, and its average delay so far.
+- **Weather at the hub.** Worst-in-hour temperature, visibility, wind, gusts, precipitation, ceiling and thunder from NOAA ASOS archives.
+- **Recent hub delays.** Late rates over the last completed hours, split by departures and arrivals.
+- **Schedule and route.** Hour, day of week, month, distance and scheduled elapsed time.
+- **In flight (arrivals only).** The flight's own departure delay and taxi-out time.
+
+## What did not help
+
+Each of these was tested on the same strict future split and kept out of the final model:
+
+- **Hyperparameter search** (random search with a separate validation set): no gain over sensible defaults beyond the saved parameters in `models/best_params.json`.
+- **All-airline hub congestion** (every carrier's recent delays at the hub): identical to the baseline to three decimals. Features vary and correlate with delays (0.37), but they duplicate what the per-direction recent-delay feature already captures.
+- **Separate departure and arrival models** and **a blend of three settings**: +0.1 to +0.2 points. Not worth the extra complexity, so the single model stays.
+
+## Assumptions and limits
+
+- **Prediction time matters.** Departure forecasts assume the previous leg has landed. In-flight features are used only for arrivals after takeoff. No feature uses information from after the forecast moment.
+- **Weather is at the hub only.** Weather at the other end of the route is not included.
+- **Live scoring is limited.** Free live feeds (NOAA METAR, FAA airport status, OpenSky) do not include per-flight schedules, so a live page can use the weather-level model only (AUC about 0.725). Per-flight live scoring needs a paid schedule feed such as FlightAware AeroAPI.
+- **Scope is five airlines at five hubs.** The model has not been validated on other airports.
+
+## How it is built
+
+    BTS monthly zips ─┐
+    IEM weather      ─┼─> build_dataset ─> training.parquet ─> train_baseline / tune / improve
+    (raw saved first) ┘
+
+Every source saves its raw response before parsing, so any parser bug can be fixed and replayed without downloading again. The dataset build runs month by month with a 2-day carryover so aircraft chains that cross a month boundary stay intact.
+
 ## Layout
-- `config.yaml` airlines, hubs, threshold
-- `src/delay_radar/ingest/` one module per source (raw response saved first, then parsed)
-- `tests/` parser tests on fixtures
-- `dags/` Airflow DAGs (next)
-- `sql/` warehouse tables (next)
+
+- `config.yaml` airlines, hubs, delay threshold
+- `src/delay_radar/ingest/` one module per source: `bts`, `iem` (weather archive), `metar`, `faa`, `opensky`, `raw`
+- `src/delay_radar/build_dataset.py` tail-number chains, previous-leg features, hub filtering
+- `src/delay_radar/train_baseline.py` features, splits, model, evaluation
+- `src/delay_radar/tune.py` hyperparameter search with a 3-way split
+- `src/delay_radar/hub_traffic.py`, `improve.py` the congestion, separate-model and blend experiments
+- `tests/` 33 tests covering parsers, the chain logic (including month boundaries), splits and tuning
 
 ## Run
+
     python -m venv .venv && source .venv/bin/activate
     pip install -r requirements.txt
     PYTHONPATH=src pytest
+
+Data downloads (BTS zips go in `data/raw/`; weather via `fetch_weather.py`), then:
+
+    PYTHONPATH=src python -m delay_radar.build_dataset
+    PYTHONPATH=src python -m delay_radar.train_baseline
+
+## Next
+
+- Airflow DAG: monthly BTS download, validation, rebuild and retrain
+- Data quality checks before training
+- Docker and CI running the tests
+- Live page using the weather-level model, with prediction logging and live accuracy monitoring
+
+## Data sources
+
+BTS Reporting Carrier On-Time Performance, Iowa Environmental Mesonet ASOS archive, NOAA Aviation Weather Center METAR, FAA NAS Status, OpenSky Network.
