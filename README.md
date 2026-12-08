@@ -1,5 +1,7 @@
 # Delay Radar
 
+[![CI](https://github.com/Amir-Mirkazemi/delay-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/Amir-Mirkazemi/delay-radar/actions/workflows/ci.yml)
+
 Predicts whether a flight at a major US hub will be 15+ minutes late. It covers 5 airlines at their main hubs and is trained on 3 years of BTS on-time data (3.6 million flights) joined with hourly hub weather.
 
 | Airline | Hub |
