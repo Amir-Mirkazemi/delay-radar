@@ -1,0 +1,36 @@
+{
+  "n_test": 219927,
+  "late_rate": 0.2734407326067286,
+  "accuracy": 0.747175199043319,
+  "accuracy_always_on_time": 0.7265592673932715,
+  "auc": 0.7254743473416405,
+  "brier": 0.17313283777822797,
+  "brier_constant": 0.20185307098325975,
+  "reliability": [
+    {
+      "predicted": 0.096,
+      "observed": 0.091,
+      "n": 43983
+    },
+    {
+      "predicted": 0.162,
+      "observed": 0.153,
+      "n": 43972
+    },
+    {
+      "predicted": 0.244,
+      "observed": 0.25,
+      "n": 43997
+    },
+    {
+      "predicted": 0.351,
+      "observed": 0.349,
+      "n": 43967
+    },
+    {
+      "predicted": 0.523,
+      "observed": 0.524,
+      "n": 44008
+    }
+  ]
+}
