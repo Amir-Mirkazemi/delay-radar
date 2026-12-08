@@ -1,0 +1,107 @@
+"""Score current risk at each hub from live METAR + FAA status, and log every prediction.
+
+The log is what makes live accuracy checkable later (see monitor.py): each row stores the
+hub's LOCAL date and hour, so it can be matched against what BTS eventually reports.
+
+FAA programs are shown next to the score but are NOT a model input: the history we trained
+on has no FAA program data, so using it would be a guess."""
+import re
+from datetime import datetime, timezone
+from pathlib import Path
+
+import joblib
+import numpy as np
+import pandas as pd
+
+from delay_radar import live_model as lm
+from delay_radar.config import ROOT, hubs, icao, load_config
+from delay_radar.ingest import faa, iem, metar
+
+LOG = ROOT / "data" / "predictions" / "log.csv"
+LOG_COLS = ["logged_at_utc", "hub", "airline", "direction", "local_date", "local_hour",
+            "risk", "faa_program"]
+
+
+def parse_visibility(v) -> float | None:
+    """METAR visibility in statute miles: '10+', '3', '1/2', '1 1/2' -> float."""
+    if v is None:
+        return None
+    s = str(v).strip().replace("+", "")
+    try:
+        total = 0.0
+        for part in s.split():
+            total += (float(part.split("/")[0]) / float(part.split("/")[1])) if "/" in part else float(part)
+        return total
+    except (ValueError, ZeroDivisionError, IndexError):
+        return None
+
+
+def parse_ceiling(raw: str) -> float:
+    """Lowest broken/overcast/vertical-visibility layer in feet; no ceiling = clear (matches training)."""
+    body = raw.split(" RMK")[0]
+    layers = [int(h) * 100 for h in re.findall(r"\b(?:BKN|OVC|VV)(\d{3})", body)]
+    return float(min(layers)) if layers else 30000.0
+
+
+def has_thunder(raw: str) -> int:
+    tokens = raw.split(" RMK")[0].split()[1:]    # skip the station id
+    return int(any("TS" in t for t in tokens))
+
+
+def weather_features(row: dict) -> dict:
+    """One parsed METAR row (metar.parse) -> the model's weather columns."""
+    raw = row.get("rawOb") or ""
+    temp_c = row.get("temp")
+    return {"temp_f": None if temp_c is None else temp_c * 9 / 5 + 32,
+            "vis_mi": parse_visibility(row.get("visib")),
+            "wind_kt": row.get("wspd") or 0,
+            "gust_kt": row.get("wgst") or 0,
+            "ceiling_ft": parse_ceiling(raw), "thunder": has_thunder(raw)}
+
+
+def faa_programs(events: list[dict], hub_list: list[str]) -> dict:
+    return {h: any(e["airport"] == h and e.get("affects_airlines", True) for e in events)
+            for h in hub_list}
+
+
+def score(bundle: dict, weather: dict, programs: dict, cfg: dict, now_utc: datetime) -> pd.DataFrame:
+    """One row per airline x direction at its own hub, for the hub's current local hour."""
+    rows = []
+    for a in cfg["airlines"]:
+        hub = a["hub"]
+        if hub not in weather:
+            continue
+        local = pd.Timestamp(now_utc).tz_convert(iem.HUB_TZ[hub])
+        for direction in ("departure", "arrival"):
+            rows.append({"hub": hub, "airline": a["name"], "direction": direction,
+                         "local_date": local.date().isoformat(), "local_hour": int(local.hour),
+                         "month": local.month, "day_of_week": local.dayofweek,
+                         "sched_hour": int(local.hour), **weather[hub]})
+    df = pd.DataFrame(rows)
+    df["risk"] = bundle["model"].predict_proba(lm.to_X(df, bundle["categories"]))[:, 1].round(3)
+    df["faa_program"] = df["hub"].map(programs)
+    df.insert(0, "logged_at_utc", pd.Timestamp(now_utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    return df
+
+
+def append_log(scored: pd.DataFrame, path: Path = LOG) -> int:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    scored[LOG_COLS].to_csv(path, mode="a", header=not path.exists(), index=False)
+    return len(scored)
+
+
+def run(model_path: Path = lm.MODELS / "live.joblib", log: Path = LOG) -> pd.DataFrame:
+    cfg = load_config()
+    hub_list = hubs(cfg)
+    rows = metar.parse(metar.fetch([icao(h) for h in hub_list]))
+    weather = {r["icaoId"][1:]: weather_features(r) for r in rows if r.get("icaoId")}
+    programs = faa_programs(faa.parse(faa.fetch()), hub_list)
+    scored = score(joblib.load(model_path), weather, programs, cfg, datetime.now(timezone.utc))
+    append_log(scored, log)
+    return scored
+
+
+if __name__ == "__main__":
+    out = run()
+    pd.set_option("display.width", 160)
+    print(out[["hub", "airline", "direction", "local_hour", "risk", "faa_program"]].to_string(index=False))

@@ -1,0 +1,81 @@
+from datetime import datetime, timezone
+
+import pandas as pd
+import pytest
+
+from delay_radar import live_model as lm
+from delay_radar import live_score as ls
+from delay_radar.config import load_config
+from tests.test_live_model import fake
+
+CFG = load_config()
+
+
+@pytest.mark.parametrize("raw,expected", [("10+", 10.0), ("3", 3.0), ("1/2", 0.5),
+                                          ("1 1/2", 1.5), (None, None), ("garbage", None)])
+def test_visibility_parsing(raw, expected):
+    assert ls.parse_visibility(raw) == expected
+
+
+def test_ceiling_takes_lowest_broken_or_overcast_layer():
+    raw = "KATL 071753Z 18010KT 10SM FEW040 BKN025 OVC080 12/05 A3012 RMK AO2"
+    assert ls.parse_ceiling(raw) == 2500.0
+    assert ls.parse_ceiling("KLAS 071753Z 22009KT 10SM CLR 14/M02 A3004") == 30000.0
+    assert ls.parse_ceiling("KSEA 071753Z 00000KT 1/4SM FG VV002 05/05 A3001") == 200.0
+
+
+def test_ceiling_ignores_remarks():
+    assert ls.parse_ceiling("KDFW 071753Z 36008KT 10SM CLR 20/10 A3010 RMK BKN010") == 30000.0
+
+
+def test_thunder_detected_in_weather_but_not_in_station_id_or_remarks():
+    assert ls.has_thunder("KIAH 071753Z 20015G25KT 3SM +TSRA BKN020 22/20 A2995 RMK AO2") == 1
+    assert ls.has_thunder("KIAH 071753Z 20005KT 10SM CLR 22/20 A2995 RMK AO2 TSNO") == 0
+    assert ls.has_thunder("KTSP 071753Z 20005KT 10SM CLR 22/20 A2995") == 0
+
+
+def test_weather_features_converts_units_and_defaults():
+    row = {"temp": 14, "wspd": 9, "wgst": None, "visib": "10+",
+           "rawOb": "KLAS 071753Z 22009KT 10SM CLR 14/M02 A3004"}
+    f = ls.weather_features(row)
+    assert f["temp_f"] == pytest.approx(57.2) and f["gust_kt"] == 0
+    assert f["vis_mi"] == 10.0 and f["ceiling_ft"] == 30000.0 and f["thunder"] == 0
+
+
+def test_faa_programs_ignore_general_aviation_only_closures():
+    events = [{"airport": "LAS", "affects_airlines": False},
+              {"airport": "ATL", "affects_airlines": True}]
+    assert ls.faa_programs(events, ["ATL", "LAS", "SEA"]) == {"ATL": True, "LAS": False, "SEA": False}
+
+
+def bundle(tmp_path):
+    import joblib
+    lm.train_and_save(fake(), tmp_path)
+    return joblib.load(tmp_path / "live.joblib")
+
+
+def test_score_uses_each_hubs_local_hour_and_covers_every_airline(tmp_path):
+    wx = {a["hub"]: {"temp_f": 60, "vis_mi": 10, "wind_kt": 5, "gust_kt": 0,
+                     "ceiling_ft": 30000, "thunder": 0} for a in CFG["airlines"]}
+    now = datetime(2026, 12, 7, 18, 30, tzinfo=timezone.utc)   # 10:30 Pacific, 13:30 Eastern
+    out = ls.score(bundle(tmp_path), wx, {h: False for h in wx}, CFG, now)
+    assert len(out) == 10 and out["risk"].between(0, 1).all()
+    assert out.loc[out.hub == "SEA", "local_hour"].iloc[0] == 10
+    assert out.loc[out.hub == "ATL", "local_hour"].iloc[0] == 13
+
+
+def test_thunder_raises_risk(tmp_path):
+    b = bundle(tmp_path)
+    base = {"temp_f": 60, "vis_mi": 10, "wind_kt": 5, "gust_kt": 0, "ceiling_ft": 30000, "thunder": 0}
+    now = datetime(2026, 12, 7, 18, 30, tzinfo=timezone.utc)
+    calm = ls.score(b, {"ATL": base}, {"ATL": False}, CFG, now)
+    storm = ls.score(b, {"ATL": {**base, "thunder": 1}}, {"ATL": False}, CFG, now)
+    assert storm["risk"].mean() > calm["risk"].mean() + 0.2
+
+
+def test_log_appends_with_a_single_header(tmp_path):
+    df = pd.DataFrame([{c: 0 for c in ls.LOG_COLS}])
+    p = tmp_path / "sub" / "log.csv"
+    ls.append_log(df, p); ls.append_log(df, p)
+    lines = p.read_text().strip().splitlines()
+    assert len(lines) == 3 and lines[0].startswith("logged_at_utc")
