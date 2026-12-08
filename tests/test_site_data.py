@@ -1,0 +1,68 @@
+import pandas as pd
+
+from delay_radar import site_data as sd
+
+AIRLINES = [{"name": "Delta", "hub": "ATL"}, {"name": "Alaska", "hub": "SEA"}]
+
+
+def scored():
+    rows = []
+    for hub, name, dep, arr, hour, faa in [("ATL", "Delta", 0.123, 0.127, 13, False),
+                                           ("SEA", "Alaska", 0.341, 0.239, 10, True)]:
+        rows += [{"hub": hub, "airline": name, "direction": "departure", "local_hour": hour,
+                  "risk": dep, "faa_program": faa},
+                 {"hub": hub, "airline": name, "direction": "arrival", "local_hour": hour,
+                  "risk": arr, "faa_program": faa}]
+    return pd.DataFrame(rows)
+
+
+LIVE = {"auc": 0.7254, "accuracy": 0.747, "accuracy_always_on_time": 0.727, "n_test": 219927,
+        "reliability": [{"predicted": 0.104, "observed": 0.094, "n": 43983},
+                        {"predicted": 0.524, "observed": 0.521, "n": 44008}]}
+PIPE = {"data_to": "2026-08-31", "rows": 3633248,
+        "metrics": {"arrivals_after_takeoff": {"accuracy": 0.947, "baseline_always_on_time": 0.72,
+                                               "baseline_simple_rule": 0.909},
+                    "departures_before_departure": {"accuracy": 0.846, "baseline_always_on_time": 0.72,
+                                                    "baseline_simple_rule": 0.703}}}
+
+
+def test_levels_use_the_documented_bands():
+    assert [sd.level(x) for x in (0.0, 0.149, 0.15, 0.299, 0.30, 0.9)] == \
+        ["Low", "Low", "Moderate", "Moderate", "High", "High"]
+
+
+def test_board_keeps_config_order_and_rounds_percentages():
+    b = sd.board(scored(), AIRLINES)
+    assert [r["hub"] for r in b] == ["ATL", "SEA"]
+    assert b[0]["departure"] == {"pct": 12, "level": "Low"}
+    assert b[1]["departure"] == {"pct": 34, "level": "High"}
+    assert b[1]["faa_program"] is True and b[0]["local_hour"] == 13
+
+
+def test_airline_without_scores_is_skipped_not_an_error():
+    assert [r["hub"] for r in sd.board(scored()[scored().hub == "ATL"], AIRLINES)] == ["ATL"]
+
+
+def test_calibration_rounds_to_whole_percent():
+    assert sd.calibration(LIVE)[0] == {"predicted": 10, "observed": 9, "n": 43983}
+
+
+def test_per_flight_numbers_and_missing_baseline():
+    p = sd.per_flight(PIPE)
+    assert p["arrivals_after_takeoff"] == {"accuracy": 94.7, "always_on_time": 72.0, "simple_rule": 90.9}
+    PIPE2 = {**PIPE, "metrics": {**PIPE["metrics"], "departures_before_departure":
+             {"accuracy": 0.8, "baseline_always_on_time": 0.7, "baseline_simple_rule": None}}}
+    assert sd.per_flight(PIPE2)["departures_before_departure"]["simple_rule"] is None
+    assert sd.per_flight(None) is None
+
+
+def test_assemble_has_every_section():
+    d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08T18:00:00Z")
+    assert set(d) == {"generated_at_utc", "board", "live_model", "calibration", "per_flight"}
+    assert d["live_model"]["auc"] == 0.725
+
+
+def test_tested_accuracy_keeps_one_decimal_to_match_the_readme():
+    d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t")
+    assert d["per_flight"]["departures_before_departure"]["accuracy"] == 84.6
+    assert d["live_model"]["accuracy"] == 74.7

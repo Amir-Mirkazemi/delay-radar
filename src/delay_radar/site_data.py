@@ -1,0 +1,68 @@
+"""Turn live scores and saved model metrics into the plain data the page shows.
+
+Kept separate from the HTML so the wording and the numbers can be tested without parsing markup."""
+import pandas as pd
+
+LOW, HIGH = 0.15, 0.30   # risk bands: under 15% low, 15-30% moderate, 30%+ high
+
+
+def level(risk: float) -> str:
+    return "Low" if risk < LOW else "Moderate" if risk < HIGH else "High"
+
+
+def _pct(x: float) -> int:
+    return int(round(x * 100))
+
+
+def _pct1(x: float) -> float:
+    """Tested accuracies keep one decimal so the page matches the README (94.7, not 95)."""
+    return round(x * 100, 1)
+
+
+def board(scored: pd.DataFrame, airlines: list[dict]) -> list[dict]:
+    """One row per airline at its hub, in the order given in config.yaml."""
+    rows = []
+    for a in airlines:
+        sub = scored[(scored["hub"] == a["hub"]) & (scored["airline"] == a["name"])]
+        if sub.empty:
+            continue
+        by_dir = sub.set_index("direction")
+        row = {"hub": a["hub"], "airline": a["name"], "local_hour": int(sub["local_hour"].iloc[0]),
+               "faa_program": bool(sub["faa_program"].any())}
+        for d in ("departure", "arrival"):
+            r = float(by_dir.loc[d, "risk"])
+            row[d] = {"pct": _pct(r), "level": level(r)}
+        rows.append(row)
+    return rows
+
+
+def calibration(live_metrics: dict) -> list[dict]:
+    return [{"predicted": _pct(r["predicted"]), "observed": _pct(r["observed"]), "n": r["n"]}
+            for r in live_metrics.get("reliability", [])]
+
+
+def per_flight(pipeline_metrics: dict | None) -> dict | None:
+    """The sharper per-flight model's tested results (needs schedule data, so not live)."""
+    if not pipeline_metrics:
+        return None
+    m = pipeline_metrics["metrics"]
+    out = {"data_to": pipeline_metrics["data_to"], "rows": pipeline_metrics["rows"]}
+    for key in ("arrivals_after_takeoff", "departures_before_departure"):
+        part = m[key]
+        out[key] = {"accuracy": _pct1(part["accuracy"]),
+                    "always_on_time": _pct1(part["baseline_always_on_time"]),
+                    "simple_rule": (None if part["baseline_simple_rule"] is None
+                                    else _pct1(part["baseline_simple_rule"]))}
+    return out
+
+
+def assemble(scored: pd.DataFrame, airlines: list[dict], live_metrics: dict,
+             pipeline_metrics: dict | None, generated_at_utc: str) -> dict:
+    return {"generated_at_utc": generated_at_utc,
+            "board": board(scored, airlines),
+            "live_model": {"auc": round(live_metrics["auc"], 3),
+                           "accuracy": _pct1(live_metrics["accuracy"]),
+                           "always_on_time": _pct1(live_metrics["accuracy_always_on_time"]),
+                           "n_test": live_metrics["n_test"]},
+            "calibration": calibration(live_metrics),
+            "per_flight": per_flight(pipeline_metrics)}
