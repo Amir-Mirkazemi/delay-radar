@@ -1,7 +1,5 @@
 # Delay Radar
 
-[![CI](https://github.com/Amir-Mirkazemi/delay-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/Amir-Mirkazemi/delay-radar/actions/workflows/ci.yml)
-
 Predicts whether a flight at a major US hub will be 15+ minutes late. It covers 5 airlines at their main hubs and is trained on 3 years of BTS on-time data (3.6 million flights) joined with hourly hub weather.
 
 | Airline | Hub |
@@ -74,6 +72,8 @@ Each step is a plain function in `src/delay_radar/pipeline.py`, so it runs and i
 
 `live_model.py` trains a weather-only model on the same history (airline, direction, month, weekday, hour, and the weather fields a live METAR can provide). `live_score.py` pulls current METAR and FAA status for the five hubs, scores a typical flight of each airline in each direction for the hub's current local hour, and appends every prediction to `data/predictions/log.csv`.
 
+**Live page:** https://amir-mirkazemi.github.io/delay-radar/ shows the current risk for each airline at its hub, plus a table of how well the model's predicted risk matched what happened. A scheduled GitHub Actions workflow (`.github/workflows/live.yml`) rescores and republishes it every 30 minutes. The page is one self-contained HTML file built by `site_build.py`.
+
 It answers "how likely is a typical Delta departure at ATL this hour to be 15+ minutes late?", not "will flight DL123 be late?". Per-flight scoring needs per-flight schedules, which free feeds do not provide. FAA programs are shown next to the score but are not a model input, since the training history has none.
 
 `monitor.py` checks the logged predictions against BTS once the month is published (6-8 weeks later): bias, mean absolute error and correlation against each hour's observed late share, next to the error of always guessing the overall late rate.
@@ -91,7 +91,8 @@ It answers "how likely is a typical Delta departure at ATL this hour to be 15+ m
 - `src/delay_radar/retrain.py` retraining, metrics per run, promotion gate
 - `src/delay_radar/pipeline.py` the pipeline steps; `dags/` the Airflow DAG
 - `src/delay_radar/live_model.py`, `live_score.py`, `monitor.py` weather-only model, live scoring with prediction log, accuracy monitor
-- `tests/` 86 tests covering parsers, the chain logic (including month boundaries), splits, tuning, data quality, downloads, the pipeline, live scoring and the monitor
+- `src/delay_radar/site_data.py`, `site_render.py`, `site_build.py` the live page
+- `tests/` 109 tests covering parsers, the chain logic (including month boundaries), splits, tuning, data quality, downloads, the pipeline, live scoring, the monitor and the page
 
 ## Run
 
@@ -106,8 +107,7 @@ Data downloads (BTS zips go in `data/raw/`; weather via `fetch_weather.py`), the
 
 ## Next
 
-- A public live page showing the current risk by hub (the scoring and logging behind it are built)
-- Scheduled live scoring every 15 minutes
+- Keep the prediction log between scheduled runs (it is currently local only) so the monitor can use the page's own history
 
 ## Data sources
 
