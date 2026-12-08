@@ -1,0 +1,116 @@
+"""Render the live page as ONE self-contained HTML file (inline CSS, no scripts, no external
+requests), so it deploys anywhere and cannot break because a CDN is down."""
+from html import escape
+
+REPO = "https://github.com/Amir-Mirkazemi/delay-radar"
+
+CSS = """
+:root{--bg:#14171c;--panel:#1c2026;--line:#2c323a;--text:#ece9e1;--muted:#a3a9b1;
+--low:#6fc08f;--mid:#f0b429;--high:#f0705f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:920px;margin:0 auto;padding:40px 20px 64px}
+h1{font-size:2rem;margin:0 0 6px;letter-spacing:-.01em}
+h2{font-size:1.15rem;margin:44px 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+.lede{color:var(--muted);font-size:1.05rem}
+.board{margin-top:24px;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--panel)}
+.head,.row{display:grid;grid-template-columns:84px 1.2fr 1fr 1fr 64px;gap:16px;align-items:center;padding:14px 18px}
+.head{color:var(--muted);font-size:.85rem;border-bottom:1px solid var(--line)}
+.row+.row{border-top:1px solid var(--line)}
+.hub{font:700 1.7rem ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.04em}
+.air{font-weight:600}.sub{color:var(--muted);font-size:.85rem}
+.risk b{font:700 1.35rem ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.risk span{margin-left:8px;font-size:.85rem;color:var(--muted)}
+.bar{height:6px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%}
+.Low i{background:var(--low)}.Moderate i{background:var(--mid)}.High i{background:var(--high)}
+.flag{font-size:.8rem;color:var(--mid)}
+.lbl{display:none}
+table{border-collapse:collapse;width:100%;max-width:520px;margin:10px 0}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500;font-size:.85rem}
+td.n{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.note{color:var(--muted);font-size:.92rem}
+a{color:#8ab4ff}
+footer{margin-top:48px;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);padding-top:16px}
+@media(max-width:700px){
+.head{display:none}
+.row{grid-template-columns:1fr 1fr;gap:10px 16px}
+.hub{grid-column:1}.who{grid-column:2}
+.lbl{display:block;color:var(--muted);font-size:.8rem}
+.row .flag{grid-column:1/-1}}
+"""
+
+
+def _hour(h: int) -> str:
+    return f"{(h % 12) or 12} {'AM' if h < 12 else 'PM'} local"
+
+
+def _risk(cell: dict, label: str) -> str:
+    return (f'<div class="risk {escape(cell["level"])}"><div class="lbl">{escape(label)}</div>'
+            f'<b>{int(cell["pct"])}%</b><span>{escape(cell["level"])}</span>'
+            f'<div class="bar"><i style="width:{min(int(cell["pct"]), 100)}%"></i></div></div>')
+
+
+def _board(rows: list[dict]) -> str:
+    head = ('<div class="head"><div>Hub</div><div>Airline</div><div>Departures late</div>'
+            '<div>Arrivals late</div><div></div></div>')
+    body = ""
+    for r in rows:
+        flag = '<div class="flag">FAA program active</div>' if r["faa_program"] else "<div></div>"
+        body += (f'<div class="row"><div class="hub">{escape(r["hub"])}</div>'
+                 f'<div class="who"><div class="air">{escape(r["airline"])}</div>'
+                 f'<div class="sub">{_hour(r["local_hour"])}</div></div>'
+                 f'{_risk(r["departure"], "Departures late")}{_risk(r["arrival"], "Arrivals late")}{flag}</div>')
+    return f'<div class="board" role="table" aria-label="Current delay risk by hub">{head}{body}</div>'
+
+
+def _calibration(rows: list[dict]) -> str:
+    if not rows:
+        return ""
+    trs = "".join(f'<tr><td class="n">{r["predicted"]}%</td><td class="n">{r["observed"]}%</td>'
+                  f'<td class="n">{r["n"]:,}</td></tr>' for r in rows)
+    return ('<table><thead><tr><th>Model said</th><th>Actually late</th><th>Flights checked</th></tr>'
+            f'</thead><tbody>{trs}</tbody></table>')
+
+
+def _per_flight(p: dict | None) -> str:
+    if not p:
+        return ""
+    def line(name, d):
+        rule = f", a simple rule with no model gets {d['simple_rule']}%" if d["simple_rule"] is not None else ""
+        return (f"<li><b>{name}:</b> {d['accuracy']}% correct (always guessing &ldquo;on time&rdquo; "
+                f"gets {d['always_on_time']}%{rule}).</li>")
+    return ("<h2>The sharper model, and why it isn&rsquo;t live</h2>"
+            "<p>With each flight&rsquo;s schedule and aircraft history, the model is much more accurate. "
+            f"Tested on the last 61 days it had never seen (data through {escape(p['data_to'])}):</p><ul>"
+            + line("Arrivals, forecast after takeoff", p["arrivals_after_takeoff"])
+            + line("Departures, forecast before departure", p["departures_before_departure"])
+            + "</ul><p class=\"note\">Free live feeds do not include per-flight schedules, so this page "
+              "uses the weather-only model above. Adding a paid schedule feed would make live per-flight "
+              "forecasts possible.</p>")
+
+
+def render(data: dict) -> str:
+    lm = data["live_model"]
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delay Radar: flight delay risk at five airline hubs</title>
+<meta name="description" content="Current chance that a typical flight is 15+ minutes late, for five US airlines at their main hubs.">
+<style>{CSS}</style></head>
+<body><main>
+<h1>Delay Radar</h1>
+<p class="lede">The chance that a typical flight is 15 or more minutes late right now, for five airlines at their main hubs.</p>
+{_board(data["board"])}
+<p class="note" style="margin-top:12px">Updated {escape(data["generated_at_utc"])} (UTC). Each number is for a typical flight of that airline at that hub this hour, not for a specific flight number.</p>
+
+<h2>Can you trust these numbers?</h2>
+<p>I checked the model on {lm["n_test"]:,} flights it had never seen. When it said a flight had a given chance of being late, here is how often flights actually were:</p>
+{_calibration(data["calibration"])}
+<p class="note">The predictions line up with reality, so a 40% reading means about 4 in 10 such flights ran late. As a yes-or-no call, though, this weather-only model is only modestly better than guessing: {lm["accuracy"]}% correct against {lm["always_on_time"]}% for always guessing &ldquo;on time&rdquo; (AUC {lm["auc"]}). Use it as a risk gauge, not a verdict.</p>
+{_per_flight(data["per_flight"])}
+<footer>Built from BTS on-time data, Iowa Environmental Mesonet weather history, and live NOAA METAR and FAA airport status. Code, tests and method: <a href="{REPO}">github.com/Amir-Mirkazemi/delay-radar</a>.</footer>
+</main></body></html>
+"""

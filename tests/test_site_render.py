@@ -1,0 +1,57 @@
+import re
+
+from delay_radar import site_render as sr
+from tests.test_site_data import AIRLINES, LIVE, PIPE, scored
+from delay_radar import site_data as sd
+
+
+def page(**kw):
+    d = sd.assemble(scored(), AIRLINES, LIVE, kw.get("pipe", PIPE), "2026-12-08T18:00:00Z")
+    return sr.render(d)
+
+
+def test_page_shows_every_hub_airline_and_percentage():
+    h = page()
+    for token in ("ATL", "Delta", "SEA", "Alaska", ">12%<", ">34%<", ">24%<"):
+        assert token in h
+
+
+def test_page_states_timestamp_and_what_the_number_means():
+    h = page()
+    assert "2026-12-08T18:00:00Z" in h and "not for a specific flight number" in h
+
+
+def test_faa_flag_only_appears_for_the_hub_with_a_program():
+    h = page()
+    assert h.count("FAA program active") == 1
+
+
+def test_calibration_table_and_honest_limits_are_present():
+    h = page()
+    assert "Model said" in h and ">10%<" in h and ">9%<" in h
+    assert "modestly better than guessing" in h and "74.7%" in h
+
+
+def test_sharper_model_section_uses_one_decimal_and_can_be_omitted():
+    assert "94.7% correct" in page() and "84.6% correct" in page()
+    assert "isn&rsquo;t live" not in page(pipe=None)
+
+
+def test_values_are_html_escaped():
+    d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "<script>alert(1)</script>")
+    h = sr.render(d)
+    assert "<script>" not in h and "&lt;script&gt;" in h
+
+
+def test_page_is_self_contained():
+    h = page()
+    assert "<script" not in h.lower()
+    urls = re.findall(r'(?:src|href)="(https?://[^"]+)"', h)
+    assert urls == [sr.REPO]               # only the link back to the repo, nothing loaded
+    assert "@import" not in h and "<link" not in h
+
+
+def test_bar_width_never_exceeds_100():
+    d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t")
+    d["board"][0]["departure"]["pct"] = 140
+    assert "width:100%" in sr.render(d)
