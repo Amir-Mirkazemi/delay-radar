@@ -47,3 +47,26 @@ def test_reliability_bins_match_observed_rate():
     y = (rng.random(20000) < p).astype(int)     # perfectly calibrated by construction
     for row in lm.reliability(y, p):
         assert abs(row["predicted"] - row["observed"]) < 0.05
+
+
+def test_load_bundle_works_when_versions_match(tmp_path):
+    lm.train_and_save(fake(), tmp_path)
+    assert "model" in lm.load_bundle(tmp_path / "live.joblib")
+
+
+def test_load_bundle_refuses_a_model_from_another_sklearn_version_with_a_fix(tmp_path):
+    import pytest
+    lm.train_and_save(fake(), tmp_path)
+    meta = json.loads((tmp_path / "live.json").read_text())
+    meta["sklearn_version"] = "0.0.1"
+    (tmp_path / "live.json").write_text(json.dumps(meta))
+    with pytest.raises(RuntimeError, match=r"Install scikit-learn==0\.0\.1"):
+        lm.load_bundle(tmp_path / "live.joblib")
+
+
+def test_older_metrics_file_without_a_version_still_loads(tmp_path):
+    lm.train_and_save(fake(), tmp_path)
+    meta = json.loads((tmp_path / "live.json").read_text())
+    meta.pop("sklearn_version")
+    (tmp_path / "live.json").write_text(json.dumps(meta))
+    assert "model" in lm.load_bundle(tmp_path / "live.joblib")

@@ -10,7 +10,6 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
-import joblib
 import numpy as np
 import pandas as pd
 
@@ -109,7 +108,7 @@ def run(model_path: Path = lm.MODELS / "live.joblib", log: Path | None = None) -
     rows = metar.parse(metar.fetch([icao(h) for h in hub_list]))
     weather = {r["icaoId"][1:]: weather_features(r) for r in rows if r.get("icaoId")}
     programs = faa_programs(faa.parse(faa.fetch()), hub_list)
-    scored = score(joblib.load(model_path), weather, programs, cfg, datetime.now(timezone.utc))
+    scored = score(lm.load_bundle(model_path), weather, programs, cfg, datetime.now(timezone.utc))
     append_log(scored, log)
     return scored
 

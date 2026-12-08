@@ -12,6 +12,7 @@ from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
+import sklearn
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.metrics import accuracy_score, brier_score_loss, roc_auc_score
 
@@ -65,12 +66,27 @@ def train_and_save(df: pd.DataFrame, models_dir: Path = MODELS, test_days: int =
                "auc": float(roc_auc_score(y, p)),
                "brier": float(brier_score_loss(y, p)),
                "brier_constant": float(brier_score_loss(y, np.full(len(y), train["delayed"].mean()))),
-               "reliability": reliability(y, p)}
+               "reliability": reliability(y, p),
+               "sklearn_version": sklearn.__version__}
     final, cats = fit(df)
     models_dir.mkdir(parents=True, exist_ok=True)
     joblib.dump({"model": final, "categories": cats, "features": FEATURES}, models_dir / "live.joblib")
     (models_dir / "live.json").write_text(json.dumps(metrics, indent=2))
     return metrics
+
+
+def load_bundle(path: Path = MODELS / "live.joblib") -> dict:
+    """Load the saved model, but refuse with a clear message if scikit-learn differs from the
+    version that saved it (pickled models do not load reliably across versions)."""
+    meta = path.with_name("live.json")
+    if meta.exists():
+        trained = json.loads(meta.read_text()).get("sklearn_version")
+        if trained and trained != sklearn.__version__:
+            raise RuntimeError(
+                f"The live model was saved with scikit-learn {trained}, but {sklearn.__version__} "
+                f"is installed. Install scikit-learn=={trained}, or retrain with "
+                "`python -m delay_radar.live_model`.")
+    return joblib.load(path)
 
 
 def load_training_table() -> pd.DataFrame:
