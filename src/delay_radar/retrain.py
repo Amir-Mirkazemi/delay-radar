@@ -16,11 +16,20 @@ from delay_radar.config import ROOT
 
 MODELS = ROOT / "models"
 MAX_AUC_DROP = 0.01
+BEST_PARAMS = MODELS / "best_params.json"
 
 
-def score(df: pd.DataFrame, num: list[str]) -> dict:
+def load_params(path: Path = BEST_PARAMS) -> dict:
+    """Tuned parameters from the tuning pass if the file exists, otherwise the defaults."""
+    if path.exists():
+        from delay_radar.tune import clean_params
+        return clean_params(json.loads(path.read_text()))
+    return dict(tb.DEFAULT_PARAMS)
+
+
+def score(df: pd.DataFrame, num: list[str], params: dict | None = None) -> dict:
     """Strict future test, split by when the forecast is made."""
-    t = tb.by_direction(df, num, tb.split_future).set_index("forecast")
+    t = tb.by_direction(df, num, tb.split_future, params).set_index("forecast")
     def pick(row):
         return {"n": int(t.loc[row, "n"]), "accuracy": float(t.loc[row, "acc_model"]),
                 "auc": float(t.loc[row, "auc"]),
@@ -43,8 +52,9 @@ def should_promote(new: dict, old: dict | None, max_drop: float = MAX_AUC_DROP) 
 
 
 def run(df: pd.DataFrame, num: list[str], models_dir: Path = MODELS,
-        now: datetime | None = None) -> dict:
+        now: datetime | None = None, params: dict | None = None) -> dict:
     now = now or datetime.now(timezone.utc)
+    params = params if params is not None else load_params(models_dir / "best_params.json")
     runs = models_dir / "runs"
     runs.mkdir(parents=True, exist_ok=True)
     latest_json = models_dir / "latest.json"
@@ -54,14 +64,14 @@ def run(df: pd.DataFrame, num: list[str], models_dir: Path = MODELS,
               "rows": int(len(df)),
               "data_from": str(df["flight_date"].min().date()),
               "data_to": str(df["flight_date"].max().date()),
-              "features": num, "params": tb.DEFAULT_PARAMS,
-              "metrics": score(df, num)}
+              "features": num, "params": params,
+              "metrics": score(df, num, params)}
     promote, reason = should_promote(record, old)
     record.update(promoted=promote, reason=reason)
     (runs / f"{now.strftime('%Y%m%dT%H%M%SZ')}.json").write_text(json.dumps(record, indent=2))
 
     if promote:
-        model = tb.fit(df, num)   # final model uses every row, including the test days
+        model = tb.fit(df, num, params)   # final model uses every row, including the test days
         cats = {c: df[c].astype("category").cat.categories for c in tb.CAT}
         joblib.dump({"model": model, "categories": cats, "features": num}, models_dir / "latest.joblib")
         latest_json.write_text(json.dumps(record, indent=2))

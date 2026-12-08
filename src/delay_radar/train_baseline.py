@@ -156,11 +156,11 @@ def simple_rule(test: pd.DataFrame):
     return np.where(test["direction"] == "arrival", arr, dep).astype(bool)
 
 
-def by_direction(df: pd.DataFrame, num: list[str], split=split_by_day) -> pd.DataFrame:
+def by_direction(df: pd.DataFrame, num: list[str], split=split_by_day, params: dict | None = None) -> pd.DataFrame:
     """Accuracy per prediction moment: departures (forecast before departure) versus
     arrivals (forecast made after takeoff, when the plane's own departure delay is known)."""
     train, test = split(df)
-    model = fit(train, num)
+    model = fit(train, num, params)
     cats = {c: train[c].astype("category").cat.categories for c in CAT}
     p = predict(model, test, cats, num)
     rule = simple_rule(test)
