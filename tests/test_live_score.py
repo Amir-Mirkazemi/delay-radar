@@ -79,3 +79,14 @@ def test_log_appends_with_a_single_header(tmp_path):
     ls.append_log(df, p); ls.append_log(df, p)
     lines = p.read_text().strip().splitlines()
     assert len(lines) == 3 and lines[0].startswith("logged_at_utc")
+
+
+def test_snapshot_writes_rows_and_timestamp_as_plain_json(tmp_path):
+    import json
+    df = pd.DataFrame([{"logged_at_utc": "2026-12-08T18:00:00Z", "hub": "ATL", "airline": "Delta",
+                        "direction": "departure", "local_date": "2026-12-08", "local_hour": 13,
+                        "risk": 0.21, "faa_program": False}])
+    p = ls.snapshot(df, tmp_path / "out" / "latest.json")
+    data = json.loads(p.read_text())
+    assert data["logged_at_utc"] == "2026-12-08T18:00:00Z"
+    assert data["rows"][0]["risk"] == 0.21 and data["rows"][0]["faa_program"] is False

@@ -5,6 +5,7 @@ hub's LOCAL date and hour, so it can be matched against what BTS eventually repo
 
 FAA programs are shown next to the score but are NOT a model input: the history we trained
 on has no FAA program data, so using it would be a guess."""
+import json
 import re
 from datetime import datetime, timezone
 from pathlib import Path
@@ -88,6 +89,16 @@ def append_log(scored: pd.DataFrame, path: Path = LOG) -> int:
     path.parent.mkdir(parents=True, exist_ok=True)
     scored[LOG_COLS].to_csv(path, mode="a", header=not path.exists(), index=False)
     return len(scored)
+
+
+def snapshot(scored: pd.DataFrame, path: Path) -> Path:
+    """Write the current scores as JSON so the live page can be built without scoring again."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    cols = ["hub", "airline", "direction", "local_date", "local_hour", "risk", "faa_program"]
+    rows = scored[cols].astype({"faa_program": bool}).to_dict(orient="records")
+    path.write_text(json.dumps({"logged_at_utc": str(scored["logged_at_utc"].iloc[0]), "rows": rows},
+                               indent=2))
+    return path
 
 
 def run(model_path: Path = lm.MODELS / "live.joblib", log: Path = LOG) -> pd.DataFrame:
