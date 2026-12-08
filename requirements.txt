@@ -1,6 +1,11 @@
-requests
-pyyaml
-pandas
-pyarrow
-pytest
-scikit-learn
+# Pinned to the versions the model was trained and tested with. A saved scikit-learn model
+# only loads reliably under the same version that created it.
+requests==2.32.3
+pyyaml==6.0.1
+pandas==2.2.2
+numpy==1.26.4
+pyarrow==16.1.0
+scipy==1.13.1
+scikit-learn==1.5.1
+joblib==1.4.2
+pytest==7.4.4
