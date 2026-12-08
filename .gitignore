@@ -7,3 +7,4 @@ __pycache__/
 *.joblib
 !models/live.joblib
 site/public/
+history/
