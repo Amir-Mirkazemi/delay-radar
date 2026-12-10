@@ -1,6 +1,9 @@
 # Weekly pull requests for newer dependencies and workflow actions.
-# requirements.txt is pinned on purpose: the saved live model only loads under the scikit-learn version
-# it was trained with, so a scikit-learn bump must come with a retrain (see README).
+#
+# requirements.txt is pinned on purpose. The saved live model was trained with these exact versions
+# and only loads reliably under them, and pandas, numpy, scipy, pyarrow and scikit-learn must move
+# together (pandas 3 needs numpy 2, for example). So major upgrades of that group are ignored here,
+# and scikit-learn minor upgrades too. Upgrade them by hand: bump the group, retrain, run the tests.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -13,5 +16,13 @@ updates:
       interval: weekly
     open-pull-requests-limit: 3
     ignore:
+      - dependency-name: pandas
+        update-types: ["version-update:semver-major"]
+      - dependency-name: numpy
+        update-types: ["version-update:semver-major"]
+      - dependency-name: scipy
+        update-types: ["version-update:semver-major"]
+      - dependency-name: pyarrow
+        update-types: ["version-update:semver-major"]
       - dependency-name: scikit-learn
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
