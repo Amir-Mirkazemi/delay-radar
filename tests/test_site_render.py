@@ -48,7 +48,17 @@ def test_page_is_self_contained():
     assert "<script" not in h.lower()
     urls = re.findall(r'(?:src|href)="(https?://[^"]+)"', h)
     assert urls == [sr.REPO]               # only the link back to the repo, nothing loaded
-    assert "@import" not in h and "<link" not in h
+    assert "@import" not in h
+    assert re.findall(r'<link[^>]*href="([^"]+)"', h) == [sr.FAVICON]   # only the inline icon
+
+
+def test_page_has_a_favicon_and_link_preview_tags():
+    h = page()
+    assert 'rel="icon" href="data:image/svg+xml' in h
+    for tag in ('property="og:title"', 'property="og:description"', 'property="og:url"',
+                'name="twitter:card"'):
+        assert tag in h
+    assert sr.SITE in h
 
 
 def test_bar_width_never_exceeds_100():

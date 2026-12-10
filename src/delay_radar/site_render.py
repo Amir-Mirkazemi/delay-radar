@@ -3,6 +3,15 @@ requests), so it deploys anywhere and cannot break because a CDN is down."""
 from html import escape
 
 REPO = "https://github.com/Amir-Mirkazemi/delay-radar"
+SITE = "https://amir-mirkazemi.github.io/delay-radar/"
+TITLE = "Delay Radar: flight delay risk at five airline hubs"
+DESCRIPTION = "Current chance that a typical flight is 15+ minutes late, for five US airlines at their main hubs."
+# Inline SVG icon (a radar sweep) so the page still needs no extra file or request.
+FAVICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E"
+           "%3Crect width='32' height='32' rx='6' fill='%2314171c'/%3E"
+           "%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%236fc08f' stroke-width='2'/%3E"
+           "%3Cpath d='M16 16 L25 11' stroke='%23f0b429' stroke-width='2.5' stroke-linecap='round'/%3E"
+           "%3Ccircle cx='16' cy='16' r='2' fill='%23ece9e1'/%3E%3C/svg%3E")
 
 CSS = """
 :root{--bg:#14171c;--panel:#1c2026;--line:#2c323a;--text:#ece9e1;--muted:#a3a9b1;
@@ -104,8 +113,14 @@ def render(data: dict) -> str:
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Delay Radar: flight delay risk at five airline hubs</title>
-<meta name="description" content="Current chance that a typical flight is 15+ minutes late, for five US airlines at their main hubs.">
+<title>{TITLE}</title>
+<meta name="description" content="{DESCRIPTION}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{TITLE}">
+<meta property="og:description" content="{DESCRIPTION}">
+<meta property="og:url" content="{SITE}">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="{FAVICON}">
 <style>{CSS}</style></head>
 <body><main>
 <h1>Delay Radar</h1>
