@@ -102,3 +102,10 @@ def test_legend_is_left_out_without_bands():
     d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t")
     del d["bands"]
     assert "legend" not in sr.render(d).split("</style>")[1]
+
+
+def test_animation_is_css_only_and_switched_off_for_reduced_motion():
+    h = page()
+    assert "@keyframes rise" in h and "@keyframes fill" in h
+    assert "prefers-reduced-motion:reduce" in h and "animation:none" in h
+    assert "<script" not in h.lower()
