@@ -41,6 +41,8 @@ th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line)}
 th{color:var(--muted);font-weight:500;font-size:.85rem}
 td.n{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 .note{color:var(--muted);font-size:.92rem}
+.callout{margin:20px 0 0;padding:12px 16px;border-left:4px solid var(--line);background:var(--panel);border-radius:0 6px 6px 0}
+.callout.Low{border-color:var(--low)}.callout.Moderate{border-color:var(--mid)}.callout.High{border-color:var(--high)}
 a{color:#8ab4ff}
 footer{margin-top:48px;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);padding-top:16px}
 @media(max-width:700px){
@@ -60,6 +62,17 @@ def _risk(cell: dict, label: str) -> str:
     return (f'<div class="risk {escape(cell["level"])}"><div class="lbl">{escape(label)}</div>'
             f'<b>{int(cell["pct"])}%</b><span>{escape(cell["level"])}</span>'
             f'<div class="bar"><i style="width:{min(int(cell["pct"]), 100)}%"></i></div></div>')
+
+
+def _highest(h: dict | None) -> str:
+    if not h:
+        return ""
+    where = f'{escape(h["airline"])} at {escape(h["hub"])}, {escape(h["direction"])}s'
+    if h["level"] == "Low":
+        text = f'Calm everywhere: the highest reading is <b>{int(h["pct"])}%</b> ({where}).'
+    else:
+        text = f'Highest risk right now: <b>{where}</b>, <b>{int(h["pct"])}%</b> ({escape(h["level"])}).'
+    return f'<p class="callout {escape(h["level"])}">{text}</p>'
 
 
 def _board(rows: list[dict]) -> str:
@@ -125,6 +138,7 @@ def render(data: dict) -> str:
 <body><main>
 <h1>Delay Radar</h1>
 <p class="lede">The chance that a typical flight is 15 or more minutes late right now, for five airlines at their main hubs.</p>
+{_highest(data.get("highest"))}
 {_board(data["board"])}
 {_missing(data.get("missing", []))}
 <p class="note" style="margin-top:12px">Updated {escape(data["generated_at_utc"])} (UTC). Each number is for a typical flight of that airline at that hub this hour, not for a specific flight number.</p>

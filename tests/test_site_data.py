@@ -58,7 +58,7 @@ def test_per_flight_numbers_and_missing_baseline():
 
 def test_assemble_has_every_section():
     d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08T18:00:00Z")
-    assert set(d) == {"generated_at_utc", "board", "missing", "live_model", "calibration", "per_flight"}
+    assert set(d) == {"generated_at_utc", "board", "highest", "missing", "live_model", "calibration", "per_flight"}
     assert d["live_model"]["auc"] == 0.725
 
 
@@ -72,3 +72,21 @@ def test_airlines_without_scores_are_listed_as_missing():
     d = sd.assemble(scored()[scored().hub == "ATL"], AIRLINES, LIVE, PIPE, "t")
     assert d["missing"] == ["Alaska (SEA)"]
     assert sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t")["missing"] == []
+
+
+def test_highest_picks_the_riskiest_hub_and_direction():
+    h = sd.highest(sd.board(scored(), AIRLINES))
+    assert h == {"hub": "SEA", "airline": "Alaska", "direction": "departure", "pct": 34, "level": "High"}
+
+
+def test_highest_is_none_for_an_empty_board_and_first_wins_a_tie():
+    assert sd.highest([]) is None
+    row = {"hub": "A", "airline": "X", "departure": {"pct": 20, "level": "Moderate"},
+           "arrival": {"pct": 20, "level": "Moderate"}}
+    assert sd.highest([row, dict(row, hub="B")])["hub"] == "A"
+    assert sd.highest([row])["direction"] == "departure"
+
+
+def test_assemble_includes_highest():
+    d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t")
+    assert d["highest"]["hub"] == "SEA"

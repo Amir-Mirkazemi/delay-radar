@@ -73,3 +73,21 @@ def test_page_names_hubs_with_no_current_weather_and_escapes_them():
     h = sr.render(d)
     assert "No current weather report for: Alaska (SEA), &lt;b&gt;x&lt;/b&gt;" in h
     assert "No current weather report" not in page()
+
+
+def test_callout_names_the_riskiest_flight_group():
+    h = page()
+    assert 'class="callout High"' in h and "Alaska at SEA, departures" in h and "<b>34%</b>" in h
+
+
+def test_callout_says_calm_when_everything_is_low():
+    d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t")
+    d["highest"] = {"hub": "ATL", "airline": "Delta", "direction": "arrival", "pct": 9, "level": "Low"}
+    h = sr.render(d)
+    assert "Calm everywhere" in h and "Highest risk right now" not in h
+
+
+def test_page_renders_without_a_callout_if_data_has_none():
+    d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t")
+    d["highest"] = None
+    assert 'class="callout' not in sr.render(d)

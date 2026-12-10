@@ -36,6 +36,17 @@ def board(scored: pd.DataFrame, airlines: list[dict]) -> list[dict]:
     return rows
 
 
+def highest(rows: list[dict]) -> dict | None:
+    """The single riskiest hub and direction right now (first one wins a tie)."""
+    best = None
+    for r in rows:
+        for d in ("departure", "arrival"):
+            if best is None or r[d]["pct"] > best["pct"]:
+                best = {"hub": r["hub"], "airline": r["airline"], "direction": d,
+                        "pct": r[d]["pct"], "level": r[d]["level"]}
+    return best
+
+
 def calibration(live_metrics: dict) -> list[dict]:
     return [{"predicted": _pct(r["predicted"]), "observed": _pct(r["observed"]), "n": r["n"]}
             for r in live_metrics.get("reliability", [])]
@@ -62,6 +73,7 @@ def assemble(scored: pd.DataFrame, airlines: list[dict], live_metrics: dict,
     shown = {r["airline"] for r in rows}
     return {"generated_at_utc": generated_at_utc,
             "board": rows,
+            "highest": highest(rows),
             "missing": [f'{a["name"]} ({a["hub"]})'
                         for a in airlines if a["name"] not in shown],
             "live_model": {"auc": round(live_metrics["auc"], 3),
