@@ -122,3 +122,14 @@ def test_page_follows_the_visitors_light_or_dark_setting():
     assert "@media (prefers-color-scheme:light)" in h
     assert '<meta name="color-scheme" content="dark light">' in h
     assert "#8ab4ff" not in h.split("</style>")[0].replace("--link:#8ab4ff", "")   # no stray hardcoded link color
+
+
+def test_404_page_matches_the_site_and_links_home():
+    h = sr.render_404()
+    assert "Page not found" in h and f'href="{sr.SITE}"' in h
+    assert 'name="robots" content="noindex"' in h and "<script" not in h.lower()
+    assert "prefers-color-scheme:light" in h        # same stylesheet as the board
+
+
+def test_robots_txt_allows_everything():
+    assert sr.ROBOTS == "User-agent: *\nAllow: /\n"

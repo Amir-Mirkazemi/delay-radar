@@ -51,3 +51,10 @@ def test_run_summary_is_written_only_on_github_actions(monkeypatch, tmp_path):
     monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(target))
     sb.build(scored(), cfg, LIVE, PIPE, tmp_path / "b")
     assert "| ATL | Delta |" in target.read_text()
+
+
+def test_build_also_writes_404_and_robots(tmp_path):
+    cfg = {"airlines": [{"name": "Delta", "hub": "ATL"}]}
+    sb.build(scored(), cfg, LIVE, PIPE, tmp_path)
+    assert "Page not found" in (tmp_path / "404.html").read_text()
+    assert (tmp_path / "robots.txt").read_text().startswith("User-agent: *")

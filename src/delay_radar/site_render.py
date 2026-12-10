@@ -145,6 +145,27 @@ def _missing(names: list[str]) -> str:
             + ", ".join(escape(n) for n in names) + ". They are left off until the next update.</p>")
 
 
+ROBOTS = "User-agent: *\nAllow: /\n"
+
+
+def render_404() -> str:
+    """Shown by GitHub Pages for any address that does not exist. Same look, one way back."""
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="robots" content="noindex">
+<title>Page not found | Delay Radar</title>
+<link rel="icon" href="{FAVICON}">
+<style>{CSS}</style></head>
+<body><main>
+<h1>Page not found</h1>
+<p class="lede">There is nothing at this address. The live delay board is on the home page.</p>
+<p><a href="{SITE}">Go to the Delay Radar board</a></p>
+</main></body></html>
+"""
+
+
 def render(data: dict) -> str:
     lm = data["live_model"]
     return f"""<!doctype html>

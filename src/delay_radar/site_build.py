@@ -39,6 +39,8 @@ def build(scored: pd.DataFrame, cfg: dict, live_metrics: dict, pipeline_metrics:
     (out_dir / "data.json").write_text(json.dumps(data, indent=2))
     page = out_dir / "index.html"
     page.write_text(site_render.render(data))
+    (out_dir / "404.html").write_text(site_render.render_404())
+    (out_dir / "robots.txt").write_text(site_render.ROBOTS)
     write_run_summary(data)
     return page
 
