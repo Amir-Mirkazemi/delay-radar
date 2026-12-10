@@ -10,11 +10,10 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 from delay_radar import live_model as lm
-from delay_radar.config import ROOT, hubs, icao, load_config, log_path
+from delay_radar.config import hubs, icao, load_config, log_path
 from delay_radar.ingest import faa, iem, metar
 
 LOG_COLS = ["logged_at_utc", "hub", "airline", "direction", "local_date", "local_hour",

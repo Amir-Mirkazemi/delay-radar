@@ -1,0 +1,6 @@
+# Lint for real mistakes only (syntax errors and pyflakes: unused or undefined names).
+# Style rules are left off on purpose, so the check stays quiet and every failure is worth fixing.
+target-version = "py312"
+
+[lint]
+select = ["E9", "F"]

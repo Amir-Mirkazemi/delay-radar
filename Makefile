@@ -2,7 +2,7 @@
 PY ?= python
 export PYTHONPATH := src
 
-.PHONY: help install test live-model site serve freshness clean
+.PHONY: help install test lint live-model site serve freshness clean
 
 help:
 	@grep -E "^[a-z-]+:.*##" $(MAKEFILE_LIST) | awk -F":.*## " "{printf \"  %-12s %s\\n\", \$$1, \$$2}"
@@ -12,6 +12,9 @@ install:  ## Install the pinned dependencies
 
 test:  ## Run the test suite
 	$(PY) -m pytest -q
+
+lint:  ## Check for syntax errors and unused or undefined names (needs: pip install ruff)
+	$(PY) -m ruff check src tests dags
 
 live-model:  ## Retrain the weather-only model used by the live page
 	$(PY) -m delay_radar.live_model

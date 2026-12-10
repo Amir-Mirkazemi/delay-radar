@@ -16,7 +16,6 @@ carried over so chains that cross a month boundary are not broken."""
 import re
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 from delay_radar.config import ROOT, load_config

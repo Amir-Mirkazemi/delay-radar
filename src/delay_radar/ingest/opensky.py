@@ -2,7 +2,6 @@
 Auth is optional; registered accounts get 4,000 credits/day vs 400 anonymous.
 Keep OPENSKY_TOKEN out of git (.env)."""
 import os
-import time
 import requests
 from delay_radar.ingest.raw import save_raw
 

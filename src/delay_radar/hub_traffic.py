@@ -6,7 +6,6 @@ current hour (the schedule is known in advance, so that one is fair to use)."""
 import re
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 from delay_radar.config import ROOT, load_config, hubs as cfg_hubs
