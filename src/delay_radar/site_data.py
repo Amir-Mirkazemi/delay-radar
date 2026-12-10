@@ -74,6 +74,7 @@ def assemble(scored: pd.DataFrame, airlines: list[dict], live_metrics: dict,
     return {"generated_at_utc": generated_at_utc,
             "board": rows,
             "highest": highest(rows),
+            "bands": {"low_below": _pct(LOW), "high_from": _pct(HIGH)},
             "missing": [f'{a["name"]} ({a["hub"]})'
                         for a in airlines if a["name"] not in shown],
             "live_model": {"auc": round(live_metrics["auc"], 3),

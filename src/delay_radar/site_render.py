@@ -35,6 +35,9 @@ p{margin:0 0 12px;max-width:68ch}
 .bar i{display:block;height:100%}
 .Low i{background:var(--low)}.Moderate i{background:var(--mid)}.High i{background:var(--high)}
 .flag{font-size:.8rem;color:var(--mid)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 22px;margin:14px 0 0;padding:0;list-style:none;color:var(--muted);font-size:.88rem}
+.legend li:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;background:var(--line)}
+.legend .Low:before{background:var(--low)}.legend .Moderate:before{background:var(--mid)}.legend .High:before{background:var(--high)}
 .lbl{display:none}
 table{border-collapse:collapse;width:100%;max-width:520px;margin:10px 0}
 th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line)}
@@ -86,6 +89,16 @@ def _board(rows: list[dict]) -> str:
                  f'<div class="sub">{_hour(r["local_hour"])}</div></div>'
                  f'{_risk(r["departure"], "Departures late")}{_risk(r["arrival"], "Arrivals late")}{flag}</div>')
     return f'<div class="board" role="table" aria-label="Current delay risk by hub">{head}{body}</div>'
+
+
+def _legend(bands: dict | None) -> str:
+    if not bands:
+        return ""
+    lo, hi = int(bands["low_below"]), int(bands["high_from"])
+    return ('<ul class="legend" aria-label="What the colors mean">'
+            f'<li class="Low">Low: under {lo}%</li>'
+            f'<li class="Moderate">Moderate: {lo}% to {hi - 1}%</li>'
+            f'<li class="High">High: {hi}% or more</li></ul>')
 
 
 def _calibration(rows: list[dict]) -> str:
@@ -140,6 +153,7 @@ def render(data: dict) -> str:
 <p class="lede">The chance that a typical flight is 15 or more minutes late right now, for five airlines at their main hubs.</p>
 {_highest(data.get("highest"))}
 {_board(data["board"])}
+{_legend(data.get("bands"))}
 {_missing(data.get("missing", []))}
 <p class="note" style="margin-top:12px">Updated {escape(data["generated_at_utc"])} (UTC). Each number is for a typical flight of that airline at that hub this hour, not for a specific flight number.</p>
 

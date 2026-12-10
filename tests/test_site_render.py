@@ -91,3 +91,14 @@ def test_page_renders_without_a_callout_if_data_has_none():
     d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t")
     d["highest"] = None
     assert 'class="callout' not in sr.render(d)
+
+
+def test_legend_explains_the_three_bands_from_the_data():
+    h = page()
+    assert "Low: under 15%" in h and "Moderate: 15% to 29%" in h and "High: 30% or more" in h
+
+
+def test_legend_is_left_out_without_bands():
+    d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t")
+    del d["bands"]
+    assert "legend" not in sr.render(d).split("</style>")[1]

@@ -58,7 +58,7 @@ def test_per_flight_numbers_and_missing_baseline():
 
 def test_assemble_has_every_section():
     d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08T18:00:00Z")
-    assert set(d) == {"generated_at_utc", "board", "highest", "missing", "live_model", "calibration", "per_flight"}
+    assert set(d) == {"generated_at_utc", "board", "highest", "bands", "missing", "live_model", "calibration", "per_flight"}
     assert d["live_model"]["auc"] == 0.725
 
 
@@ -90,3 +90,9 @@ def test_highest_is_none_for_an_empty_board_and_first_wins_a_tie():
 def test_assemble_includes_highest():
     d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t")
     assert d["highest"]["hub"] == "SEA"
+
+
+def test_bands_published_in_the_data_match_the_level_function():
+    b = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t")["bands"]
+    assert b == {"low_below": 15, "high_from": 30}
+    assert sd.level(b["low_below"] / 100) == "Moderate" and sd.level(b["high_from"] / 100) == "High"
