@@ -1,9 +1,13 @@
 """The scientific stack is pinned together with the saved model, so Dependabot must not bump it."""
 from pathlib import Path
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+if not (ROOT / ".github" / "dependabot.yml").exists():
+    # The Docker image only carries src, tests, dags and config.yaml, so there is no .github folder.
+    pytest.skip(".github is not part of this environment (Docker image)", allow_module_level=True)
 CONFIG = yaml.safe_load((ROOT / ".github" / "dependabot.yml").read_text())
 PINNED_TOGETHER = {"pandas", "numpy", "scipy", "pyarrow", "scikit-learn"}
 
