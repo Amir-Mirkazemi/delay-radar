@@ -8,3 +8,6 @@ __pycache__/
 !models/live.joblib
 site/public/
 history/
+data/predictions/
+.pytest_cache/
+.DS_Store
