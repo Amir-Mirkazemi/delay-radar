@@ -16,7 +16,10 @@ FAVICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox
 
 CSS = """
 :root{--bg:#14171c;--panel:#1c2026;--line:#2c323a;--text:#ece9e1;--muted:#a3a9b1;
---low:#6fc08f;--mid:#f0b429;--high:#f0705f}
+--low:#6fc08f;--mid:#f0b429;--high:#f0705f;--link:#8ab4ff}
+@media (prefers-color-scheme:light){
+:root{--bg:#f7f6f2;--panel:#ffffff;--line:#d9d5ca;--text:#1c1f24;--muted:#565d66;
+--low:#1f7a4a;--mid:#8f5f00;--high:#b3382a;--link:#1a56c4}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:920px;margin:0 auto;padding:40px 20px 64px}
@@ -54,7 +57,7 @@ td.n{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 .note{color:var(--muted);font-size:.92rem}
 .callout{margin:20px 0 0;padding:12px 16px;border-left:4px solid var(--line);background:var(--panel);border-radius:0 6px 6px 0}
 .callout.Low{border-color:var(--low)}.callout.Moderate{border-color:var(--mid)}.callout.High{border-color:var(--high)}
-a{color:#8ab4ff}
+a{color:var(--link)}
 footer{margin-top:48px;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);padding-top:16px}
 @media(max-width:700px){
 .head{display:none}
@@ -147,6 +150,7 @@ def render(data: dict) -> str:
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark light">
 <meta http-equiv="refresh" content="{REFRESH_SECONDS}">
 <title>{TITLE}</title>
 <meta name="description" content="{DESCRIPTION}">

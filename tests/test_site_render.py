@@ -115,3 +115,10 @@ def test_open_tab_reloads_itself_without_a_script():
     h = page()
     assert f'<meta http-equiv="refresh" content="{sr.REFRESH_SECONDS}">' in h
     assert sr.REFRESH_SECONDS == 900
+
+
+def test_page_follows_the_visitors_light_or_dark_setting():
+    h = page()
+    assert "@media (prefers-color-scheme:light)" in h
+    assert '<meta name="color-scheme" content="dark light">' in h
+    assert "#8ab4ff" not in h.split("</style>")[0].replace("--link:#8ab4ff", "")   # no stray hardcoded link color
