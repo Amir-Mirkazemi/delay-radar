@@ -1,0 +1,30 @@
+# Shortcuts for the commands in the README. Run `make help` to list them.
+PY ?= python
+export PYTHONPATH := src
+
+.PHONY: help install test live-model site serve freshness clean
+
+help:
+	@grep -E "^[a-z-]+:.*##" $(MAKEFILE_LIST) | awk -F":.*## " "{printf \"  %-12s %s\\n\", \$$1, \$$2}"
+
+install:  ## Install the pinned dependencies
+	$(PY) -m pip install -r requirements.txt
+
+test:  ## Run the test suite
+	$(PY) -m pytest -q
+
+live-model:  ## Retrain the weather-only model used by the live page
+	$(PY) -m delay_radar.live_model
+
+site:  ## Score now and build site/public/index.html
+	$(PY) -m delay_radar.site_build
+
+serve: site  ## Build the page and serve it at http://localhost:8000
+	$(PY) -m http.server 8000 --directory site/public
+
+freshness:  ## Check that the published page was rebuilt recently
+	$(PY) -m delay_radar.freshness
+
+clean:  ## Remove build output and caches
+	rm -rf site/public .pytest_cache
+	find . -name __pycache__ -type d -prune -exec rm -rf {} +

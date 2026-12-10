@@ -147,6 +147,8 @@ Each scheduled run also prints the board on its GitHub Actions summary page, so 
     pip install -r requirements.txt
     PYTHONPATH=src pytest
 
+Shortcuts: `make test`, `make site` (build the page), `make serve` (build it and open it at http://localhost:8000), `make live-model`, `make freshness`. `make help` lists them all.
+
 Data downloads (BTS zips go in `data/raw/`; weather via `fetch_weather.py`), then:
 
     PYTHONPATH=src python -m delay_radar.build_dataset
