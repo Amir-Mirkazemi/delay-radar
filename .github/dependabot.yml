@@ -1,0 +1,17 @@
+# Weekly pull requests for newer dependencies and workflow actions.
+# requirements.txt is pinned on purpose: the saved live model only loads under the scikit-learn version
+# it was trained with, so a scikit-learn bump must come with a retrain (see README).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: scikit-learn
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
