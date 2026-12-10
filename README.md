@@ -152,6 +152,8 @@ Data downloads (BTS zips go in `data/raw/`; weather via `fetch_weather.py`), the
     PYTHONPATH=src python -m delay_radar.build_dataset
     PYTHONPATH=src python -m delay_radar.train_baseline
 
+Adding an airline needs a retrain, not just a config line: see [docs/adding-an-airline.md](docs/adding-an-airline.md).
+
 ## Next
 
 - Run the monitor once the first logged month appears in BTS, and publish the live-versus-actual result on the page
