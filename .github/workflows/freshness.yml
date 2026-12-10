@@ -1,0 +1,21 @@
+name: Page freshness
+# The live page should be rebuilt every 30 minutes. This fails (and GitHub emails the repo owner)
+# if the published data.json is more than three hours old, e.g. when the live workflow has broken.
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check the page was rebuilt recently
+        run: PYTHONPATH=src python -m delay_radar.freshness
