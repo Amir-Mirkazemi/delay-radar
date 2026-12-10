@@ -109,3 +109,9 @@ def test_animation_is_css_only_and_switched_off_for_reduced_motion():
     assert "@keyframes rise" in h and "@keyframes fill" in h
     assert "prefers-reduced-motion:reduce" in h and "animation:none" in h
     assert "<script" not in h.lower()
+
+
+def test_open_tab_reloads_itself_without_a_script():
+    h = page()
+    assert f'<meta http-equiv="refresh" content="{sr.REFRESH_SECONDS}">' in h
+    assert sr.REFRESH_SECONDS == 900

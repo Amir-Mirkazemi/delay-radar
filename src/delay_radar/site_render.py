@@ -4,6 +4,7 @@ from html import escape
 
 REPO = "https://github.com/Amir-Mirkazemi/delay-radar"
 SITE = "https://amir-mirkazemi.github.io/delay-radar/"
+REFRESH_SECONDS = 900   # the page is rebuilt every 30 minutes; an open tab re-checks every 15
 TITLE = "Delay Radar: flight delay risk at five airline hubs"
 DESCRIPTION = "Current chance that a typical flight is 15+ minutes late, for five US airlines at their main hubs."
 # Inline SVG icon (a radar sweep) so the page still needs no extra file or request.
@@ -146,6 +147,7 @@ def render(data: dict) -> str:
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="refresh" content="{REFRESH_SECONDS}">
 <title>{TITLE}</title>
 <meta name="description" content="{DESCRIPTION}">
 <meta property="og:type" content="website">
