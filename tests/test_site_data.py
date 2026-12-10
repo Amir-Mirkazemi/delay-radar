@@ -58,7 +58,7 @@ def test_per_flight_numbers_and_missing_baseline():
 
 def test_assemble_has_every_section():
     d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08T18:00:00Z")
-    assert set(d) == {"generated_at_utc", "board", "highest", "bands", "missing", "live_model", "calibration", "per_flight"}
+    assert set(d) == {"schema_version", "generated_at_utc", "board", "highest", "bands", "missing", "live_model", "calibration", "per_flight"}
     assert d["live_model"]["auc"] == 0.725
 
 
@@ -96,3 +96,16 @@ def test_bands_published_in_the_data_match_the_level_function():
     b = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t")["bands"]
     assert b == {"low_below": 15, "high_from": 30}
     assert sd.level(b["low_below"] / 100) == "Moderate" and sd.level(b["high_from"] / 100) == "High"
+
+
+def test_data_json_shape_is_the_documented_contract():
+    d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08 18:05")
+    assert d["schema_version"] == 1
+    row = d["board"][0]
+    assert set(row) == {"hub", "airline", "local_hour", "faa_program", "departure", "arrival"}
+    assert set(row["departure"]) == {"pct", "level"}
+    assert set(d["highest"]) == {"hub", "airline", "direction", "pct", "level"}
+    assert set(d["live_model"]) == {"auc", "accuracy", "always_on_time", "n_test"}
+    assert set(d["calibration"][0]) == {"predicted", "observed", "n"}
+    import json
+    assert json.loads(json.dumps(d)) == d          # plain JSON types only

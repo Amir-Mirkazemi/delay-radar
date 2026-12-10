@@ -103,6 +103,24 @@ It answers "how likely is a typical Delta departure at ATL this hour to be 15+ m
 
 The scheduled workflow appends every prediction to `log.csv` on the `live-data` branch. `monitor.py` checks those predictions against BTS once the month is published (6-8 weeks later; point `DELAY_RADAR_LOG` at a downloaded copy of the log): bias, mean absolute error and correlation against each hour's observed late share, next to the error of always guessing the overall late rate.
 
+## Use the data
+
+Every page build also writes `data.json` next to the page: https://amir-mirkazemi.github.io/delay-radar/data.json. It has the same numbers the page shows, so you can read them from a script or a spreadsheet.
+
+| Key | Meaning |
+|---|---|
+| `schema_version` | Increases when a key is renamed or removed (currently 1) |
+| `generated_at_utc` | When this build scored the weather, `YYYY-MM-DD HH:MM` in UTC |
+| `board` | One entry per airline at its hub: `hub`, `airline`, `local_hour`, `faa_program`, and `departure` / `arrival` each with `pct` and `level` |
+| `highest` | The single riskiest hub and direction right now |
+| `bands` | The risk-level edges in percent (`low_below`, `high_from`) |
+| `missing` | Hubs with no current weather report, left off the board |
+| `live_model` | The weather-only model's tested `auc`, `accuracy`, `always_on_time` and `n_test` |
+| `calibration` | Predicted against observed late share, with the number of flights |
+| `per_flight` | The sharper model's tested accuracies (null if not available) |
+
+The shape is covered by a test, so it only changes on purpose.
+
 ## Layout
 
 - `config.yaml` airlines, hubs, delay threshold

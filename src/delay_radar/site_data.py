@@ -3,6 +3,7 @@
 Kept separate from the HTML so the wording and the numbers can be tested without parsing markup."""
 import pandas as pd
 
+SCHEMA_VERSION = 1       # bump when a key in data.json is renamed or removed
 LOW, HIGH = 0.15, 0.30   # risk bands: under 15% low, 15-30% moderate, 30%+ high
 
 
@@ -71,7 +72,8 @@ def assemble(scored: pd.DataFrame, airlines: list[dict], live_metrics: dict,
              pipeline_metrics: dict | None, generated_at_utc: str) -> dict:
     rows = board(scored, airlines)
     shown = {r["airline"] for r in rows}
-    return {"generated_at_utc": generated_at_utc,
+    return {"schema_version": SCHEMA_VERSION,
+            "generated_at_utc": generated_at_utc,
             "board": rows,
             "highest": highest(rows),
             "bands": {"low_below": _pct(LOW), "high_from": _pct(HIGH)},
