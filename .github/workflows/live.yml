@@ -53,7 +53,7 @@ jobs:
           git add log.csv
           git commit -q -m "Log predictions $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -q origin live-data
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/public
