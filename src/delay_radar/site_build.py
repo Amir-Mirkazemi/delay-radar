@@ -3,6 +3,7 @@
     PYTHONPATH=src python -m delay_radar.site_build
 """
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -20,6 +21,15 @@ def _read_json(path: Path) -> dict | None:
     return json.loads(path.read_text()) if path.exists() else None
 
 
+def write_run_summary(data: dict) -> None:
+    """On GitHub Actions, show the board on the run's summary page (the file named by
+    GITHUB_STEP_SUMMARY). Does nothing when run anywhere else."""
+    target = os.environ.get("GITHUB_STEP_SUMMARY")
+    if target:
+        with open(target, "a") as f:
+            f.write(site_data.summary_markdown(data))
+
+
 def build(scored: pd.DataFrame, cfg: dict, live_metrics: dict, pipeline_metrics: dict | None,
           out_dir: Path = OUT, now: datetime | None = None) -> Path:
     now = now or datetime.now(timezone.utc)
@@ -29,6 +39,7 @@ def build(scored: pd.DataFrame, cfg: dict, live_metrics: dict, pipeline_metrics:
     (out_dir / "data.json").write_text(json.dumps(data, indent=2))
     page = out_dir / "index.html"
     page.write_text(site_render.render(data))
+    write_run_summary(data)
     return page
 
 

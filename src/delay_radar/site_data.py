@@ -85,3 +85,16 @@ def assemble(scored: pd.DataFrame, airlines: list[dict], live_metrics: dict,
                            "n_test": live_metrics["n_test"]},
             "calibration": calibration(live_metrics),
             "per_flight": per_flight(pipeline_metrics)}
+
+
+def summary_markdown(data: dict) -> str:
+    """The board as a Markdown table, for the GitHub Actions run summary."""
+    lines = [f'### Delay Radar, built {data["generated_at_utc"]} UTC', "",
+             "| Hub | Airline | Departures late | Arrivals late | FAA program |",
+             "|---|---|---|---|---|"]
+    for r in data["board"]:
+        lines.append(f'| {r["hub"]} | {r["airline"]} | {r["departure"]["pct"]}% {r["departure"]["level"]} '
+                     f'| {r["arrival"]["pct"]}% {r["arrival"]["level"]} | {"yes" if r["faa_program"] else "no"} |')
+    if data.get("missing"):
+        lines += ["", "No weather report for: " + ", ".join(data["missing"])]
+    return "\n".join(lines) + "\n"

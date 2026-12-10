@@ -121,6 +121,8 @@ Every page build also writes `data.json` next to the page: https://amir-mirkazem
 
 The shape is covered by a test, so it only changes on purpose.
 
+Each scheduled run also prints the board on its GitHub Actions summary page, so you can read the latest scores without opening the site.
+
 **Is it still updating?** `.github/workflows/freshness.yml` runs hourly and checks the published `data.json`. If the last build is more than three hours old it fails, and GitHub emails the repo owner. The same check runs locally with `PYTHONPATH=src python -m delay_radar.freshness`.
 
 ## Layout

@@ -109,3 +109,16 @@ def test_data_json_shape_is_the_documented_contract():
     assert set(d["calibration"][0]) == {"predicted", "observed", "n"}
     import json
     assert json.loads(json.dumps(d)) == d          # plain JSON types only
+
+
+def test_summary_markdown_has_one_row_per_airline():
+    md = sd.summary_markdown(sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08 18:05"))
+    assert "built 2026-12-08 18:05 UTC" in md
+    assert "| ATL | Delta | 12% Low | 13% Low | no |" in md
+    assert "| SEA | Alaska | 34% High | 24% Moderate | yes |" in md
+    assert "No weather report" not in md
+
+
+def test_summary_markdown_names_hubs_without_weather():
+    d = sd.assemble(scored()[scored().hub == "ATL"], AIRLINES, LIVE, PIPE, "t")
+    assert "No weather report for: Alaska (SEA)" in sd.summary_markdown(d)

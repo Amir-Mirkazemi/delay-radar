@@ -40,3 +40,14 @@ def test_main_fails_loudly_when_no_hub_has_weather(monkeypatch, tmp_path):
     monkeypatch.setattr(live_score, "run", lambda: pd.DataFrame(columns=live_score.LOG_COLS))
     with pytest.raises(SystemExit, match="keeping the previous page"):
         sb.main()
+
+
+def test_run_summary_is_written_only_on_github_actions(monkeypatch, tmp_path):
+    cfg = {"airlines": [{"name": "Delta", "hub": "ATL"}]}
+    target = tmp_path / "summary.md"
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    sb.build(scored(), cfg, LIVE, PIPE, tmp_path / "a")
+    assert not target.exists()
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(target))
+    sb.build(scored(), cfg, LIVE, PIPE, tmp_path / "b")
+    assert "| ATL | Delta |" in target.read_text()
