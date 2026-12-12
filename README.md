@@ -148,7 +148,7 @@ Each scheduled run also prints the board on its GitHub Actions summary page, so 
 
     python -m venv .venv && source .venv/bin/activate
     pip install -r requirements.txt
-    PYTHONPATH=src pytest
+    pytest
 
 Shortcuts: `make test`, `make lint`, `make site` (build the page), `make serve` (build it and open it at http://localhost:8000), `make live-model`, `make freshness`. `make help` lists them all.
 
