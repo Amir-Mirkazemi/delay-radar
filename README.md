@@ -13,6 +13,8 @@ Predicts whether a flight at a major US hub will be 15+ minutes late. It covers 
 | Southwest | LAS |
 | Alaska | SEA |
 
+New here? Start with [how it works, in plain words](docs/how-it-works.md).
+
 ## Results
 
 Evaluated on a strict future test: the model trains on everything before the last 61 days and is scored on those 61 days, which it has never seen. "Late" means 15 or more minutes late at the hub, which is the BTS definition.
@@ -148,7 +150,7 @@ Each scheduled run also prints the board on its GitHub Actions summary page, so 
 - `src/delay_radar/site_data.py`, `site_render.py`, `site_build.py` the live page
 - `src/delay_radar/freshness.py` check that the published page was rebuilt recently
 - `.github/workflows/ci.yml` lint, tests and Docker build on every push; `live.yml` rebuilds the page every 30 minutes; `freshness.yml` checks it hourly; `.github/dependabot.yml` weekly update PRs
-- `docs/` how-to guides, `CHANGELOG.md` what changed and when, `Makefile` shortcuts for the common commands
+- `docs/` a plain-words explanation of the model and a how-to guide, `CHANGELOG.md` what changed and when, `Makefile` shortcuts for the common commands
 - `tests/` over 150 tests covering parsers, the chain logic (including month boundaries), splits, tuning, data quality, downloads, the pipeline, live scoring, the monitor, the page (content, markup, contrast) and this README's links
 
 ## Run

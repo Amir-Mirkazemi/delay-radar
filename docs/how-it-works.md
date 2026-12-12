@@ -1,0 +1,57 @@
+# How Delay Radar works, in plain words
+
+This page explains the project without assuming you know machine learning. The [README](../README.md)
+has the full tables and the commands.
+
+## The question
+
+"Will this flight land or leave 15 or more minutes late?" That is the definition the US government
+(BTS) uses for a late flight. About 27% of flights at these five hubs are late by that definition.
+
+## What the model learns from
+
+- **Three years of real flights**: 3.6 million flights from BTS, for five airlines at their main hubs.
+- **Weather at the hub, hour by hour**: temperature, visibility, wind, gusts, rain or snow, cloud
+  ceiling, thunder.
+- **What the aircraft did earlier that day**: a plane that landed 40 minutes late is likely to leave
+  late again. Delay travels along the aircraft's day, so this is the strongest signal.
+- **How the hub is doing right now**: the late rate over the last few hours.
+
+## Two forecasts, because they answer different questions
+
+| Forecast | When it is made | Accuracy | Guessing "on time" every time |
+|---|---|---|---|
+| Arrivals | After the plane has taken off | 94.7% | 77.4% |
+| Departures | Before departure | 84.6% | 67.9% |
+
+Arrivals are easier because by takeoff we already know how late the plane left. Departures are
+harder because the cause of a delay (a mechanical issue, a late crew) often is not recorded anywhere
+until after it happens.
+
+## How it was tested without cheating
+
+The model is trained on everything **before** the last 61 days, then scored on those 61 days, which it
+has never seen. That mimics real use: you only ever forecast the future. A model that was shown the
+test flights while it learned would look better than it is.
+
+## Why the live page uses a simpler model
+
+The sharper model needs each flight's schedule and aircraft history. Free live feeds do not include
+that. So the live page uses a **weather-only model** for "a typical flight of this airline at this hub
+this hour". It is much weaker as a yes-or-no call (AUC 0.725), but its probabilities are honest: when
+it says 40%, about 4 in 10 such flights really were late. The page shows that check as a table.
+
+## How to read a number on the page
+
+- **12% Low** means: out of 100 typical flights like this one, about 12 would be late.
+- It is a gauge of the conditions, not a promise about your flight.
+- Colors: under 15% is low, 15% to 29% moderate, 30% or more high.
+
+## What keeps it running
+
+- The page is rebuilt every 30 minutes by a scheduled GitHub Actions workflow.
+- A second workflow checks every hour that the page really was rebuilt, and fails (so GitHub emails
+  the owner) if it is more than three hours old.
+- A monthly Airflow pipeline downloads new BTS data, checks it, retrains the model, and only replaces
+  the current model if the new one is not worse.
+- The tests check the parsers, the data checks, the page and the README itself.
