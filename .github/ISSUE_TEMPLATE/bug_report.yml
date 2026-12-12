@@ -1,0 +1,27 @@
+name: Bug report
+description: The live page, the data files or the pipeline is not behaving as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What did you see?
+      description: Paste the number, the error or the screenshot.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: input
+    id: build-time
+    attributes:
+      label: Build time shown on the page (UTC)
+      description: The "Updated ..." line under the board. Leave blank if it is not about the live page.
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce
+      description: Commands you ran, or the page address you opened.

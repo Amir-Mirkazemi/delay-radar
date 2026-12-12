@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Read how it works first
+    url: https://github.com/Amir-Mirkazemi/delay-radar/blob/main/docs/how-it-works.md
+    about: A plain-words explanation of what the numbers mean and what the model can and cannot do.

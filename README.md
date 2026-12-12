@@ -149,7 +149,7 @@ Each scheduled run also prints the board on its GitHub Actions summary page, so 
 - `src/delay_radar/live_model.py`, `live_score.py`, `monitor.py` weather-only model, live scoring with prediction log, accuracy monitor
 - `src/delay_radar/site_data.py`, `site_render.py`, `site_build.py` the live page
 - `src/delay_radar/freshness.py` check that the published page was rebuilt recently
-- `.github/workflows/ci.yml` lint, tests and Docker build on every push; `live.yml` rebuilds the page every 30 minutes; `freshness.yml` checks it hourly; `.github/dependabot.yml` weekly update PRs
+- `.github/workflows/ci.yml` lint, tests and Docker build on every push; `live.yml` rebuilds the page every 30 minutes; `freshness.yml` checks it hourly; `.github/dependabot.yml` weekly update PRs, `.github/ISSUE_TEMPLATE/` a bug-report form and `.github/pull_request_template.md` a checklist
 - `docs/` a plain-words explanation of the model and a how-to guide, `CHANGELOG.md` what changed and when, `Makefile` shortcuts for the common commands, `CONTRIBUTING.md` how to work on it
 - `tests/` over 150 tests covering parsers, the chain logic (including month boundaries), splits, tuning, data quality, downloads, the pipeline, live scoring, the monitor, the page (content, markup, contrast) and this README's links
 
