@@ -2,6 +2,20 @@
 
 Notable changes, newest first. Dates are when the change was made.
 
+## 2026-12-11: easier to use, read and contribute to
+
+**Page and data**
+- The board is a proper ARIA table, with a skip link for keyboard users.
+- Printing the page gives clean black-on-white output with the risk bars kept.
+- `data.csv` (spreadsheet-friendly board), `badge.json` (feeds the live badge in the README) and `sitemap.xml` are published with every build.
+
+**Docs and tooling**
+- `docs/how-it-works.md` explains the model in plain words; a test keeps its numbers equal to the saved metrics.
+- `CONTRIBUTING.md`, a bug-report form and a pull request checklist.
+- README gets a CI badge and a live "highest risk now" badge.
+- Plain `pytest` works without setting `PYTHONPATH` (`pytest.ini`).
+- `.editorconfig`, plus a test that keeps text files free of tabs, trailing spaces and missing final newlines.
+
 ## 2026-12-09: the live page and its safety nets
 
 **Page**
