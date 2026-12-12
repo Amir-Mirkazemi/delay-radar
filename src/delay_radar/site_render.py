@@ -58,6 +58,8 @@ td.n{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 .callout{margin:20px 0 0;padding:12px 16px;border-left:4px solid var(--line);background:var(--panel);border-radius:0 6px 6px 0}
 .callout.Low{border-color:var(--low)}.callout.Moderate{border-color:var(--mid)}.callout.High{border-color:var(--high)}
 a{color:var(--link)}
+.skip{position:absolute;left:-999px;top:8px;background:var(--panel);color:var(--text);padding:8px 14px;border-radius:6px;z-index:1}
+.skip:focus{left:8px}
 footer{margin-top:48px;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);padding-top:16px}
 @media(max-width:700px){
 .head{display:none}
@@ -73,7 +75,7 @@ def _hour(h: int) -> str:
 
 
 def _risk(cell: dict, label: str) -> str:
-    return (f'<div class="risk {escape(cell["level"])}"><div class="lbl">{escape(label)}</div>'
+    return (f'<div class="risk {escape(cell["level"])}" role="cell"><div class="lbl">{escape(label)}</div>'
             f'<b>{int(cell["pct"])}%</b><span>{escape(cell["level"])}</span>'
             f'<div class="bar"><i style="width:{min(int(cell["pct"]), 100)}%"></i></div></div>')
 
@@ -90,16 +92,19 @@ def _highest(h: dict | None) -> str:
 
 
 def _board(rows: list[dict]) -> str:
-    head = ('<div class="head"><div>Hub</div><div>Airline</div><div>Departures late</div>'
-            '<div>Arrivals late</div><div></div></div>')
+    head = ('<div class="head" role="row"><div role="columnheader">Hub</div>'
+            '<div role="columnheader">Airline</div><div role="columnheader">Departures late</div>'
+            '<div role="columnheader">Arrivals late</div><div role="columnheader">FAA</div></div>')
     body = ""
     for r in rows:
-        flag = '<div class="flag">FAA program active</div>' if r["faa_program"] else "<div></div>"
-        body += (f'<div class="row"><div class="hub">{escape(r["hub"])}</div>'
-                 f'<div class="who"><div class="air">{escape(r["airline"])}</div>'
+        flag = ('<div class="flag" role="cell">FAA program active</div>' if r["faa_program"]
+                else '<div role="cell"></div>')
+        body += (f'<div class="row" role="row"><div class="hub" role="cell">{escape(r["hub"])}</div>'
+                 f'<div class="who" role="cell"><div class="air">{escape(r["airline"])}</div>'
                  f'<div class="sub">{_hour(r["local_hour"])}</div></div>'
                  f'{_risk(r["departure"], "Departures late")}{_risk(r["arrival"], "Arrivals late")}{flag}</div>')
-    return f'<div class="board" role="table" aria-label="Current delay risk by hub">{head}{body}</div>'
+    return (f'<div class="board" id="board" role="table" aria-label="Current delay risk by hub">'
+            f'{head}{body}</div>')
 
 
 def _legend(bands: dict | None) -> str:
@@ -182,7 +187,8 @@ def render(data: dict) -> str:
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="{FAVICON}">
 <style>{CSS}</style></head>
-<body><main>
+<body><a class="skip" href="#board">Skip to the delay board</a>
+<main>
 <h1>Delay Radar</h1>
 <p class="lede">The chance that a typical flight is 15 or more minutes late right now, for five airlines at their main hubs.</p>
 {_highest(data.get("highest"))}
