@@ -1,0 +1,35 @@
+"""CONTRIBUTING.md gives commands and links. Keep them real so a new contributor is never sent to a
+Make target or a file that does not exist."""
+import re
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+DOC = ROOT / "CONTRIBUTING.md"
+if not DOC.exists() or not (ROOT / "Makefile").exists():
+    pytest.skip("repo files are not part of this environment (Docker image)", allow_module_level=True)
+TEXT = DOC.read_text()
+MAKEFILE = (ROOT / "Makefile").read_text()
+
+
+def test_make_targets_mentioned_exist():
+    targets = set(re.findall(r"`make ([a-z-]+)`", TEXT)) | set(re.findall(r"^    make ([a-z-]+)", TEXT, re.M))
+    assert {"install", "test", "lint"} <= targets
+    defined = set(re.findall(r"^([a-z-]+):", MAKEFILE, re.M))
+    assert targets <= defined, f"missing in Makefile: {targets - defined}"
+
+
+def test_relative_links_point_at_real_files():
+    for target in re.findall(r"\]\(([^)\s]+)\)", TEXT):
+        if not target.startswith(("http://", "https://", "#")):
+            assert (ROOT / target.split("#")[0]).exists(), target
+
+
+def test_schema_version_name_is_real():
+    from delay_radar import site_data
+    assert "SCHEMA_VERSION" in TEXT and hasattr(site_data, "SCHEMA_VERSION")
+
+
+def test_readme_links_to_it():
+    assert "CONTRIBUTING.md" in (ROOT / "README.md").read_text()
