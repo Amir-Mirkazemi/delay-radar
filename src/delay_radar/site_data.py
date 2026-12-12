@@ -1,6 +1,9 @@
 """Turn live scores and saved model metrics into the plain data the page shows.
 
 Kept separate from the HTML so the wording and the numbers can be tested without parsing markup."""
+import csv
+import io
+
 import pandas as pd
 
 SCHEMA_VERSION = 1       # bump when a key in data.json is renamed or removed
@@ -98,3 +101,18 @@ def summary_markdown(data: dict) -> str:
     if data.get("missing"):
         lines += ["", "No weather report for: " + ", ".join(data["missing"])]
     return "\n".join(lines) + "\n"
+
+
+CSV_COLUMNS = ["generated_at_utc", "hub", "airline", "local_hour", "direction", "risk_pct", "level", "faa_program"]
+
+
+def board_csv(data: dict) -> str:
+    """The board as a CSV, one row per airline, hub and direction, for spreadsheets."""
+    out = io.StringIO()
+    w = csv.writer(out, lineterminator="\n")
+    w.writerow(CSV_COLUMNS)
+    for r in data["board"]:
+        for d in ("departure", "arrival"):
+            w.writerow([data["generated_at_utc"], r["hub"], r["airline"], r["local_hour"], d,
+                        r[d]["pct"], r[d]["level"], str(r["faa_program"]).lower()])
+    return out.getvalue()

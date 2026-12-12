@@ -122,3 +122,26 @@ def test_summary_markdown_has_one_row_per_airline():
 def test_summary_markdown_names_hubs_without_weather():
     d = sd.assemble(scored()[scored().hub == "ATL"], AIRLINES, LIVE, PIPE, "t")
     assert "No weather report for: Alaska (SEA)" in sd.summary_markdown(d)
+
+
+def test_board_csv_has_one_row_per_airline_hub_and_direction():
+    import csv
+    import io
+    data = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-09 18:00")
+    rows = list(csv.DictReader(io.StringIO(sd.board_csv(data))))
+    assert list(rows[0]) == sd.CSV_COLUMNS
+    assert len(rows) == 4
+    sea_dep = next(r for r in rows if r["hub"] == "SEA" and r["direction"] == "departure")
+    assert sea_dep["risk_pct"] == "34" and sea_dep["level"] == "High" and sea_dep["faa_program"] == "true"
+    assert {r["generated_at_utc"] for r in rows} == {"2026-12-09 18:00"}
+
+
+def test_board_csv_matches_data_json_numbers():
+    import csv
+    import io
+    data = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-09 18:00")
+    rows = list(csv.DictReader(io.StringIO(sd.board_csv(data))))
+    for r in data["board"]:
+        for d in ("departure", "arrival"):
+            match = [x for x in rows if x["hub"] == r["hub"] and x["direction"] == d]
+            assert int(match[0]["risk_pct"]) == r[d]["pct"]

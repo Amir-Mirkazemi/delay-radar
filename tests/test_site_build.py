@@ -58,3 +58,11 @@ def test_build_also_writes_404_and_robots(tmp_path):
     sb.build(scored(), cfg, LIVE, PIPE, tmp_path)
     assert "Page not found" in (tmp_path / "404.html").read_text()
     assert (tmp_path / "robots.txt").read_text().startswith("User-agent: *")
+
+
+def test_build_also_writes_the_csv(tmp_path):
+    cfg = {"airlines": [{"name": "Delta", "hub": "ATL"}]}
+    sb.build(scored(), cfg, LIVE, PIPE, tmp_path)
+    lines = (tmp_path / "data.csv").read_text().splitlines()
+    assert lines[0].startswith("generated_at_utc,hub,airline")
+    assert len(lines) == 3   # header plus departure and arrival for Delta at ATL

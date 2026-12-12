@@ -37,6 +37,7 @@ def build(scored: pd.DataFrame, cfg: dict, live_metrics: dict, pipeline_metrics:
     data = site_data.assemble(scored, cfg["airlines"], live_metrics, pipeline_metrics,
                               now.strftime("%Y-%m-%d %H:%M"))
     (out_dir / "data.json").write_text(json.dumps(data, indent=2))
+    (out_dir / "data.csv").write_text(site_data.board_csv(data))
     page = out_dir / "index.html"
     page.write_text(site_render.render(data))
     (out_dir / "404.html").write_text(site_render.render_404())
