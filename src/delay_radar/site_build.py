@@ -43,6 +43,7 @@ def build(scored: pd.DataFrame, cfg: dict, live_metrics: dict, pipeline_metrics:
     page.write_text(site_render.render(data))
     (out_dir / "404.html").write_text(site_render.render_404())
     (out_dir / "robots.txt").write_text(site_render.ROBOTS)
+    (out_dir / "sitemap.xml").write_text(site_render.render_sitemap(now.strftime("%Y-%m-%d")))
     write_run_summary(data)
     return page
 

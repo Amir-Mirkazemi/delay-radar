@@ -158,7 +158,15 @@ def _missing(names: list[str]) -> str:
             + ", ".join(escape(n) for n in names) + ". They are left off until the next update.</p>")
 
 
-ROBOTS = "User-agent: *\nAllow: /\n"
+ROBOTS = f"User-agent: *\nAllow: /\n\nSitemap: {SITE}sitemap.xml\n"
+
+
+def render_sitemap(lastmod: str) -> str:
+    """A one-page sitemap, so search engines see the date the board was last rebuilt (YYYY-MM-DD)."""
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            f'  <url><loc>{SITE}</loc><lastmod>{escape(lastmod)}</lastmod><changefreq>hourly</changefreq></url>\n'
+            '</urlset>\n')
 
 
 def render_404() -> str:

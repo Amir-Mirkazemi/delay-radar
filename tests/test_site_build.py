@@ -73,3 +73,9 @@ def test_build_also_writes_the_badge_file(tmp_path):
     sb.build(scored(), cfg, LIVE, PIPE, tmp_path)
     badge = json.loads((tmp_path / "badge.json").read_text())
     assert badge["schemaVersion"] == 1 and badge["message"].startswith("Delta ATL")
+
+
+def test_build_also_writes_the_sitemap_dated_from_the_build_time(tmp_path):
+    cfg = {"airlines": [{"name": "Delta", "hub": "ATL"}]}
+    sb.build(scored(), cfg, LIVE, PIPE, tmp_path, datetime(2026, 12, 11, 23, 59, tzinfo=timezone.utc))
+    assert "<lastmod>2026-12-11</lastmod>" in (tmp_path / "sitemap.xml").read_text()

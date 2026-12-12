@@ -132,4 +132,21 @@ def test_404_page_matches_the_site_and_links_home():
 
 
 def test_robots_txt_allows_everything():
-    assert sr.ROBOTS == "User-agent: *\nAllow: /\n"
+    lines = sr.ROBOTS.splitlines()
+    assert lines[:2] == ["User-agent: *", "Allow: /"]
+    assert not any(line.startswith("Disallow") for line in lines)
+
+
+def test_sitemap_is_valid_xml_with_the_site_address_and_date():
+    import re
+    from xml.etree import ElementTree as ET
+    xml = sr.render_sitemap("2026-12-11")
+    root = ET.fromstring(xml)
+    ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+    assert root.find("s:url/s:loc", ns).text == sr.SITE
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", root.find("s:url/s:lastmod", ns).text)
+
+
+def test_robots_points_at_the_sitemap():
+    assert f"Sitemap: {sr.SITE}sitemap.xml" in sr.ROBOTS
+    assert sr.ROBOTS.startswith("User-agent: *")
