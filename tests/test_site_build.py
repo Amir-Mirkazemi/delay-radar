@@ -66,3 +66,10 @@ def test_build_also_writes_the_csv(tmp_path):
     lines = (tmp_path / "data.csv").read_text().splitlines()
     assert lines[0].startswith("generated_at_utc,hub,airline")
     assert len(lines) == 3   # header plus departure and arrival for Delta at ATL
+
+
+def test_build_also_writes_the_badge_file(tmp_path):
+    cfg = {"airlines": [{"name": "Delta", "hub": "ATL"}]}
+    sb.build(scored(), cfg, LIVE, PIPE, tmp_path)
+    badge = json.loads((tmp_path / "badge.json").read_text())
+    assert badge["schemaVersion"] == 1 and badge["message"].startswith("Delta ATL")

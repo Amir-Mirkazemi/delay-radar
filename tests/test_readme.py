@@ -34,3 +34,12 @@ def test_workflows_named_in_the_readme_exist():
 def test_every_workflow_is_described_in_the_readme():
     for wf in (ROOT / ".github" / "workflows").glob("*.yml"):
         assert wf.name in README, f"{wf.name} is not mentioned in the README"
+
+
+def test_readme_badges_point_at_files_the_build_and_ci_really_produce():
+    assert "workflows/ci.yml/badge.svg" in README
+    assert (ROOT / ".github" / "workflows" / "ci.yml").exists()
+    assert "badge.json" in README
+    from delay_radar import site_build
+    import inspect
+    assert "badge.json" in inspect.getsource(site_build.build)

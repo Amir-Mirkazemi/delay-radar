@@ -1,5 +1,8 @@
 # Delay Radar
 
+[![CI](https://github.com/Amir-Mirkazemi/delay-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/Amir-Mirkazemi/delay-radar/actions/workflows/ci.yml)
+[![Highest risk now](https://img.shields.io/endpoint?url=https%3A%2F%2Famir-mirkazemi.github.io%2Fdelay-radar%2Fbadge.json)](https://amir-mirkazemi.github.io/delay-radar/)
+
 Predicts whether a flight at a major US hub will be 15+ minutes late. It covers 5 airlines at their main hubs and is trained on 3 years of BTS on-time data (3.6 million flights) joined with hourly hub weather.
 
 | Airline | Hub |
@@ -122,6 +125,8 @@ Every page build also writes `data.json` next to the page: https://amir-mirkazem
 The shape is covered by a test, so it only changes on purpose.
 
 The board is also published as a spreadsheet-friendly CSV, one row per airline, hub and direction: https://amir-mirkazemi.github.io/delay-radar/data.csv. Its columns are `generated_at_utc`, `hub`, `airline`, `local_hour`, `direction`, `risk_pct`, `level` and `faa_program`.
+
+The build also writes `badge.json`, a [shields.io endpoint](https://shields.io/badges/endpoint-badge) file that feeds the live "highest risk now" badge at the top of this README.
 
 Each scheduled run also prints the board on its GitHub Actions summary page, so you can read the latest scores without opening the site.
 

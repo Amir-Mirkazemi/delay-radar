@@ -145,3 +145,21 @@ def test_board_csv_matches_data_json_numbers():
         for d in ("departure", "arrival"):
             match = [x for x in rows if x["hub"] == r["hub"] and x["direction"] == d]
             assert int(match[0]["risk_pct"]) == r[d]["pct"]
+
+
+def test_badge_names_the_riskiest_reading_and_colors_it_by_level():
+    data = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-09 18:00")
+    b = sd.badge(data)
+    assert b == {"schemaVersion": 1, "label": "highest risk now",
+                 "message": "Alaska SEA departures 34%", "color": "red"}
+
+
+def test_badge_says_no_data_when_nothing_was_scored():
+    b = sd.badge({"highest": None})
+    assert b["message"] == "no data" and b["color"] == "lightgrey" and b["schemaVersion"] == 1
+
+
+def test_badge_color_follows_the_documented_bands():
+    for pct, color in ((10, "brightgreen"), (20, "yellow"), (40, "red")):
+        h = {"airline": "Delta", "hub": "ATL", "direction": "arrival", "pct": pct, "level": sd.level(pct / 100)}
+        assert sd.badge({"highest": h})["color"] == color

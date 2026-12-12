@@ -116,3 +116,16 @@ def board_csv(data: dict) -> str:
             w.writerow([data["generated_at_utc"], r["hub"], r["airline"], r["local_hour"], d,
                         r[d]["pct"], r[d]["level"], str(r["faa_program"]).lower()])
     return out.getvalue()
+
+
+BADGE_COLORS = {"Low": "brightgreen", "Moderate": "yellow", "High": "red"}
+
+
+def badge(data: dict) -> dict:
+    """A shields.io 'endpoint' badge: the riskiest hub and direction right now, for the README."""
+    h = data.get("highest")
+    if not h:
+        return {"schemaVersion": 1, "label": "highest risk now", "message": "no data", "color": "lightgrey"}
+    return {"schemaVersion": 1, "label": "highest risk now",
+            "message": f'{h["airline"]} {h["hub"]} {h["direction"]}s {h["pct"]}%',
+            "color": BADGE_COLORS[h["level"]]}
