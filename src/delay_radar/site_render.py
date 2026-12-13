@@ -50,6 +50,10 @@ p{margin:0 0 12px;max-width:68ch}
 .legend li:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;background:var(--line)}
 .legend .Low:before{background:var(--low)}.legend .Moderate:before{background:var(--mid)}.legend .High:before{background:var(--high)}
 .lbl{display:none}
+.spark{display:block;width:100%;height:26px;margin-top:8px;overflow:visible}
+.spark polyline{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.spark .dot{stroke-width:5}
+.spark.Low{color:var(--low)}.spark.Moderate{color:var(--mid)}.spark.High{color:var(--high)}
 table{border-collapse:collapse;width:100%;max-width:520px;margin:10px 0}
 th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line)}
 th{color:var(--muted);font-weight:500;font-size:.85rem}
@@ -82,10 +86,30 @@ def _hour(h: int) -> str:
     return f"{(h % 12) or 12} {'AM' if h < 12 else 'PM'} local"
 
 
-def _risk(cell: dict, label: str) -> str:
+SPARK_W, SPARK_H = 100, 22
+SPARK_FLOOR = 30      # the chart is never scaled tighter than 0-30%, so a calm hour does not look wild
+
+
+def sparkline(points: list[int], level: str) -> str:
+    """A small inline SVG line of the last day's readings, oldest on the left. Needs two readings."""
+    if len(points) < 2:
+        return ""
+    top = max(SPARK_FLOOR, max(points))
+    n = len(points)
+    xs = [1 + i * (SPARK_W - 2) / (n - 1) for i in range(n)]
+    ys = [SPARK_H - 1 - (p / top) * (SPARK_H - 2) for p in points]
+    path = " ".join(f"{x:.1f},{y:.1f}" for x, y in zip(xs, ys))
+    text = f"Last 24 hours: from {points[0]}% to {points[-1]}%, lowest {min(points)}%, highest {max(points)}%"
+    return (f'<svg class="spark {escape(level)}" viewBox="0 0 {SPARK_W} {SPARK_H}" preserveAspectRatio="none" '
+            f'role="img" aria-label="{escape(text)}"><title>{escape(text)}</title>'
+            f'<polyline points="{path}"/><polyline class="dot" points="{xs[-1]:.1f},{ys[-1]:.1f} {xs[-1]:.1f},{ys[-1]:.1f}"/></svg>')
+
+
+def _risk(cell: dict, label: str, trend: list[int] | None = None) -> str:
     return (f'<div class="risk {escape(cell["level"])}" role="cell"><div class="lbl">{escape(label)}</div>'
             f'<b>{int(cell["pct"])}%</b><span>{escape(cell["level"])}</span>'
-            f'<div class="bar"><i style="width:{min(int(cell["pct"]), 100)}%"></i></div></div>')
+            f'<div class="bar"><i style="width:{min(int(cell["pct"]), 100)}%"></i></div>'
+            f'{sparkline(trend or [], cell["level"])}</div>')
 
 
 def _highest(h: dict | None) -> str:
@@ -110,7 +134,8 @@ def _board(rows: list[dict]) -> str:
         body += (f'<div class="row" role="row"><div class="hub" role="cell">{escape(r["hub"])}</div>'
                  f'<div class="who" role="cell"><div class="air">{escape(r["airline"])}</div>'
                  f'<div class="sub">{_hour(r["local_hour"])}</div></div>'
-                 f'{_risk(r["departure"], "Departures late")}{_risk(r["arrival"], "Arrivals late")}{flag}</div>')
+                 f'{_risk(r["departure"], "Departures late", r.get("trend", {}).get("departure"))}'
+                 f'{_risk(r["arrival"], "Arrivals late", r.get("trend", {}).get("arrival"))}{flag}</div>')
     return (f'<div class="board" id="board" role="table" aria-label="Current delay risk by hub">'
             f'{head}{body}</div>')
 

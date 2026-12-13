@@ -150,3 +150,62 @@ def test_sitemap_is_valid_xml_with_the_site_address_and_date():
 def test_robots_points_at_the_sitemap():
     assert f"Sitemap: {sr.SITE}sitemap.xml" in sr.ROBOTS
     assert sr.ROBOTS.startswith("User-agent: *")
+
+
+def _points(svg: str) -> list[tuple[float, float]]:
+    raw = re.search(r'<polyline points="([^"]+)"/>', svg).group(1)
+    return [tuple(map(float, p.split(","))) for p in raw.split()]
+
+
+def test_sparkline_needs_two_readings():
+    assert sr.sparkline([], "Low") == "" and sr.sparkline([12], "Low") == ""
+
+
+def test_sparkline_has_one_point_per_reading_inside_the_box_oldest_first():
+    pts = _points(sr.sparkline([10, 20, 15, 30], "Moderate"))
+    assert len(pts) == 4
+    xs = [x for x, _ in pts]
+    assert xs == sorted(xs) and 0 <= xs[0] and xs[-1] <= sr.SPARK_W
+    assert all(0 <= y <= sr.SPARK_H for _, y in pts)
+
+
+def test_higher_risk_is_drawn_higher_up():
+    (_, y_low), (_, y_high) = _points(sr.sparkline([5, 25], "Low"))
+    assert y_high < y_low        # SVG y grows downward, so a higher reading has a smaller y
+
+
+def test_a_calm_day_is_not_stretched_to_look_dramatic():
+    calm = _points(sr.sparkline([4, 6], "Low"))
+    assert all(y > sr.SPARK_H * 0.7 for _, y in calm)     # stays near the bottom of the 0-30% scale
+
+
+def test_a_very_high_reading_rescales_so_it_still_fits():
+    pts = _points(sr.sparkline([10, 80], "High"))
+    assert min(y for _, y in pts) >= 0
+
+
+def test_a_flat_series_draws_a_flat_line():
+    ys = {y for _, y in _points(sr.sparkline([12, 12, 12], "Low"))}
+    assert len(ys) == 1
+
+
+def test_sparkline_says_in_words_what_it_shows():
+    svg = sr.sparkline([10, 25, 15], "Moderate")
+    assert 'aria-label="Last 24 hours: from 10% to 15%, lowest 10%, highest 25%"' in svg
+    assert "<title>Last 24 hours:" in svg and 'class="spark Moderate"' in svg
+
+
+def test_page_draws_a_sparkline_only_for_rows_with_history():
+    from tests.test_site_data import history_for
+    d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t", history_for())
+    h = sr.render(d)
+    assert h.count('<svg class="spark') == 1        # ATL departures only has 3 points; arrivals has 1
+    assert "<svg" not in page()
+
+
+def test_sparkline_marks_the_latest_reading_with_a_dot_at_the_end_of_the_line():
+    svg = sr.sparkline([10, 20, 15], "Low")
+    line = _points(svg)
+    dot = re.search(r'class="dot" points="([\d.]+),([\d.]+) ([\d.]+),([\d.]+)"', svg)
+    assert (float(dot.group(1)), float(dot.group(2))) == line[-1]
+    assert (dot.group(1), dot.group(2)) == (dot.group(3), dot.group(4))     # zero length: drawn as a round dot

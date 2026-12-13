@@ -60,3 +60,9 @@ def test_checker_actually_catches_a_broken_page():
     assert problems("<div><p>oops</div>")
     assert problems("<ul><li>a</ul>")
     assert problems("<div>") == ["unclosed <div>"]
+
+
+def test_page_with_trend_charts_is_well_formed():
+    from tests.test_site_data import history_for
+    d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-09 18:00", history_for())
+    assert problems(sr.render(d)) == []
