@@ -322,3 +322,13 @@ def test_history_doc_is_valid_json_and_empty_without_history():
 
 def test_history_doc_skips_empty_series():
     assert sd.history_doc({("ATL", "Delta", "departure"): []}, "t")["series"] == []
+
+
+def test_a_reading_that_rounds_to_a_band_edge_gets_that_band_so_the_label_matches_the_legend():
+    one = lambda risk: pd.DataFrame([{"hub": "ATL", "airline": "Delta", "direction": d, "local_hour": 9,
+                                      "risk": risk, "faa_program": False} for d in ("departure", "arrival")])
+    at = lambda risk: sd.board(one(risk), AIRLINES)[0]["departure"]
+    assert at(0.1499) == {"pct": 15, "level": "Moderate"}      # shows as 15%, legend says Moderate from 15%
+    assert at(0.1449) == {"pct": 14, "level": "Low"}
+    assert at(0.2999) == {"pct": 30, "level": "High"}          # shows as 30%, legend says High from 30%
+    assert at(0.2949) == {"pct": 29, "level": "Moderate"}

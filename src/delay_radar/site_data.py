@@ -15,6 +15,12 @@ def level(risk: float) -> str:
     return "Low" if risk < LOW else "Moderate" if risk < HIGH else "High"
 
 
+def level_of_pct(pct: int) -> str:
+    """The band for the whole percent the page shows, so a reading that displays as 30% is never
+    labeled below the 'High: 30% or more' that the legend promises."""
+    return level(pct / 100)
+
+
 def _pct(x: float) -> int:
     return int(round(x * 100))
 
@@ -64,7 +70,8 @@ def board(scored: pd.DataFrame, airlines: list[dict], history: dict | None = Non
                "faa_program": bool(sub["faa_program"].any())}
         for d in ("departure", "arrival"):
             r = float(by_dir.loc[d, "risk"])
-            row[d] = {"pct": _pct(r), "level": level(r)}
+            pct = _pct(r)
+            row[d] = {"pct": pct, "level": level_of_pct(pct)}
         row["trend"] = {d: trend(history, a["hub"], a["name"], d) for d in ("departure", "arrival")}
         row["change_3h"] = {d: change_3h(history, a["hub"], a["name"], d, row[d]["pct"])
                             for d in ("departure", "arrival")}
@@ -97,7 +104,7 @@ def day_strip(history: dict | None, airlines: list[dict]) -> list[dict]:
         out.append({"hub": a["hub"], "airline": a["name"],
                     "hours": [{"start_utc": h.strftime("%Y-%m-%dT%H:00Z"),
                                "pct": worst.get(h),
-                               "level": level(worst[h] / 100) if h in worst else None} for h in starts]})
+                               "level": level_of_pct(worst[h]) if h in worst else None} for h in starts]})
     return out
 
 
