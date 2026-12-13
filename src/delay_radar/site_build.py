@@ -9,8 +9,9 @@ from pathlib import Path
 
 import pandas as pd
 
+from delay_radar import history as hist
 from delay_radar import live_score, site_data, site_render
-from delay_radar.config import ROOT, load_config
+from delay_radar.config import ROOT, load_config, log_path
 
 OUT = ROOT / "site" / "public"
 LIVE_METRICS = ROOT / "models" / "live.json"
@@ -30,12 +31,21 @@ def write_run_summary(data: dict) -> None:
             f.write(site_data.summary_markdown(data))
 
 
+def read_history(now: datetime, path: Path | None = None) -> dict:
+    """The last day of logged readings. The charts are a bonus: if the log is unreadable the page
+    still builds, just without them."""
+    try:
+        return hist.series(hist.load(path or log_path()), now)
+    except (OSError, ValueError, KeyError, pd.errors.ParserError):
+        return {}
+
+
 def build(scored: pd.DataFrame, cfg: dict, live_metrics: dict, pipeline_metrics: dict | None,
-          out_dir: Path = OUT, now: datetime | None = None) -> Path:
+          out_dir: Path = OUT, now: datetime | None = None, history: dict | None = None) -> Path:
     now = now or datetime.now(timezone.utc)
     out_dir.mkdir(parents=True, exist_ok=True)
     data = site_data.assemble(scored, cfg["airlines"], live_metrics, pipeline_metrics,
-                              now.strftime("%Y-%m-%d %H:%M"))
+                              now.strftime("%Y-%m-%d %H:%M"), history)
     (out_dir / "data.json").write_text(json.dumps(data, indent=2))
     (out_dir / "data.csv").write_text(site_data.board_csv(data))
     (out_dir / "badge.json").write_text(json.dumps(site_data.badge(data)))
@@ -56,7 +66,9 @@ def main() -> Path:
     if scored.empty:
         # Fail the run so the previously published page stays up instead of being replaced by a blank one.
         raise SystemExit("No current weather for any hub; keeping the previous page.")
-    return build(scored, load_config(), live_metrics, _read_json(PIPELINE_METRICS))
+    now = datetime.now(timezone.utc)
+    return build(scored, load_config(), live_metrics, _read_json(PIPELINE_METRICS), OUT, now,
+                 read_history(now))
 
 
 if __name__ == "__main__":

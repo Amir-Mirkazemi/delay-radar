@@ -79,3 +79,60 @@ def test_build_also_writes_the_sitemap_dated_from_the_build_time(tmp_path):
     cfg = {"airlines": [{"name": "Delta", "hub": "ATL"}]}
     sb.build(scored(), cfg, LIVE, PIPE, tmp_path, datetime(2026, 12, 11, 23, 59, tzinfo=timezone.utc))
     assert "<lastmod>2026-12-11</lastmod>" in (tmp_path / "sitemap.xml").read_text()
+
+
+def _log_rows(now, hub="ATL", airline="Delta", count=4):
+    from datetime import timedelta
+    header = "logged_at_utc,hub,airline,direction,local_date,local_hour,risk,faa_program\n"
+    lines = []
+    for i in range(count):
+        t = (now - timedelta(minutes=30 * (count - i))).strftime("%Y-%m-%dT%H:%M:%SZ")
+        lines.append(f"{t},{hub},{airline},departure,2026-12-12,14,{0.10 + 0.02 * i:.2f},False\n")
+    return header + "".join(lines)
+
+
+def test_build_puts_the_history_into_data_json_and_draws_the_chart(tmp_path):
+    from delay_radar import history as hist
+    now = datetime(2026, 12, 12, 20, 7, tzinfo=timezone.utc)
+    log = tmp_path / "log.csv"
+    log.write_text(_log_rows(now))
+    cfg = {"airlines": [{"name": "Delta", "hub": "ATL"}]}
+    page = sb.build(scored(), cfg, LIVE, PIPE, tmp_path / "out", now, hist.series(hist.load(log), now))
+    data = json.loads((tmp_path / "out" / "data.json").read_text())
+    assert data["board"][0]["trend"]["departure"] == [10, 12, 14, 16]
+    assert '<svg class="spark' in page.read_text()
+
+
+def test_read_history_uses_the_log_named_by_the_environment(monkeypatch, tmp_path):
+    now = datetime(2026, 12, 12, 20, 7, tzinfo=timezone.utc)
+    log = tmp_path / "somewhere" / "log.csv"
+    log.parent.mkdir()
+    log.write_text(_log_rows(now))
+    monkeypatch.setenv("DELAY_RADAR_LOG", str(log))
+    assert len(sb.read_history(now)[("ATL", "Delta", "departure")]) == 4
+
+
+def test_read_history_never_breaks_the_build(tmp_path):
+    now = datetime(2026, 12, 12, 20, 7, tzinfo=timezone.utc)
+    assert sb.read_history(now, tmp_path / "missing.csv") == {}
+    garbage = tmp_path / "garbage.csv"
+    garbage.write_bytes(b"\xff\xfe\x00not,a,csv\n\x00\x01")
+    assert sb.read_history(now, garbage) == {}
+
+
+def test_main_builds_the_page_with_charts_from_the_logged_history(monkeypatch, tmp_path):
+    from delay_radar import live_score
+    now = datetime.now(timezone.utc)
+    log = tmp_path / "log.csv"
+    log.write_text(_log_rows(now))
+    (tmp_path / "live.json").write_text(json.dumps(LIVE))
+    monkeypatch.setattr(sb, "LIVE_METRICS", tmp_path / "live.json")
+    monkeypatch.setattr(sb, "PIPELINE_METRICS", tmp_path / "none.json")
+    monkeypatch.setattr(sb, "OUT", tmp_path / "public")
+    monkeypatch.setenv("DELAY_RADAR_LOG", str(log))
+    monkeypatch.setattr(live_score, "run", lambda: scored())
+    page = sb.main()
+    assert page == tmp_path / "public" / "index.html"
+    data = json.loads((tmp_path / "public" / "data.json").read_text())
+    delta = next(r for r in data["board"] if r["airline"] == "Delta")
+    assert delta["trend"]["departure"] == [10, 12, 14, 16]
