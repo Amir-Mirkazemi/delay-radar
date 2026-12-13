@@ -35,6 +35,7 @@ p{margin:0 0 12px;max-width:68ch}
 .air{font-weight:600}.sub{color:var(--muted);font-size:.85rem}
 .risk b{font:700 1.35rem ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 .risk span{margin-left:8px;font-size:.85rem;color:var(--muted)}
+.risk .chg{display:block;margin:2px 0 0;font-size:.78rem}
 .bar{height:6px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}
 .bar i{display:block;height:100%}
 .Low i{background:var(--low)}.Moderate i{background:var(--mid)}.High i{background:var(--high)}
@@ -105,9 +106,22 @@ def sparkline(points: list[int], level: str) -> str:
             f'<polyline points="{path}"/><polyline class="dot" points="{xs[-1]:.1f},{ys[-1]:.1f} {xs[-1]:.1f},{ys[-1]:.1f}"/></svg>')
 
 
-def _risk(cell: dict, label: str, trend: list[int] | None = None) -> str:
+def change_note(change: int | None) -> str:
+    """'Up 4 points in 3 hours' as a small line under the number; nothing when it is unknown."""
+    if change is None:
+        return ""
+    if change == 0:
+        return '<span class="chg flat">No change in 3 hours</span>'
+    arrow, word = ("&#9650;", "Up") if change > 0 else ("&#9660;", "Down")
+    n = abs(int(change))
+    unit = "point" if n == 1 else "points"
+    return (f'<span class="chg {"up" if change > 0 else "down"}"><span aria-hidden="true">{arrow}</span> '
+            f'{word} {n} {unit} in 3 hours</span>')
+
+
+def _risk(cell: dict, label: str, trend: list[int] | None = None, change: int | None = None) -> str:
     return (f'<div class="risk {escape(cell["level"])}" role="cell"><div class="lbl">{escape(label)}</div>'
-            f'<b>{int(cell["pct"])}%</b><span>{escape(cell["level"])}</span>'
+            f'<b>{int(cell["pct"])}%</b><span>{escape(cell["level"])}</span>{change_note(change)}'
             f'<div class="bar"><i style="width:{min(int(cell["pct"]), 100)}%"></i></div>'
             f'{sparkline(trend or [], cell["level"])}</div>')
 
@@ -134,8 +148,8 @@ def _board(rows: list[dict]) -> str:
         body += (f'<div class="row" role="row"><div class="hub" role="cell">{escape(r["hub"])}</div>'
                  f'<div class="who" role="cell"><div class="air">{escape(r["airline"])}</div>'
                  f'<div class="sub">{_hour(r["local_hour"])}</div></div>'
-                 f'{_risk(r["departure"], "Departures late", r.get("trend", {}).get("departure"))}'
-                 f'{_risk(r["arrival"], "Arrivals late", r.get("trend", {}).get("arrival"))}{flag}</div>')
+                 f'{_risk(r["departure"], "Departures late", r.get("trend", {}).get("departure"), r.get("change_3h", {}).get("departure"))}'
+                 f'{_risk(r["arrival"], "Arrivals late", r.get("trend", {}).get("arrival"), r.get("change_3h", {}).get("arrival"))}{flag}</div>')
     return (f'<div class="board" id="board" role="table" aria-label="Current delay risk by hub">'
             f'{head}{body}</div>')
 

@@ -209,3 +209,23 @@ def test_sparkline_marks_the_latest_reading_with_a_dot_at_the_end_of_the_line():
     dot = re.search(r'class="dot" points="([\d.]+),([\d.]+) ([\d.]+),([\d.]+)"', svg)
     assert (float(dot.group(1)), float(dot.group(2))) == line[-1]
     assert (dot.group(1), dot.group(2)) == (dot.group(3), dot.group(4))     # zero length: drawn as a round dot
+
+
+def test_change_note_says_up_down_or_flat_in_words_with_a_hidden_arrow():
+    up = sr.change_note(4)
+    assert "Up 4 points in 3 hours" in up and 'aria-hidden="true"' in up and "chg up" in up
+    assert "Down 1 point in 3 hours" in sr.change_note(-1) and "chg down" in sr.change_note(-1)
+    assert "No change in 3 hours" in sr.change_note(0)
+
+
+def test_change_note_is_empty_when_unknown():
+    assert sr.change_note(None) == ""
+
+
+def test_board_cells_show_the_change_next_to_the_number():
+    from tests.test_site_data import AIRLINES, scored
+    from delay_radar import site_data as sd
+    rows = sd.board(scored(), AIRLINES)
+    rows[0]["change_3h"] = {"departure": 6, "arrival": -2}
+    html = sr._board(rows)
+    assert "Up 6 points in 3 hours" in html and "Down 2 points in 3 hours" in html

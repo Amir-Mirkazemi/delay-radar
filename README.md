@@ -116,7 +116,7 @@ Every page build also writes `data.json` next to the page: https://amir-mirkazem
 |---|---|
 | `schema_version` | Increases when a key is renamed or removed (currently 1) |
 | `generated_at_utc` | When this build scored the weather, `YYYY-MM-DD HH:MM` in UTC |
-| `board` | One entry per airline at its hub: `hub`, `airline`, `local_hour`, `faa_program`, and `departure` / `arrival` each with `pct` and `level`, plus `trend` (the last 24 hours of readings for each direction, oldest first, whole percents; empty until the log has history) |
+| `board` | One entry per airline at its hub: `hub`, `airline`, `local_hour`, `faa_program`, and `departure` / `arrival` each with `pct` and `level`, plus `trend` (the last 24 hours of readings for each direction, oldest first, whole percents; empty until the log has history), and `change_3h` (points up or down against the reading about three hours earlier, per direction; `null` when the log has none that close) |
 | `highest` | The single riskiest hub and direction right now |
 | `bands` | The risk-level edges in percent (`low_below`, `high_from`) |
 | `missing` | Hubs with no current weather report, left off the board |

@@ -3,6 +3,7 @@
 Kept separate from the HTML so the wording and the numbers can be tested without parsing markup."""
 import csv
 import io
+from datetime import timedelta
 
 import pandas as pd
 
@@ -32,6 +33,25 @@ def trend(history: dict | None, hub: str, airline: str, direction: str) -> list[
     return [pct for _, pct in pts][-TREND_MAX_POINTS:]
 
 
+CHANGE_HOURS = 3
+CHANGE_TOLERANCE_MIN = 45    # how far from exactly 3 hours ago the comparison reading may be
+
+
+def change_3h(history: dict | None, hub: str, airline: str, direction: str, current: int) -> int | None:
+    """Points up or down from the reading about three hours before the newest one.
+
+    None when the log has no reading close enough to that moment, so the page says nothing rather
+    than comparing against something stale."""
+    pts = (history or {}).get((hub, airline, direction), [])
+    if not pts:
+        return None
+    target = pts[-1][0] - timedelta(hours=CHANGE_HOURS)
+    when, pct = min(pts, key=lambda p: abs(p[0] - target))
+    if abs(when - target) > timedelta(minutes=CHANGE_TOLERANCE_MIN):
+        return None
+    return int(current) - int(pct)
+
+
 def board(scored: pd.DataFrame, airlines: list[dict], history: dict | None = None) -> list[dict]:
     """One row per airline at its hub, in the order given in config.yaml."""
     rows = []
@@ -46,6 +66,8 @@ def board(scored: pd.DataFrame, airlines: list[dict], history: dict | None = Non
             r = float(by_dir.loc[d, "risk"])
             row[d] = {"pct": _pct(r), "level": level(r)}
         row["trend"] = {d: trend(history, a["hub"], a["name"], d) for d in ("departure", "arrival")}
+        row["change_3h"] = {d: change_3h(history, a["hub"], a["name"], d, row[d]["pct"])
+                            for d in ("departure", "arrival")}
         rows.append(row)
     return rows
 

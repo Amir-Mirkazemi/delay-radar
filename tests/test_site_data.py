@@ -102,7 +102,8 @@ def test_data_json_shape_is_the_documented_contract():
     d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08 18:05")
     assert d["schema_version"] == 1
     row = d["board"][0]
-    assert set(row) == {"hub", "airline", "local_hour", "faa_program", "departure", "arrival", "trend"}
+    assert set(row) == {"hub", "airline", "local_hour", "faa_program", "departure", "arrival", "trend",
+                        "change_3h"}
     assert set(row["trend"]) == {"departure", "arrival"}
     assert set(row["departure"]) == {"pct", "level"}
     assert set(d["highest"]) == {"hub", "airline", "direction", "pct", "level"}
@@ -196,3 +197,45 @@ def test_trend_is_plain_json_inside_assemble():
     d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t", history_for())
     assert json.loads(json.dumps(d)) == d
     assert d["board"][0]["trend"]["departure"] == [10, 12, 14]
+
+
+def _series(pcts, step_min=30):
+    from datetime import timedelta
+    from delay_radar import history as h
+    start = h.utc(2026, 12, 12, 6)
+    return [(start + timedelta(minutes=step_min * i), p) for i, p in enumerate(pcts)]
+
+
+def test_change_3h_compares_with_the_reading_three_hours_before_the_newest():
+    pts = _series([10, 11, 12, 13, 14, 15, 16, 20])       # newest 20 is at 09:30; 3 h earlier is 06:30 -> 11
+    hist = {("ATL", "Delta", "departure"): pts}
+    assert sd.change_3h(hist, "ATL", "Delta", "departure", 20) == 9
+
+
+def test_change_3h_is_negative_when_risk_fell():
+    hist = {("ATL", "Delta", "departure"): _series([30, 28, 26, 24, 22, 20, 18])}
+    assert sd.change_3h(hist, "ATL", "Delta", "departure", 18) == -12
+
+
+def test_change_3h_is_none_without_a_reading_close_to_three_hours_ago():
+    hist = {("ATL", "Delta", "departure"): _series([10, 12, 14])}          # only one hour of history
+    assert sd.change_3h(hist, "ATL", "Delta", "departure", 14) is None
+    assert sd.change_3h({}, "ATL", "Delta", "departure", 14) is None
+    assert sd.change_3h(None, "ATL", "Delta", "departure", 14) is None
+
+
+def test_change_3h_ignores_a_reading_that_is_too_far_from_the_target():
+    pts = _series([10, 11], step_min=30) + _series([12], step_min=30)[:0]
+    from delay_radar import history as h
+    far = [(h.utc(2026, 12, 12, 6), 10), (h.utc(2026, 12, 12, 10), 20)]    # 4 h gap: nearest is 1 h off target
+    assert sd.change_3h({("ATL", "Delta", "departure"): far}, "ATL", "Delta", "departure", 20) is None
+    assert pts  # helper still builds
+
+
+def test_board_rows_carry_change_3h_for_both_directions():
+    b = sd.board(scored(), AIRLINES)
+    assert b[0]["change_3h"] == {"departure": None, "arrival": None}
+    hist = {("ATL", "Delta", d): _series([5, 6, 7, 8, 9, 10, 11]) for d in ("departure", "arrival")}
+    b = sd.board(scored(), AIRLINES, hist)
+    for d in ("departure", "arrival"):
+        assert b[0]["change_3h"][d] == b[0][d]["pct"] - 5
