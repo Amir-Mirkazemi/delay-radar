@@ -5,6 +5,10 @@
 
 Predicts whether a flight at a major US hub will be 15+ minutes late. It covers 5 airlines at their main hubs and is trained on 3 years of BTS on-time data (3.6 million flights) joined with hourly hub weather.
 
+![The Delay Radar page, rendered from sample data](docs/page-preview.png)
+
+*The page as it looks with a full day of history. This image is made from the fixed sample data used by the tests (`tests/fixtures/golden_page.html`), not from live readings; the live page is linked in the badge above.*
+
 | Airline | Hub |
 |---|---|
 | Delta | ATL |

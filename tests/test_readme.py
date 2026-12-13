@@ -43,3 +43,12 @@ def test_readme_badges_point_at_files_the_build_and_ci_really_produce():
     from delay_radar import site_build
     import inspect
     assert "badge.json" in inspect.getsource(site_build.build)
+
+
+def test_preview_image_exists_is_a_real_png_and_is_labeled_as_sample_data():
+    text = README
+    m = re.search(r"!\[([^\]]*)\]\((docs/[^)]+\.png)\)", text)
+    assert m, "the README should show a preview image from docs/"
+    assert "sample data" in m.group(1).lower() and "not from live readings" in text
+    png = (ROOT / m.group(2)).read_bytes()
+    assert png[:8] == b"\x89PNG\r\n\x1a\n" and len(png) < 400_000     # a real PNG, small enough to clone quickly
