@@ -295,3 +295,30 @@ def test_assemble_includes_day_strip_and_it_is_empty_by_default():
     assert sd.assemble(scored(), AIRLINES, LIVE, PIPE, "x")["day_strip"] == []
     d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "x", _hourly("ATL", "Delta", [10, 12]))
     assert d["day_strip"][0]["hours"][-1]["pct"] == 12
+
+
+def test_history_doc_lists_each_series_with_iso_times_oldest_first():
+    doc = sd.history_doc(history_for(), "2026-12-12 13:05")
+    assert doc["schema_version"] == 1 and doc["generated_at_utc"] == "2026-12-12 13:05" and doc["hours"] == 24
+    dep = next(s for s in doc["series"] if s["direction"] == "departure")
+    assert (dep["hub"], dep["airline"]) == ("ATL", "Delta")
+    assert dep["readings"] == [{"time_utc": "2026-12-12T12:00:00Z", "risk_pct": 10},
+                               {"time_utc": "2026-12-12T12:30:00Z", "risk_pct": 12},
+                               {"time_utc": "2026-12-12T13:00:00Z", "risk_pct": 14}]
+
+
+def test_history_doc_is_sorted_so_the_file_is_stable_between_builds():
+    hist = {**_hourly("SEA", "Alaska", [5, 6]), **_hourly("ATL", "Delta", [7]),
+            **_hourly("ATL", "Delta", [8], "arrival")}
+    keys = [(s["hub"], s["direction"]) for s in sd.history_doc(hist, "t")["series"]]
+    assert keys == [("ATL", "arrival"), ("ATL", "departure"), ("SEA", "departure")]
+
+
+def test_history_doc_is_valid_json_and_empty_without_history():
+    import json
+    assert sd.history_doc(None, "t")["series"] == [] and sd.history_doc({}, "t")["series"] == []
+    assert json.loads(json.dumps(sd.history_doc(history_for(), "t")))["series"]
+
+
+def test_history_doc_skips_empty_series():
+    assert sd.history_doc({("ATL", "Delta", "departure"): []}, "t")["series"] == []

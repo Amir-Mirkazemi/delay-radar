@@ -47,6 +47,8 @@ def build(scored: pd.DataFrame, cfg: dict, live_metrics: dict, pipeline_metrics:
     data = site_data.assemble(scored, cfg["airlines"], live_metrics, pipeline_metrics,
                               now.strftime("%Y-%m-%d %H:%M"), history)
     (out_dir / "data.json").write_text(json.dumps(data, indent=2))
+    (out_dir / "history.json").write_text(
+        json.dumps(site_data.history_doc(history, data["generated_at_utc"]), indent=1))
     (out_dir / "data.csv").write_text(site_data.board_csv(data))
     (out_dir / "badge.json").write_text(json.dumps(site_data.badge(data)))
     page = out_dir / "index.html"

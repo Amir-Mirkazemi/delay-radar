@@ -129,6 +129,8 @@ The shape is covered by a test, so it only changes on purpose.
 
 The board is also published as a spreadsheet-friendly CSV, one row per airline, hub and direction: https://amir-mirkazemi.github.io/delay-radar/data.csv. Its columns are `generated_at_utc`, `hub`, `airline`, `local_hour`, `direction`, `risk_pct`, `level` and `faa_program`.
 
+The last 24 hours of readings are published too, for anyone who wants to draw their own chart: https://amir-mirkazemi.github.io/delay-radar/history.json. It has `schema_version`, `generated_at_utc`, `hours` and `series`, a list with one entry per hub, airline and direction holding `readings` (`time_utc` in ISO 8601 UTC and `risk_pct`, oldest first). It is empty until the prediction log has history.
+
 The build also writes `badge.json`, a [shields.io endpoint](https://shields.io/badges/endpoint-badge) file that feeds the live "highest risk now" badge at the top of this README.
 
 Each scheduled run also prints the board on its GitHub Actions summary page, so you can read the latest scores without opening the site.

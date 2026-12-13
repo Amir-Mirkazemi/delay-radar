@@ -136,3 +136,20 @@ def test_main_builds_the_page_with_charts_from_the_logged_history(monkeypatch, t
     data = json.loads((tmp_path / "public" / "data.json").read_text())
     delta = next(r for r in data["board"] if r["airline"] == "Delta")
     assert delta["trend"]["departure"] == [10, 12, 14, 16]
+
+
+def test_build_publishes_history_json_with_the_logged_readings(tmp_path):
+    from delay_radar import history as hist
+    now = datetime(2026, 12, 12, 20, 7, tzinfo=timezone.utc)
+    log = tmp_path / "log.csv"
+    log.write_text(_log_rows(now))
+    cfg = {"airlines": [{"name": "Delta", "hub": "ATL"}]}
+    sb.build(scored(), cfg, LIVE, PIPE, tmp_path / "out", now, hist.series(hist.load(log), now))
+    doc = json.loads((tmp_path / "out" / "history.json").read_text())
+    assert doc["series"][0]["readings"][-1]["risk_pct"] == 16 and len(doc["series"][0]["readings"]) == 4
+
+
+def test_build_still_writes_history_json_when_there_is_no_history(tmp_path):
+    cfg = {"airlines": [{"name": "Delta", "hub": "ATL"}]}
+    sb.build(scored(), cfg, LIVE, PIPE, tmp_path)
+    assert json.loads((tmp_path / "history.json").read_text())["series"] == []

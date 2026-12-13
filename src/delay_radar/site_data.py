@@ -101,6 +101,25 @@ def day_strip(history: dict | None, airlines: list[dict]) -> list[dict]:
     return out
 
 
+HISTORY_HOURS = 24
+
+
+def history_doc(history: dict | None, generated_at_utc: str) -> dict:
+    """The last day of readings as a published file, one entry per hub, airline and direction.
+
+    Times are ISO 8601 UTC. Series are sorted by hub, airline and direction so the file does not
+    change order from one build to the next."""
+    out = []
+    for (hub, airline, direction), pts in sorted((history or {}).items()):
+        if not pts:
+            continue
+        out.append({"hub": hub, "airline": airline, "direction": direction,
+                    "readings": [{"time_utc": t.strftime("%Y-%m-%dT%H:%M:%SZ"), "risk_pct": int(pct)}
+                                 for t, pct in pts]})
+    return {"schema_version": SCHEMA_VERSION, "generated_at_utc": generated_at_utc,
+            "hours": HISTORY_HOURS, "series": out}
+
+
 def highest(rows: list[dict]) -> dict | None:
     """The single riskiest hub and direction right now (first one wins a tie)."""
     best = None
