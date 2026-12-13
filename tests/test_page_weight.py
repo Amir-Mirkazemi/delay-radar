@@ -1,0 +1,79 @@
+"""The page promises to be one small, self-contained file. These tests keep that promise honest."""
+import json
+import re
+from datetime import timedelta
+
+import pandas as pd
+
+from delay_radar import history as hist
+from delay_radar import site_data as sd
+from delay_radar import site_render as sr
+from tests.test_properties import HUBS, NOW
+from tests.test_site_data import LIVE, PIPE, scored
+
+PAGE_BUDGET = 40_000       # bytes: the full page with a day of history on every row
+HISTORY_BUDGET = 30_000    # bytes: history.json for five hubs, both directions, 48 readings each
+
+
+def full_day():
+    rows, readings = [], {}
+    for i, (h, n) in enumerate(HUBS):
+        for d in ("departure", "arrival"):
+            rows.append({"hub": h, "airline": n, "direction": d, "local_hour": 14,
+                         "risk": 0.1 + 0.05 * i, "faa_program": i == 4})
+            readings[(h, n, d)] = [(NOW - timedelta(minutes=30 * (47 - k)), 8 + (k * 7 + i) % 30) for k in range(48)]
+    return pd.DataFrame(rows), [{"name": n, "hub": h} for h, n in HUBS], readings
+
+
+def build_all():
+    df, airlines, readings = full_day()
+    data = sd.assemble(df, airlines, LIVE, PIPE, "2026-12-12 20:07", readings)
+    return data, sr.render(data), sd.history_doc(readings, data["generated_at_utc"])
+
+
+def test_full_page_with_a_day_of_history_stays_under_the_size_budget():
+    _, html, _ = build_all()
+    size = len(html.encode())
+    assert size < PAGE_BUDGET, f"page is {size:,} bytes; budget is {PAGE_BUDGET:,}"
+
+
+def test_history_file_stays_under_the_size_budget():
+    _, _, doc = build_all()
+    size = len(json.dumps(doc, separators=(",", ":")).encode())
+    assert size < HISTORY_BUDGET, f"history.json is {size:,} bytes; budget is {HISTORY_BUDGET:,}"
+
+
+def test_page_makes_no_requests_beyond_its_own_links():
+    _, html, _ = build_all()
+    assert "<script" not in html.lower() and "@import" not in html
+    assert not re.search(r"url\(\s*['\"]?https?:", html)                  # no remote fonts or images
+    assert not re.search(r"<(img|iframe|video|audio|object|embed|link\b[^>]*stylesheet)", html, re.I)
+    assert not re.search(r"\son[a-z]+\s*=", html, re.I)                    # no inline event handlers
+
+
+def test_every_external_link_goes_to_the_project_or_a_data_source():
+    _, html, _ = build_all()
+    hosts = set(re.findall(r'href="https?://([^/"]+)', html))
+    assert hosts <= {"github.com"}, hosts
+
+
+def test_empty_page_is_much_smaller_than_the_full_one():
+    _, full, _ = build_all()
+    plain = sr.render(sd.assemble(scored(), [{"name": "Delta", "hub": "ATL"}], LIVE, PIPE, "t"))
+    assert len(plain) < len(full)
+
+
+def test_history_loading_cost_is_bounded_by_the_window():
+    """A runaway log must not grow the page: only the last day is read, and trends are capped."""
+    t = hist.utc(2026, 12, 12, 0)
+    many = {("ATL", "Delta", "departure"): [(t + timedelta(minutes=i), 10) for i in range(2000)]}
+    assert len(sd.trend(many, "ATL", "Delta", "departure")) == sd.TREND_MAX_POINTS
+
+
+def test_published_history_file_is_compact_json(tmp_path):
+    from datetime import datetime, timezone
+    from delay_radar import site_build as sb
+    df, airlines, readings = full_day()
+    sb.build(df, {"airlines": airlines}, LIVE, PIPE, tmp_path, datetime(2026, 12, 12, 20, 7, tzinfo=timezone.utc), readings)
+    raw = (tmp_path / "history.json").read_text()
+    assert "\n" not in raw and len(raw.encode()) < HISTORY_BUDGET
