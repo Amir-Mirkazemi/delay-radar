@@ -51,6 +51,12 @@ p{margin:0 0 12px;max-width:68ch}
 .legend li:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;background:var(--line)}
 .legend .Low:before{background:var(--low)}.legend .Moderate:before{background:var(--mid)}.legend .High:before{background:var(--high)}
 .lbl{display:none}
+.reli{display:block;width:100%;max-width:340px;margin:14px 0 8px;overflow:visible}
+.reli .diag{stroke:var(--muted);stroke-dasharray:4 4;stroke-width:1}
+.reli .axis{stroke:var(--line);stroke-width:1.5}
+.reli circle{fill:var(--link);fill-opacity:.8;stroke:var(--bg);stroke-width:1}
+.reli .tick{fill:var(--muted);font:11px system-ui,sans-serif}
+.reli-table summary{cursor:pointer;color:var(--link);margin:4px 0 8px}
 .strips{margin:14px 0 6px}
 .strip{display:grid;grid-template-columns:48px 1fr;gap:10px;align-items:center;margin:4px 0}
 .hub2{font:700 .9rem ui-monospace,"SF Mono",Menlo,Consolas,monospace}
@@ -193,9 +199,49 @@ def day_strips(strips: list[dict] | None) -> str:
             f'<div class="strips">{rows}</div>')
 
 
+RELI_SIZE, RELI_PAD = 260, 46
+
+
+def reliability_chart(rows: list[dict]) -> str:
+    """Predicted against actual late share. A perfect model sits on the dashed diagonal; each dot is
+    one prediction bucket, drawn bigger when more flights were checked."""
+    if not rows:
+        return ""
+    top = max(20, -(-max(max(r["predicted"], r["observed"]) for r in rows) // 10) * 10)   # round up to 10
+    span = RELI_SIZE - 2 * RELI_PAD
+    def x(v): return RELI_PAD + v / top * span
+    def y(v): return RELI_SIZE - RELI_PAD - v / top * span
+    biggest = max(r["n"] for r in rows) or 1
+    ticks = "".join(
+        f'<text class="tick" x="{x(t):.1f}" y="{RELI_SIZE - RELI_PAD + 14}" text-anchor="middle">{t}%</text>'
+        f'<text class="tick" x="{RELI_PAD - 6}" y="{y(t) + 3:.1f}" text-anchor="end">{t}%</text>'
+        for t in range(0, top + 1, top // 2))
+    dots = "".join(
+        f'<circle cx="{x(r["predicted"]):.1f}" cy="{y(r["observed"]):.1f}" '
+        f'r="{3 + 5 * (r["n"] / biggest) ** 0.5:.1f}"><title>Model said {r["predicted"]}%, '
+        f'actually late {r["observed"]}% ({r["n"]:,} flights)</title></circle>' for r in rows)
+    worst = max(rows, key=lambda r: abs(r["predicted"] - r["observed"]))
+    gap = abs(worst["predicted"] - worst["observed"])
+    label = (f"Chart of predicted against actual late share. Dots sit close to the diagonal; "
+             f"the largest gap is {gap} points, at a predicted {worst['predicted']}%.")
+    return (f'<svg class="reli" viewBox="0 0 {RELI_SIZE} {RELI_SIZE}" role="img" aria-label="{escape(label)}">'
+            f'<line class="diag" x1="{x(0):.1f}" y1="{y(0):.1f}" x2="{x(top):.1f}" y2="{y(top):.1f}"/>'
+            f'<line class="axis" x1="{x(0):.1f}" y1="{y(0):.1f}" x2="{x(top):.1f}" y2="{y(0):.1f}"/>'
+            f'<line class="axis" x1="{x(0):.1f}" y1="{y(0):.1f}" x2="{x(0):.1f}" y2="{y(top):.1f}"/>'
+            f'{ticks}{dots}'
+            f'<text class="tick" x="{RELI_SIZE / 2}" y="{RELI_SIZE - 4}" text-anchor="middle">Model said</text>'
+            f'<text class="tick" x="8" y="{RELI_SIZE / 2}" text-anchor="middle" '
+            f'transform="rotate(-90 8 {RELI_SIZE / 2})">Actually late</text></svg>')
+
+
 def _calibration(rows: list[dict]) -> str:
     if not rows:
         return ""
+    return (reliability_chart(rows) + '<details class="reli-table"><summary>Show the numbers</summary>'
+            + _calibration_table(rows) + "</details>")
+
+
+def _calibration_table(rows: list[dict]) -> str:
     trs = "".join(f'<tr><td class="n">{r["predicted"]}%</td><td class="n">{r["observed"]}%</td>'
                   f'<td class="n">{r["n"]:,}</td></tr>' for r in rows)
     return ('<table><thead><tr><th>Model said</th><th>Actually late</th><th>Flights checked</th></tr>'

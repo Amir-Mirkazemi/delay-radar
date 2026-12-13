@@ -200,7 +200,7 @@ def test_page_draws_a_sparkline_only_for_rows_with_history():
     d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t", history_for())
     h = sr.render(d)
     assert h.count('<svg class="spark') == 1        # ATL departures only has 3 points; arrivals has 1
-    assert "<svg" not in page()
+    assert '<svg class="spark' not in page()
 
 
 def test_sparkline_marks_the_latest_reading_with_a_dot_at_the_end_of_the_line():
@@ -262,3 +262,48 @@ def test_the_page_shows_the_day_strip_section_when_there_is_history():
     data["day_strip"] = [_strip()]
     html = sr.render(data)
     assert "<h2>The last 24 hours</h2>" in html and html.index("The last 24 hours") < html.index("Can you trust")
+
+
+RELI = [{"predicted": 10, "observed": 12, "n": 37000}, {"predicted": 20, "observed": 19, "n": 20000},
+        {"predicted": 40, "observed": 46, "n": 2000}]
+
+
+def _dots(svg):
+    return [(float(a), float(b), float(c)) for a, b, c in
+            re.findall(r'<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"', svg)]
+
+
+def test_reliability_chart_draws_one_dot_per_bucket_inside_the_plot_area():
+    svg = sr.reliability_chart(RELI)
+    dots = _dots(svg)
+    assert len(dots) == 3
+    for cx, cy, _ in dots:
+        assert sr.RELI_PAD <= cx <= sr.RELI_SIZE - sr.RELI_PAD and sr.RELI_PAD <= cy <= sr.RELI_SIZE - sr.RELI_PAD
+
+
+def test_reliability_dots_sit_on_the_diagonal_when_the_model_is_perfect():
+    perfect = [{"predicted": v, "observed": v, "n": 100} for v in (10, 20, 30)]
+    for cx, cy, _ in _dots(sr.reliability_chart(perfect)):
+        assert abs((cx - sr.RELI_PAD) - (sr.RELI_SIZE - sr.RELI_PAD - cy)) < 0.2       # x distance == y height
+
+
+def test_reliability_dot_area_grows_with_the_number_of_flights():
+    radii = [r for _, _, r in _dots(sr.reliability_chart(RELI))]
+    assert radii[0] > radii[1] > radii[2]
+
+
+def test_reliability_chart_describes_itself_in_words_and_each_dot_has_a_tooltip():
+    svg = sr.reliability_chart(RELI)
+    assert 'role="img"' in svg and "largest gap is 6 points, at a predicted 40%" in svg
+    assert "Model said 10%, actually late 12% (37,000 flights)" in svg
+
+
+def test_reliability_chart_is_empty_without_data_and_survives_a_zero_count():
+    assert sr.reliability_chart([]) == ""
+    assert _dots(sr.reliability_chart([{"predicted": 5, "observed": 5, "n": 0}]))
+
+
+def test_page_keeps_the_calibration_table_inside_a_details_block_after_the_chart():
+    h = page()
+    assert h.index('<svg class="reli"') < h.index("<details") < h.index("<table")
+    assert "Show the numbers" in h and "Flights checked" in h
