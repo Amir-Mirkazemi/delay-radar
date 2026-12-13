@@ -51,6 +51,13 @@ p{margin:0 0 12px;max-width:68ch}
 .legend li:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;background:var(--line)}
 .legend .Low:before{background:var(--low)}.legend .Moderate:before{background:var(--mid)}.legend .High:before{background:var(--high)}
 .lbl{display:none}
+.strips{margin:14px 0 6px}
+.strip{display:grid;grid-template-columns:48px 1fr;gap:10px;align-items:center;margin:4px 0}
+.hub2{font:700 .9rem ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.cells{display:grid;grid-template-columns:repeat(24,1fr);gap:2px}
+.cells i{display:block;height:18px;border-radius:2px;background:var(--line)}
+.cells i.Low{background:var(--low)}.cells i.Moderate{background:var(--mid)}.cells i.High{background:var(--high)}
+.cells i.none{background:transparent;border:1px dashed var(--line)}
 .spark{display:block;width:100%;height:26px;margin-top:8px;overflow:visible}
 .spark polyline{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .spark .dot{stroke-width:5}
@@ -164,6 +171,28 @@ def _legend(bands: dict | None) -> str:
             f'<li class="High">High: {hi}% or more</li></ul>')
 
 
+def day_strips(strips: list[dict] | None) -> str:
+    """A row of 24 hour-cells per hub, colored by the worst risk that hour. Left out with no history."""
+    if not strips:
+        return ""
+    rows = ""
+    for st in strips:
+        cells, known = "", [h["pct"] for h in st["hours"] if h["pct"] is not None]
+        for h in st["hours"]:
+            hh = h["start_utc"][11:13]
+            if h["pct"] is None:
+                cells += f'<i class="none" title="{hh}:00 UTC: no reading"></i>'
+            else:
+                cells += f'<i class="{escape(h["level"])}" title="{hh}:00 UTC: {int(h["pct"])}%"></i>'
+        label = (f'{st["airline"]} at {st["hub"]}: highest reading in the last 24 hours {max(known)}%, '
+                 f'lowest hourly peak {min(known)}%')
+        rows += (f'<div class="strip" role="img" aria-label="{escape(label)}"><span class="hub2">'
+                 f'{escape(st["hub"])}</span><span class="cells">{cells}</span></div>')
+    return ('<h2>The last 24 hours</h2><p>Each square is one hour, oldest on the left. The color is the '
+            'worst departure or arrival risk logged in that hour.</p>'
+            f'<div class="strips">{rows}</div>')
+
+
 def _calibration(rows: list[dict]) -> str:
     if not rows:
         return ""
@@ -252,6 +281,7 @@ def render(data: dict) -> str:
 {_missing(data.get("missing", []))}
 <p class="note" style="margin-top:12px">Updated {escape(data["generated_at_utc"])} (UTC). Each number is for a typical flight of that airline at that hub this hour, not for a specific flight number.</p>
 
+{day_strips(data.get("day_strip"))}
 <h2>Can you trust these numbers?</h2>
 <p>I checked the model on {lm["n_test"]:,} flights it had never seen. When it said a flight had a given chance of being late, here is how often flights actually were:</p>
 {_calibration(data["calibration"])}

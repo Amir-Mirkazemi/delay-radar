@@ -58,7 +58,8 @@ def test_per_flight_numbers_and_missing_baseline():
 
 def test_assemble_has_every_section():
     d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08T18:00:00Z")
-    assert set(d) == {"schema_version", "generated_at_utc", "board", "highest", "bands", "missing", "live_model", "calibration", "per_flight"}
+    assert set(d) == {"schema_version", "generated_at_utc", "board", "highest", "bands", "missing", "live_model", "day_strip",
+                    "calibration", "per_flight"}
     assert d["live_model"]["auc"] == 0.725
 
 
@@ -239,3 +240,58 @@ def test_board_rows_carry_change_3h_for_both_directions():
     b = sd.board(scored(), AIRLINES, hist)
     for d in ("departure", "arrival"):
         assert b[0]["change_3h"][d] == b[0][d]["pct"] - 5
+
+
+def _hourly(hub, airline, values, direction="departure", end=(2026, 12, 12, 20, 15)):
+    """One reading per hour ending at `end`; values oldest first."""
+    from datetime import timedelta
+    from delay_radar import history as h
+    last = h.utc(*end)
+    return {(hub, airline, direction): [(last - timedelta(hours=len(values) - 1 - i), v)
+                                        for i, v in enumerate(values)]}
+
+
+def test_day_strip_is_empty_without_history():
+    assert sd.day_strip(None, AIRLINES) == [] and sd.day_strip({}, AIRLINES) == []
+
+
+def test_day_strip_has_24_hour_cells_ending_at_the_newest_hour():
+    strip = sd.day_strip(_hourly("ATL", "Delta", [10, 20, 35]), AIRLINES)
+    assert len(strip) == 1 and strip[0]["hub"] == "ATL"
+    hours = strip[0]["hours"]
+    assert len(hours) == 24
+    assert hours[-1] == {"start_utc": "2026-12-12T20:00Z", "pct": 35, "level": "High"}
+    assert hours[-2]["pct"] == 20 and hours[-2]["level"] == "Moderate"
+    assert hours[-3]["pct"] == 10 and hours[-3]["level"] == "Low"
+    assert hours[0]["start_utc"] == "2026-12-11T21:00Z"
+
+
+def test_day_strip_marks_hours_without_readings_as_gaps():
+    hours = sd.day_strip(_hourly("ATL", "Delta", [10, 20, 35]), AIRLINES)[0]["hours"]
+    assert all(h["pct"] is None and h["level"] is None for h in hours[:21])
+
+
+def test_day_strip_takes_the_worst_reading_of_either_direction_in_each_hour():
+    hist = _hourly("ATL", "Delta", [10, 12], "departure")
+    hist.update(_hourly("ATL", "Delta", [14, 9], "arrival"))
+    hours = sd.day_strip(hist, AIRLINES)[0]["hours"]
+    assert [h["pct"] for h in hours[-2:]] == [14, 12]
+
+
+def test_day_strip_takes_the_worst_reading_within_an_hour():
+    from delay_radar import history as h
+    hist = {("ATL", "Delta", "departure"): [(h.utc(2026, 12, 12, 20, 7), 8), (h.utc(2026, 12, 12, 20, 37), 31)]}
+    assert sd.day_strip(hist, AIRLINES)[0]["hours"][-1]["pct"] == 31
+
+
+def test_day_strip_skips_hubs_that_have_no_readings_and_keeps_config_order():
+    hist = _hourly("SEA", "Alaska", [5])
+    hist.update(_hourly("ATL", "Delta", [6]))
+    strip = sd.day_strip(hist, AIRLINES)
+    assert [s["hub"] for s in strip] == [a["hub"] for a in AIRLINES if a["hub"] in ("ATL", "SEA")]
+
+
+def test_assemble_includes_day_strip_and_it_is_empty_by_default():
+    assert sd.assemble(scored(), AIRLINES, LIVE, PIPE, "x")["day_strip"] == []
+    d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "x", _hourly("ATL", "Delta", [10, 12]))
+    assert d["day_strip"][0]["hours"][-1]["pct"] == 12

@@ -72,6 +72,35 @@ def board(scored: pd.DataFrame, airlines: list[dict], history: dict | None = Non
     return rows
 
 
+STRIP_HOURS = 24
+
+
+def day_strip(history: dict | None, airlines: list[dict]) -> list[dict]:
+    """One cell per clock hour (UTC) for the last 24 hours, per hub: the worst reading in that hour.
+
+    The newest hour is the last cell. Hours with no reading are None, so a gap in the log shows as
+    a gap. Empty list when there is no history at all."""
+    if not history:
+        return []
+    newest = max(t for pts in history.values() for t, _ in pts)
+    last = newest.replace(minute=0, second=0, microsecond=0)
+    starts = [last - timedelta(hours=STRIP_HOURS - 1 - i) for i in range(STRIP_HOURS)]
+    out = []
+    for a in airlines:
+        worst: dict = {}
+        for d in ("departure", "arrival"):
+            for t, pct in history.get((a["hub"], a["name"], d), []):
+                h = t.replace(minute=0, second=0, microsecond=0)
+                worst[h] = max(worst.get(h, pct), pct)
+        if not worst:
+            continue
+        out.append({"hub": a["hub"], "airline": a["name"],
+                    "hours": [{"start_utc": h.strftime("%Y-%m-%dT%H:00Z"),
+                               "pct": worst.get(h),
+                               "level": level(worst[h] / 100) if h in worst else None} for h in starts]})
+    return out
+
+
 def highest(rows: list[dict]) -> dict | None:
     """The single riskiest hub and direction right now (first one wins a tie)."""
     best = None
@@ -118,6 +147,7 @@ def assemble(scored: pd.DataFrame, airlines: list[dict], live_metrics: dict,
                            "accuracy": _pct1(live_metrics["accuracy"]),
                            "always_on_time": _pct1(live_metrics["accuracy_always_on_time"]),
                            "n_test": live_metrics["n_test"]},
+            "day_strip": day_strip(history, airlines),
             "calibration": calibration(live_metrics),
             "per_flight": per_flight(pipeline_metrics)}
 

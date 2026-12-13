@@ -229,3 +229,36 @@ def test_board_cells_show_the_change_next_to_the_number():
     rows[0]["change_3h"] = {"departure": 6, "arrival": -2}
     html = sr._board(rows)
     assert "Up 6 points in 3 hours" in html and "Down 2 points in 3 hours" in html
+
+
+def _strip(hub="ATL", values=(10, 20, 35)):
+    hours = [{"start_utc": f"2026-12-12T{h:02d}:00Z", "pct": None, "level": None} for h in range(24)]
+    for i, v in enumerate(values):
+        hours[-len(values) + i] = {**hours[-len(values) + i], "pct": v,
+                                   "level": "Low" if v < 15 else "Moderate" if v < 30 else "High"}
+    return {"hub": hub, "airline": "Delta", "hours": hours}
+
+
+def test_day_strips_draw_24_cells_per_hub_colored_by_level():
+    html = sr.day_strips([_strip()])
+    assert html.count("<i ") == 24
+    assert html.count('class="Low"') == 1 and html.count('class="Moderate"') == 1 and html.count('class="High"') == 1
+    assert html.count('class="none"') == 21
+
+
+def test_day_strips_have_a_text_summary_for_screen_readers_and_hover_text_per_hour():
+    html = sr.day_strips([_strip()])
+    assert 'role="img"' in html and "Delta at ATL: highest reading in the last 24 hours 35%" in html
+    assert "21:00 UTC: 10%" in html and "00:00 UTC: no reading" in html
+
+
+def test_day_strips_are_left_out_without_history():
+    assert sr.day_strips(None) == "" and sr.day_strips([]) == ""
+    assert "The last 24 hours" not in page()
+
+
+def test_the_page_shows_the_day_strip_section_when_there_is_history():
+    data = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08T18:00:00Z")
+    data["day_strip"] = [_strip()]
+    html = sr.render(data)
+    assert "<h2>The last 24 hours</h2>" in html and html.index("The last 24 hours") < html.index("Can you trust")

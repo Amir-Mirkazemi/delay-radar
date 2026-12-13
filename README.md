@@ -121,6 +121,7 @@ Every page build also writes `data.json` next to the page: https://amir-mirkazem
 | `bands` | The risk-level edges in percent (`low_below`, `high_from`) |
 | `missing` | Hubs with no current weather report, left off the board |
 | `live_model` | The weather-only model's tested `auc`, `accuracy`, `always_on_time` and `n_test` |
+| `day_strip` | One entry per hub with 24 hourly cells (`start_utc`, `pct`, `level`): the worst reading logged in that hour, `null` for an hour with no reading; empty until the log has history |
 | `calibration` | Predicted against observed late share, with the number of flights |
 | `per_flight` | The sharper model's tested accuracies (null if not available) |
 
