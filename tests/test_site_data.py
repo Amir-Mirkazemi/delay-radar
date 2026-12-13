@@ -102,7 +102,8 @@ def test_data_json_shape_is_the_documented_contract():
     d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08 18:05")
     assert d["schema_version"] == 1
     row = d["board"][0]
-    assert set(row) == {"hub", "airline", "local_hour", "faa_program", "departure", "arrival"}
+    assert set(row) == {"hub", "airline", "local_hour", "faa_program", "departure", "arrival", "trend"}
+    assert set(row["trend"]) == {"departure", "arrival"}
     assert set(row["departure"]) == {"pct", "level"}
     assert set(d["highest"]) == {"hub", "airline", "direction", "pct", "level"}
     assert set(d["live_model"]) == {"auc", "accuracy", "always_on_time", "n_test"}
@@ -163,3 +164,35 @@ def test_badge_color_follows_the_documented_bands():
     for pct, color in ((10, "brightgreen"), (20, "yellow"), (40, "red")):
         h = {"airline": "Delta", "hub": "ATL", "direction": "arrival", "pct": pct, "level": sd.level(pct / 100)}
         assert sd.badge({"highest": h})["color"] == color
+
+
+def history_for(hub="ATL", airline="Delta"):
+    from delay_radar import history as h
+    t = h.utc(2026, 12, 12, 12)
+    return {(hub, airline, "departure"): [(t, 10), (t.replace(minute=30), 12), (t.replace(hour=13), 14)],
+            (hub, airline, "arrival"): [(t, 20)]}
+
+
+def test_rows_have_empty_trends_when_there_is_no_history():
+    b = sd.board(scored(), AIRLINES)
+    assert b[0]["trend"] == {"departure": [], "arrival": []}
+
+
+def test_trend_lists_the_percentages_oldest_first_for_the_matching_row():
+    b = sd.board(scored(), AIRLINES, history_for())
+    assert b[0]["trend"] == {"departure": [10, 12, 14], "arrival": [20]}
+    assert b[1]["trend"] == {"departure": [], "arrival": []}     # SEA has no history in this fixture
+
+
+def test_trend_keeps_only_the_newest_48_readings():
+    from delay_radar import history as h
+    t0 = h.utc(2026, 12, 12)
+    many = {("ATL", "Delta", "departure"): [(t0, i) for i in range(100)]}
+    assert sd.trend(many, "ATL", "Delta", "departure") == list(range(52, 100))
+
+
+def test_trend_is_plain_json_inside_assemble():
+    import json
+    d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t", history_for())
+    assert json.loads(json.dumps(d)) == d
+    assert d["board"][0]["trend"]["departure"] == [10, 12, 14]

@@ -23,7 +23,16 @@ def _pct1(x: float) -> float:
     return round(x * 100, 1)
 
 
-def board(scored: pd.DataFrame, airlines: list[dict]) -> list[dict]:
+TREND_MAX_POINTS = 48    # 24 hours of readings at one every 30 minutes
+
+
+def trend(history: dict | None, hub: str, airline: str, direction: str) -> list[int]:
+    """The last day's readings, oldest first, as whole percents (empty when there is no history)."""
+    pts = (history or {}).get((hub, airline, direction), [])
+    return [pct for _, pct in pts][-TREND_MAX_POINTS:]
+
+
+def board(scored: pd.DataFrame, airlines: list[dict], history: dict | None = None) -> list[dict]:
     """One row per airline at its hub, in the order given in config.yaml."""
     rows = []
     for a in airlines:
@@ -36,6 +45,7 @@ def board(scored: pd.DataFrame, airlines: list[dict]) -> list[dict]:
         for d in ("departure", "arrival"):
             r = float(by_dir.loc[d, "risk"])
             row[d] = {"pct": _pct(r), "level": level(r)}
+        row["trend"] = {d: trend(history, a["hub"], a["name"], d) for d in ("departure", "arrival")}
         rows.append(row)
     return rows
 
@@ -72,8 +82,8 @@ def per_flight(pipeline_metrics: dict | None) -> dict | None:
 
 
 def assemble(scored: pd.DataFrame, airlines: list[dict], live_metrics: dict,
-             pipeline_metrics: dict | None, generated_at_utc: str) -> dict:
-    rows = board(scored, airlines)
+             pipeline_metrics: dict | None, generated_at_utc: str, history: dict | None = None) -> dict:
+    rows = board(scored, airlines, history)
     shown = {r["airline"] for r in rows}
     return {"schema_version": SCHEMA_VERSION,
             "generated_at_utc": generated_at_utc,
