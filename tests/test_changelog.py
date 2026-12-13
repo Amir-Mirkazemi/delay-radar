@@ -32,3 +32,15 @@ def test_entries_are_newest_first():
     dates = re.findall(r"^## (\d{4}-\d{2}-\d{2}):", LOG.read_text(), re.M)
     assert len(dates) >= 3
     assert dates == sorted(dates, reverse=True)
+
+
+def test_latest_entry_mentions_the_published_files_that_exist_in_the_build():
+    """A changelog line that names a published file must name one the build really writes."""
+    import re
+    from delay_radar import site_build
+    latest = LOG.read_text().split("\n## ")[1]
+    named = set(re.findall(r"`((?:history|data|badge)\.(?:json|csv))`", latest))
+    assert "history.json" in named
+    source = Path(site_build.__file__).read_text()
+    for name in named:
+        assert name in source, name

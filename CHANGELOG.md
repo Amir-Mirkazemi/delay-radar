@@ -2,6 +2,20 @@
 
 Notable changes, newest first. Dates are when the change was made.
 
+## 2026-12-12: a day of history, charts and stricter tests
+
+**Page and data**
+- Each risk bar has a 24-hour trend line and a note saying how far it moved in the last three hours.
+- A 24-hour heat strip per hub, and the reliability check is now a chart (the table is one click away).
+- Bars compare the sharper per-flight model with the do-nothing guesses on one scale.
+- `history.json` publishes the last day of readings; `data.json` gains `change_3h` and `day_strip`.
+- Fixed: a reading such as 29.99% showed as "30%" but was labeled Moderate. The label now follows the number shown.
+
+**Tests**
+- 40 seeded random boards check the invariants (CSV matches the board, highest is the maximum, badge color matches the level).
+- Page size and self-containment budgets, contrast checks for the charts, and a golden-file snapshot of the whole page.
+- The README shows a preview image made from the sample data.
+
 ## 2026-12-11: easier to use, read and contribute to
 
 **Page and data**
