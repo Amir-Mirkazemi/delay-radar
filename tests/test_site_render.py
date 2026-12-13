@@ -307,3 +307,43 @@ def test_page_keeps_the_calibration_table_inside_a_details_block_after_the_chart
     h = page()
     assert h.index('<svg class="reli"') < h.index("<details") < h.index("<table")
     assert "Show the numbers" in h and "Flights checked" in h
+
+
+ARR = {"accuracy": 94.7, "always_on_time": 77.4, "simple_rule": 90.9}
+DEP_NO_RULE = {"accuracy": 84.6, "always_on_time": 67.9, "simple_rule": None}
+
+
+def _widths(html):
+    return [float(w) for w in re.findall(r'<i style="width:([\d.]+)%"', html)]
+
+
+def test_accuracy_bars_use_one_scale_so_widths_equal_the_percentages():
+    html = sr.accuracy_bars("Arrivals", ARR)
+    assert _widths(html) == [77.4, 90.9, 94.7]
+    assert "94.7%" in html and "77.4%" in html and "90.9%" in html
+
+
+def test_accuracy_bars_skip_the_simple_rule_when_there_is_none():
+    html = sr.accuracy_bars("Departures", DEP_NO_RULE)
+    assert _widths(html) == [67.9, 84.6] and "Simple rule" not in html
+
+
+def test_accuracy_bars_hide_the_drawn_bar_from_screen_readers_but_keep_the_number_as_text():
+    html = sr.accuracy_bars("Arrivals", ARR)
+    assert html.count('aria-hidden="true"') == 3
+    assert "<b>94.7%</b>" in html and html.count("<li ") == 3
+
+
+def test_accuracy_bars_clamp_out_of_range_values_and_escape_the_title():
+    html = sr.accuracy_bars("<b>x</b>", {"accuracy": 130, "always_on_time": -5, "simple_rule": None})
+    assert _widths(html) == [0.0, 100.0] and "&lt;b&gt;" in html
+
+
+def test_the_model_bar_is_the_one_marked_as_the_model():
+    html = sr.accuracy_bars("Arrivals", ARR)
+    assert html.count('class="model"') == 1 and html.index("The model") > html.index("Simple rule")
+
+
+def test_page_draws_bars_for_both_directions_only_when_the_sharper_model_is_present():
+    assert page().count('<figure class="acc">') == 2
+    assert '<figure class="acc">' not in page(pipe=None)

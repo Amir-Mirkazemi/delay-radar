@@ -57,6 +57,16 @@ p{margin:0 0 12px;max-width:68ch}
 .reli circle{fill:var(--link);fill-opacity:.8;stroke:var(--bg);stroke-width:1}
 .reli .tick{fill:var(--muted);font:11px system-ui,sans-serif}
 .reli-table summary{cursor:pointer;color:var(--link);margin:4px 0 8px}
+.acc{margin:18px 0;padding:0;max-width:520px}
+.acc figcaption{color:var(--muted);font-size:.88rem;margin-bottom:6px}
+.acc ul{list-style:none;margin:0;padding:0}
+.acc li{display:grid;grid-template-columns:150px 1fr 52px;gap:10px;align-items:center;margin:5px 0;font-size:.9rem}
+.acc .track{display:block;height:12px;border-radius:3px;background:var(--line);overflow:hidden}
+.acc .track i{display:block;height:100%;background:var(--muted)}
+.acc .model .track i{background:var(--link)}
+.acc b{font:700 .9rem ui-monospace,"SF Mono",Menlo,Consolas,monospace;text-align:right}
+.acc .model{font-weight:600}
+@media (max-width:560px){.acc li{grid-template-columns:110px 1fr 48px}}
 .strips{margin:14px 0 6px}
 .strip{display:grid;grid-template-columns:48px 1fr;gap:10px;align-items:center;margin:4px 0}
 .hub2{font:700 .9rem ui-monospace,"SF Mono",Menlo,Consolas,monospace}
@@ -248,6 +258,19 @@ def _calibration_table(rows: list[dict]) -> str:
             f'</thead><tbody>{trs}</tbody></table>')
 
 
+def accuracy_bars(title: str, d: dict) -> str:
+    """Model against the do-nothing guesses, all on one 0-100% scale so the gap is honest."""
+    items = [("Always guess &ldquo;on time&rdquo;", d["always_on_time"], "base")]
+    if d.get("simple_rule") is not None:
+        items.append(("Simple rule, no model", d["simple_rule"], "base"))
+    items.append(("The model", d["accuracy"], "model"))
+    rows = "".join(
+        f'<li class="{kind}"><span class="nm">{name}</span>'
+        f'<span class="track" aria-hidden="true"><i style="width:{min(max(v, 0), 100):g}%"></i></span>'
+        f'<b>{v:g}%</b></li>' for name, v, kind in items)
+    return f'<figure class="acc"><figcaption>{escape(title)}</figcaption><ul>{rows}</ul></figure>'
+
+
 def _per_flight(p: dict | None) -> str:
     if not p:
         return ""
@@ -260,7 +283,10 @@ def _per_flight(p: dict | None) -> str:
             f"Tested on the last 61 days it had never seen (data through {escape(p['data_to'])}):</p><ul>"
             + line("Arrivals, forecast after takeoff", p["arrivals_after_takeoff"])
             + line("Departures, forecast before departure", p["departures_before_departure"])
-            + "</ul><p class=\"note\">Free live feeds do not include per-flight schedules, so this page "
+            + "</ul>"
+            + accuracy_bars("Arrivals, forecast after takeoff: share of flights called correctly", p["arrivals_after_takeoff"])
+            + accuracy_bars("Departures, forecast before departure: share of flights called correctly", p["departures_before_departure"])
+            + "<p class=\"note\">Free live feeds do not include per-flight schedules, so this page "
               "uses the weather-only model above. Adding a paid schedule feed would make live per-flight "
               "forecasts possible.</p>")
 
