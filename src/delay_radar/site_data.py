@@ -173,7 +173,21 @@ def lowest(rows: list[dict]) -> dict | None:
     return best
 
 
-def network(rows: list[dict]) -> dict | None:
+def network_trend(history: dict | None) -> list[int]:
+    """Average risk across all series at each logged moment, oldest first, newest 48 at most.
+
+    Every 30-minute run logs all hubs at the same timestamp, so averaging per timestamp gives
+    the network's own line. A moment where only some hubs were logged still counts, from the
+    hubs that were."""
+    by_time: dict = {}
+    for pts in (history or {}).values():
+        for t, pct in pts:
+            by_time.setdefault(t, []).append(pct)
+    line = [int(sum(v) / len(v) + 0.5) for _, v in sorted(by_time.items())]
+    return line[-TREND_MAX_POINTS:]
+
+
+def network(rows: list[dict], history: dict | None = None) -> dict | None:
     """The whole picture in one object: average risk across every hub and direction, how many of
     them sit in each band, and the calmest reading. None when no hub could be scored."""
     cells = [r[d] for r in rows for d in ("departure", "arrival")]
@@ -182,7 +196,7 @@ def network(rows: list[dict]) -> dict | None:
     avg = int(sum(c["pct"] for c in cells) / len(cells) + 0.5)       # half up, as people round
     counts = {lv: sum(1 for c in cells if c["level"] == lv) for lv in ("Low", "Moderate", "High")}
     return {"average_pct": avg, "level": level_of_pct(avg), "counts": counts, "readings": len(cells),
-            "calmest": lowest(rows)}
+            "calmest": lowest(rows), "trend": network_trend(history)}
 
 
 def calibration(live_metrics: dict) -> list[dict]:
@@ -213,7 +227,7 @@ def assemble(scored: pd.DataFrame, airlines: list[dict], live_metrics: dict,
             "generated_at_utc": generated_at_utc,
             "board": rows,
             "highest": highest(rows),
-            "network": network(rows),
+            "network": network(rows, history),
             "bands": {"low_below": _pct(LOW), "high_from": _pct(HIGH)},
             "missing": [f'{a["name"]} ({a["hub"]})'
                         for a in airlines if a["name"] not in shown],

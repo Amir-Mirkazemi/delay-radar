@@ -405,3 +405,33 @@ def test_assemble_includes_the_network_summary():
     d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "x")
     assert d["network"]["average_pct"] == 21 and d["network"]["counts"]["High"] == 1
     assert sd.assemble(scored().iloc[0:0], AIRLINES, LIVE, PIPE, "x")["network"] is None
+
+
+def test_network_trend_averages_all_series_at_each_logged_moment():
+    from delay_radar import history as h
+    t0, t1 = h.utc(2026, 12, 12, 12), h.utc(2026, 12, 12, 12, 30)
+    hist = {("ATL", "Delta", "departure"): [(t0, 10), (t1, 20)],
+            ("SEA", "Alaska", "arrival"): [(t0, 20), (t1, 30)]}
+    assert sd.network_trend(hist) == [15, 25]
+
+
+def test_network_trend_counts_a_moment_with_only_some_hubs_and_stays_sorted():
+    from delay_radar import history as h
+    t0, t1 = h.utc(2026, 12, 12, 12), h.utc(2026, 12, 12, 12, 30)
+    hist = {("ATL", "Delta", "departure"): [(t1, 40), (t0, 10)], ("SEA", "Alaska", "arrival"): [(t0, 11)]}
+    assert sd.network_trend(hist) == [11, 40]          # 10.5 rounds half up
+
+
+def test_network_trend_is_capped_and_empty_without_history():
+    from datetime import timedelta
+    from delay_radar import history as h
+    assert sd.network_trend(None) == [] and sd.network_trend({}) == []
+    t = h.utc(2026, 12, 12)
+    many = {("ATL", "Delta", "departure"): [(t + timedelta(minutes=i), i % 50) for i in range(200)]}
+    assert len(sd.network_trend(many)) == sd.TREND_MAX_POINTS
+
+
+def test_the_network_summary_carries_its_trend():
+    d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "x", history_for())
+    assert d["network"]["trend"] == [15, 12, 14]       # (10+20)/2, then 12, then 14
+    assert sd.assemble(scored(), AIRLINES, LIVE, PIPE, "x")["network"]["trend"] == []
