@@ -412,3 +412,30 @@ def test_board_rows_show_the_weather_for_their_hub_only():
     html = sr._board(rows, {"SEA": WX})
     assert html.count('class="wx"') == 1 and html.index("Wind 12 kt") > html.index("Alaska")
     assert sr._board(rows).count('class="wx"') == 0
+
+
+def test_description_quotes_todays_numbers_when_there_are_some():
+    d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t")
+    text = sr.description(d)
+    assert text == ("Right now: average delay risk 21% (Moderate) across five airline hubs. "
+                    "Highest: Alaska at SEA, departures, 34%.")
+    assert len(text) <= 200
+
+
+def test_description_falls_back_to_the_standing_text_without_data():
+    d = sd.assemble(scored().iloc[0:0], AIRLINES, LIVE, PIPE, "t")
+    assert sr.description(d) == sr.DESCRIPTION
+
+
+def test_description_never_runs_long():
+    d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t")
+    d["highest"] = {**d["highest"], "airline": "A very long airline name " * 8}
+    assert sr.description(d) == sr.DESCRIPTION
+
+
+def test_page_uses_the_live_description_in_both_meta_tags_and_escapes_it():
+    d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t")
+    html = sr.render(d)
+    assert html.count(sr.description(d)) == 2
+    d["highest"] = {**d["highest"], "airline": 'Air "<b>"'}
+    assert "<b>" not in sr.render(d).split("</head>")[0]

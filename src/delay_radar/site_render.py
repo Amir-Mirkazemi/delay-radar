@@ -122,6 +122,17 @@ a[href^="http"]:after{content:" (" attr(href) ")";font-size:.85em}}
 """ + sv.CSS
 
 
+def description(data: dict) -> str:
+    """The link-preview sentence: today's numbers when there are some, otherwise the standing text.
+    Kept under 200 characters so chat apps and search engines show all of it."""
+    n, h = data.get("network"), data.get("highest")
+    if not n or not h:
+        return DESCRIPTION
+    text = (f'Right now: average delay risk {n["average_pct"]}% ({n["level"]}) across five airline hubs. '
+            f'Highest: {h["airline"]} at {h["hub"]}, {h["direction"]}s, {int(h["pct"])}%.')
+    return text if len(text) <= 200 else DESCRIPTION
+
+
 def _hour(h: int) -> str:
     return f"{(h % 12) or 12} {'AM' if h < 12 else 'PM'} local"
 
@@ -384,10 +395,10 @@ def render(data: dict) -> str:
 <meta name="color-scheme" content="dark light">
 <meta http-equiv="refresh" content="{REFRESH_SECONDS}">
 <title>{TITLE}</title>
-<meta name="description" content="{DESCRIPTION}">
+<meta name="description" content="{escape(description(data))}">
 <meta property="og:type" content="website">
 <meta property="og:title" content="{TITLE}">
-<meta property="og:description" content="{DESCRIPTION}">
+<meta property="og:description" content="{escape(description(data))}">
 <meta property="og:url" content="{SITE}">
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="{FAVICON}">
