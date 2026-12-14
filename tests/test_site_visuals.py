@@ -59,3 +59,20 @@ def test_the_page_shows_the_map_after_the_summary_and_before_the_board():
     html = sr.render(sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t", None, AIRPORTS))
     assert html.index('class="summary"') < html.index('class="map"') < html.index('id="board"')
     assert 'class="map"' not in sr.render(sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t"))
+
+
+def test_busy_pins_pulse_faster_and_calm_pins_do_not_pulse():
+    assert ".map .pin.High .ring{animation:ping 1.8s" in sv.CSS
+    assert ".map .pin.Moderate .ring{animation:ping 3.4s" in sv.CSS
+    assert "pin.Low .ring{animation" not in sv.CSS
+
+
+def test_the_pulse_is_switched_off_for_reduced_motion_and_for_print():
+    at = sv.CSS.index("prefers-reduced-motion")
+    assert "animation:none" in sv.CSS[at:at + 80]
+    assert "@media print{.map .pin .ring{animation:none}}" in sv.CSS
+
+
+def test_the_pulse_ring_is_decorative_and_invisible_until_animated():
+    assert ".map .pin .ring{fill:none;stroke-width:2;opacity:0}" in sv.CSS
+    assert 'class="ring"' in sv.hub_map(HUBS)

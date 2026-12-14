@@ -14,6 +14,12 @@ CSS = """
 .map .pin.Low .dot{fill:var(--low)}.map .pin.Moderate .dot{fill:var(--mid)}.map .pin.High .dot{fill:var(--high)}
 .map .pin .ring{fill:none;stroke-width:2;opacity:0}
 .map .pin.Low .ring{stroke:var(--low)}.map .pin.Moderate .ring{stroke:var(--mid)}.map .pin.High .ring{stroke:var(--high)}
+@keyframes ping{0%{transform:scale(1);opacity:.75}100%{transform:scale(2.6);opacity:0}}
+.map .pin .ring{transform-box:fill-box;transform-origin:center}
+.map .pin.High .ring{animation:ping 1.8s ease-out infinite}
+.map .pin.Moderate .ring{animation:ping 3.4s ease-out infinite}
+@media (prefers-reduced-motion:reduce){.map .pin .ring{animation:none}}
+@media print{.map .pin .ring{animation:none}}
 .map .code{fill:var(--text);font:700 14px ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 .map .pct{fill:var(--muted);font:13px system-ui,sans-serif}
 .map figcaption{color:var(--muted);font-size:.85rem;text-align:center;margin-top:4px}
