@@ -7,3 +7,10 @@ airlines:
   - {name: Alaska,    bts_code: AS, callsign_prefix: ASA, hub: SEA}
 delay_threshold_minutes: 15
 poll_minutes: 15
+# Where each hub is, for the map on the live page. Latitude and longitude in degrees.
+airports:
+  ATL: {city: Atlanta,     lat: 33.6407, lon: -84.4277}
+  DFW: {city: Dallas,      lat: 32.8998, lon: -97.0403}
+  IAH: {city: Houston,     lat: 29.9902, lon: -95.3368}
+  LAS: {city: Las Vegas,   lat: 36.0840, lon: -115.1537}
+  SEA: {city: Seattle,     lat: 47.4502, lon: -122.3088}
