@@ -2,6 +2,22 @@
 
 Notable changes, newest first. Dates are when the change was made.
 
+## 2026-12-14: a map, a landing plane and weather in words
+
+**Page and data**
+- An animated plane lands under the headline; the sky behind it follows the network's mood (sun, clouds or a storm). It is decorative, stops for reduced motion and is hidden in print.
+- A one-glance summary (average risk, readings per band, calmest reading, its own 24-hour line) and a map of the five hubs with a colored pin each. Busy pins pulse.
+- Each airline row says what the weather is: the flight category (VFR to LIFR), a summary line and what to watch.
+- The link preview quotes today's numbers. `status.json` is a tiny health file for monitors.
+- `data.json` gains `network`, `hubs` and `conditions`.
+- Fixed: the pulse kept running for visitors who asked for reduced motion (a CSS specificity slip); map labels were unreadable on phones.
+
+**Model tooling**
+- 13 candidate weather features and `make live-compare`, which tests them on the strict future split and recommends them only on a clear, measured gain. The shipped model is unchanged and no gain is claimed until that has been run on the real data.
+
+**Tests**
+- Every new part is also checked on the 40 seeded random boards; page-size, gzip and contrast budgets cover the new parts; the snapshot and README preview include them.
+
 ## 2026-12-12: a day of history, charts and stricter tests
 
 **Page and data**
