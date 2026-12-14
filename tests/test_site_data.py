@@ -58,7 +58,7 @@ def test_per_flight_numbers_and_missing_baseline():
 
 def test_assemble_has_every_section():
     d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08T18:00:00Z")
-    assert set(d) == {"schema_version", "generated_at_utc", "board", "highest", "bands", "missing", "live_model", "day_strip",
+    assert set(d) == {"schema_version", "generated_at_utc", "board", "highest", "bands", "missing", "live_model", "conditions", "day_strip",
                     "calibration", "per_flight"}
     assert d["live_model"]["auc"] == 0.725
 
@@ -332,3 +332,48 @@ def test_a_reading_that_rounds_to_a_band_edge_gets_that_band_so_the_label_matche
     assert at(0.1449) == {"pct": 14, "level": "Low"}
     assert at(0.2999) == {"pct": 30, "level": "High"}          # shows as 30%, legend says High from 30%
     assert at(0.2949) == {"pct": 29, "level": "Moderate"}
+
+
+def with_weather(df, **overrides):
+    w = {"temp_f": 71.6, "vis_mi": 10.0, "wind_kt": 8.0, "gust_kt": 0.0, "ceiling_ft": 30000.0, "thunder": 0}
+    w.update(overrides)
+    out = df.copy()
+    for k, v in w.items():
+        out[k] = v
+    return out
+
+
+def test_conditions_describe_each_hub_in_words():
+    c = sd.conditions(with_weather(scored()))
+    assert set(c) == {"ATL", "SEA"}
+    atl = c["ATL"]
+    assert atl["category"] == "VFR" and atl["category_words"] == "Clear flying weather"
+    assert atl["summary"] == "Wind 8 kt, visibility 10 mi, clear skies, 72 F" and atl["watch"] == []
+    assert atl["thunder"] == 0 and atl["vis_mi"] == 10.0
+
+
+def test_conditions_flag_a_storm_for_the_hub_it_is_at():
+    df = with_weather(scored())
+    df.loc[df["hub"] == "SEA", ["thunder", "ceiling_ft", "vis_mi"]] = [1, 600, 2.0]
+    c = sd.conditions(df)
+    assert c["SEA"]["category"] == "IFR" and c["SEA"]["watch"][0] == "Thunderstorms in the area"
+    assert c["ATL"]["watch"] == []
+
+
+def test_conditions_are_empty_without_weather_columns_or_rows():
+    assert sd.conditions(scored()) == {} and sd.conditions(scored().iloc[0:0]) == {}
+
+
+def test_conditions_skip_a_hub_with_no_weather_values_and_turn_nan_into_none():
+    df = with_weather(scored())
+    df.loc[df["hub"] == "SEA", sd.WEATHER_COLS] = float("nan")
+    assert set(sd.conditions(df)) == {"ATL"}
+    df.loc[df["hub"] == "ATL", "vis_mi"] = float("nan")
+    atl = sd.conditions(df)["ATL"]
+    assert atl["vis_mi"] is None and "visibility" not in atl["summary"]
+
+
+def test_conditions_survive_a_json_round_trip():
+    import json
+    c = sd.conditions(with_weather(scored()))
+    assert json.loads(json.dumps(c)) == c

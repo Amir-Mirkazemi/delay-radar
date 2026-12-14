@@ -7,6 +7,8 @@ from datetime import timedelta
 
 import pandas as pd
 
+from delay_radar import weather_words as ww
+
 SCHEMA_VERSION = 1       # bump when a key in data.json is renamed or removed
 LOW, HIGH = 0.15, 0.30   # risk bands: under 15% low, 15-30% moderate, 30%+ high
 
@@ -77,6 +79,28 @@ def board(scored: pd.DataFrame, airlines: list[dict], history: dict | None = Non
                             for d in ("departure", "arrival")}
         rows.append(row)
     return rows
+
+
+WEATHER_COLS = ["temp_f", "vis_mi", "wind_kt", "gust_kt", "ceiling_ft", "thunder"]
+
+
+def conditions(scored: pd.DataFrame) -> dict:
+    """Current weather per hub in plain words, keyed by hub code.
+
+    Hubs whose weather columns are missing or empty are left out, so a page built from a table
+    without weather (older snapshots, tests) simply shows nothing."""
+    if scored.empty or not set(WEATHER_COLS) <= set(scored.columns):
+        return {}
+    out = {}
+    for hub, g in scored.groupby("hub", sort=True):
+        w = {c: g[c].iloc[0] for c in WEATHER_COLS}
+        if all(pd.isna(v) for v in w.values()):
+            continue
+        w = {c: (None if pd.isna(v) else (float(v) if c != "thunder" else int(v))) for c, v in w.items()}
+        cat = ww.flight_category(w["vis_mi"], w["ceiling_ft"])
+        out[hub] = {"category": cat, "category_words": ww.CATEGORY_WORDS.get(cat, ""),
+                    "summary": ww.summary(w), "watch": ww.drivers(w), **w}
+    return out
 
 
 STRIP_HOURS = 24
@@ -173,6 +197,7 @@ def assemble(scored: pd.DataFrame, airlines: list[dict], live_metrics: dict,
                            "accuracy": _pct1(live_metrics["accuracy"]),
                            "always_on_time": _pct1(live_metrics["accuracy_always_on_time"]),
                            "n_test": live_metrics["n_test"]},
+            "conditions": conditions(scored),
             "day_strip": day_strip(history, airlines),
             "calibration": calibration(live_metrics),
             "per_flight": per_flight(pipeline_metrics)}
