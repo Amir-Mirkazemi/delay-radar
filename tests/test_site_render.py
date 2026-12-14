@@ -199,7 +199,8 @@ def test_page_draws_a_sparkline_only_for_rows_with_history():
     from tests.test_site_data import history_for
     d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t", history_for())
     h = sr.render(d)
-    assert h.count('<svg class="spark') == 1        # ATL departures only has 3 points; arrivals has 1
+    assert h.count('<svg class="spark') == 2        # ATL departures (3 points) + the network summary line
+    assert h.count('<svg class="spark', h.index('id="board"')) == 1       # inside the board: departures only
     assert '<svg class="spark' not in page()
 
 
@@ -347,3 +348,35 @@ def test_the_model_bar_is_the_one_marked_as_the_model():
 def test_page_draws_bars_for_both_directions_only_when_the_sharper_model_is_present():
     assert page().count('<figure class="acc">') == 2
     assert '<figure class="acc">' not in page(pipe=None)
+
+
+NET = {"average_pct": 21, "level": "Moderate", "counts": {"Low": 2, "Moderate": 1, "High": 1}, "readings": 4,
+       "calmest": {"hub": "ATL", "airline": "Delta", "direction": "departure", "pct": 12, "level": "Low"},
+       "trend": [15, 18, 20, 22, 21]}
+
+
+def test_network_summary_shows_the_average_the_band_counts_and_the_calmest_reading():
+    html = sr.network_summary(NET)
+    assert "<b>21%</b>" in html and "average across 4 readings (Moderate)" in html
+    assert '<li class="Low"><b>2</b> low</li>' in html and '<li class="High"><b>1</b> high</li>' in html
+    assert "Calmest: Delta at ATL, departures, 12%." in html
+
+
+def test_network_summary_draws_the_trend_in_the_average_s_color_and_skips_it_without_history():
+    assert 'class="spark Moderate"' in sr.network_summary(NET)
+    assert "spark" not in sr.network_summary({**NET, "trend": []})
+
+
+def test_network_summary_is_left_out_without_a_network():
+    assert sr.network_summary(None) == "" and sr.network_summary({}) == ""
+
+
+def test_network_summary_escapes_names():
+    n = {**NET, "calmest": {**NET["calmest"], "airline": "<script>x</script>"}}
+    assert "<script>" not in sr.network_summary(n)
+
+
+def test_the_page_puts_the_summary_between_the_callout_and_the_board():
+    data = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08T18:00:00Z")
+    html = sr.render(data)
+    assert html.index('class="callout') < html.index('class="summary"') < html.index('id="board"')

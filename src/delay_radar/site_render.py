@@ -67,6 +67,15 @@ p{margin:0 0 12px;max-width:68ch}
 .acc b{font:700 .9rem ui-monospace,"SF Mono",Menlo,Consolas,monospace;text-align:right}
 .acc .model{font-weight:600}
 @media (max-width:560px){.acc li{grid-template-columns:110px 1fr 48px}}
+.summary{display:grid;grid-template-columns:auto 1fr;gap:4px 28px;align-items:center;margin:18px 0 0;padding:16px 18px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+.summary .avg b{display:block;font:700 2.4rem/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.summary .avg span{color:var(--muted);font-size:.85rem}
+.summary .avg.Low b{color:var(--low)}.summary .avg.Moderate b{color:var(--mid)}.summary .avg.High b{color:var(--high)}
+.summary .counts{display:flex;flex-wrap:wrap;gap:6px 18px;list-style:none;margin:0;padding:0;font-size:.95rem}
+.summary .counts .Low b{color:var(--low)}.summary .counts .Moderate b{color:var(--mid)}.summary .counts .High b{color:var(--high)}
+.summary .calm{grid-column:1 / -1;margin:6px 0 0;color:var(--muted);font-size:.9rem}
+.summary .spark{grid-column:1 / -1;margin-top:4px}
+@media (max-width:560px){.summary{grid-template-columns:1fr}}
 .strips{margin:14px 0 6px}
 .strip{display:grid;grid-template-columns:48px 1fr;gap:10px;align-items:center;margin:4px 0}
 .hub2{font:700 .9rem ui-monospace,"SF Mono",Menlo,Consolas,monospace}
@@ -158,6 +167,24 @@ def _highest(h: dict | None) -> str:
     else:
         text = f'Highest risk right now: <b>{where}</b>, <b>{int(h["pct"])}%</b> ({escape(h["level"])}).'
     return f'<p class="callout {escape(h["level"])}">{text}</p>'
+
+
+def network_summary(n: dict | None) -> str:
+    """One strip that answers 'is today a good day to fly?': the average, how many readings sit in
+    each band, the calmest reading and the network's own 24-hour line. Left out with no data."""
+    if not n:
+        return ""
+    c = n["counts"]
+    chips = "".join(f'<li class="{lv}"><b>{c[lv]}</b> {lv.lower()}</li>' for lv in ("Low", "Moderate", "High"))
+    calm = n.get("calmest")
+    where = (f'Calmest: {escape(calm["airline"])} at {escape(calm["hub"])}, {escape(calm["direction"])}s, '
+             f'{int(calm["pct"])}%.') if calm else ""
+    line = sparkline(n.get("trend") or [], n["level"])
+    return ('<section class="summary" aria-label="Network summary">'
+            f'<div class="avg {escape(n["level"])}"><b>{int(n["average_pct"])}%</b>'
+            f'<span>average across {n["readings"]} readings ({escape(n["level"])})</span></div>'
+            f'<ul class="counts" aria-label="Readings by band">{chips}</ul>'
+            f'<p class="calm">{where}</p>{line}</section>')
 
 
 def _board(rows: list[dict]) -> str:
@@ -348,6 +375,7 @@ def render(data: dict) -> str:
 <h1>Delay Radar</h1>
 <p class="lede">The chance that a typical flight is 15 or more minutes late right now, for five airlines at their main hubs.</p>
 {_highest(data.get("highest"))}
+{network_summary(data.get("network"))}
 {_board(data["board"])}
 {_legend(data.get("bands"))}
 {_missing(data.get("missing", []))}
