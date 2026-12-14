@@ -76,3 +76,48 @@ def test_the_pulse_is_switched_off_for_reduced_motion_and_for_print():
 def test_the_pulse_ring_is_decorative_and_invisible_until_animated():
     assert ".map .pin .ring{fill:none;stroke-width:2;opacity:0}" in sv.CSS
     assert 'class="ring"' in sv.hub_map(HUBS)
+
+
+def test_hero_is_decorative_so_screen_readers_skip_it():
+    h = sv.hero()
+    assert h.startswith('<figure class="hero" aria-hidden="true">') and "<title>" not in h
+    assert 'role="img"' not in h and "aria-label" not in h and 'focusable="false"' in h
+
+
+def test_hero_has_one_plane_a_runway_a_glide_path_and_lights_and_no_scripts_or_images():
+    h = sv.hero()
+    assert h.count('class="plane"') == 1 and h.count('class="runway"') == 1 and h.count('class="glide"') == 1
+    assert h.count("<circle") >= 9 + 8 and "<script" not in h and "<image" not in h and "href=" not in h
+
+
+def test_the_landing_animation_touches_down_on_the_runway_and_stays_in_the_picture():
+    steps = {int(p): (int(x), int(y)) for p, x, y in re.findall(r"(\d+)%\{transform:translate\((-?\d+)px,(-?\d+)px\)", sv.CSS)}
+    runway_top = 125
+    assert steps[66][1] == 115 and steps[90][1] == 115                       # wheels (+12) reach 127 > runway top
+    assert 115 + 12 >= runway_top and steps[62][1] < steps[66][1]            # still descending just before touchdown
+    xs = [x for x, _ in steps.values()]
+    assert xs == sorted(xs) and xs[0] < 0 < xs[-1]                           # always moving forward, enters from the left
+
+
+def test_the_plane_only_fades_in_and_out_at_the_edges_of_the_picture():
+    assert "0%{transform:translate(-50px,48px) rotate(6deg);opacity:0}" in sv.CSS
+    assert "100%{transform:translate(540px,115px) rotate(0deg);opacity:0}" in sv.CSS
+
+
+def test_reduced_motion_parks_the_plane_on_the_runway_and_stops_the_lights():
+    at = sv.CSS.index("prefers-reduced-motion:reduce){\n.hero")
+    block = sv.CSS[at:at + 160]
+    assert "animation:none;transform:translate(300px,115px)" in block and ".hero .lights circle{animation:none}" in block
+
+
+def test_print_hides_the_hero_and_it_uses_theme_variables_only():
+    assert "@media print{.hero{display:none}}" in sv.CSS
+    hero_rules = [r for r in re.findall(r"\.hero[^{]*\{([^}]*)\}", sv.CSS)]
+    assert hero_rules and all("#" not in r for r in hero_rules)
+
+
+def test_the_page_shows_the_hero_before_the_headline_callout():
+    from tests.test_site_data import AIRLINES, LIVE, PIPE, scored
+    from delay_radar import site_data as sd
+    html = sr.render(sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t"))
+    assert html.index("<h1>") < html.index('class="hero"') < html.index('class="callout')
