@@ -60,6 +60,7 @@ CSS = """
 @media print{.map .pin.High .ring,.map .pin.Moderate .ring{animation:none}}
 .map .code{fill:var(--text);font:700 14px ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 .map .pct{fill:var(--muted);font:13px system-ui,sans-serif}
+@media (max-width:560px){.map .code{font-size:23px}.map .pct{font-size:21px}}
 .map figcaption{color:var(--muted);font-size:.85rem;text-align:center;margin-top:4px}
 """
 
@@ -76,8 +77,8 @@ def hub_map(hubs: list[dict] | None) -> str:
         said.append(f'{h["city"]} {pct}% {h["level"]}')
         pins += (f'<g class="pin {lv}"><title>{escape(text)}</title>'
                  f'<circle class="ring" cx="{x}" cy="{y}" r="9"/><circle class="dot" cx="{x}" cy="{y}" r="8"/>'
-                 f'<text class="code" x="{x + 14}" y="{y - 1}">{escape(h["hub"])}</text>'
-                 f'<text class="pct" x="{x + 14}" y="{y + 14}">{pct}%</text></g>')
+                 f'<text class="lbl" x="{x + 14}" y="{y + 5}"><tspan class="code">{escape(h["hub"])}</tspan>'
+                 f'<tspan class="pct" dx="6">{pct}%</tspan></text></g>')
     label = "Map of the hubs, worst reading at each: " + "; ".join(said)
     return (f'<figure class="map"><svg viewBox="0 0 {us_map.WIDTH} {us_map.HEIGHT}" role="img" '
             f'aria-label="{escape(label)}"><path class="land" d="{us_map.outline_path()}"/>{pins}</svg>'

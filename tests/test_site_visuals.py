@@ -37,7 +37,8 @@ def test_the_map_is_described_in_words_for_screen_readers_and_each_pin_has_a_too
 
 def test_labels_show_the_hub_code_and_the_percent_as_real_text():
     svg = sv.hub_map(HUBS)
-    assert ">ATL</text>" in svg and ">34%</text>" in svg
+    assert ">ATL</tspan>" in svg and ">34%</tspan>" in svg
+    assert svg.count('<text class="lbl"') == 2
 
 
 def test_the_map_is_empty_without_hubs_and_escapes_names():
@@ -205,3 +206,13 @@ def test_print_stops_the_map_rings_with_the_same_selectors_that_start_them():
     b = css.index("}}", a) + 2
     stopped = {sel for sel, body in _rules(css[a + len("@media print{"):b - 1]) if "animation:none" in body}
     assert started == {".map .pin.High .ring", ".map .pin.Moderate .ring"} == stopped
+
+
+def test_each_label_is_one_line_so_close_hubs_cannot_overlap_vertically():
+    svg = sv.hub_map(HUBS)
+    labels = re.findall(r'<text class="lbl" x="([\d.]+)" y="([\d.]+)"><tspan class="code">(\w+)</tspan><tspan class="pct" dx="6">(\d+)%</tspan></text>', svg)
+    assert [(c, p) for _, _, c, p in labels] == [("ATL", "13"), ("SEA", "34")]
+
+
+def test_labels_grow_on_phones_so_they_stay_readable_when_the_map_shrinks():
+    assert "@media (max-width:560px){.map .code{font-size:23px}.map .pct{font-size:21px}}" in sv.CSS
