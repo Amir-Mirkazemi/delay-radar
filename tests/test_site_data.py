@@ -58,7 +58,7 @@ def test_per_flight_numbers_and_missing_baseline():
 
 def test_assemble_has_every_section():
     d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08T18:00:00Z")
-    assert set(d) == {"schema_version", "generated_at_utc", "board", "highest", "bands", "missing", "live_model", "conditions", "day_strip",
+    assert set(d) == {"schema_version", "generated_at_utc", "board", "highest", "bands", "missing", "live_model", "network", "conditions", "day_strip",
                     "calibration", "per_flight"}
     assert d["live_model"]["auc"] == 0.725
 
@@ -377,3 +377,31 @@ def test_conditions_survive_a_json_round_trip():
     import json
     c = sd.conditions(with_weather(scored()))
     assert json.loads(json.dumps(c)) == c
+
+
+def test_network_summarizes_every_hub_and_direction():
+    n = sd.network(sd.board(scored(), AIRLINES))
+    assert n["readings"] == 4 and n["average_pct"] == 21
+    assert n["counts"] == {"Low": 2, "Moderate": 1, "High": 1}
+    assert n["level"] == "Moderate"
+    assert n["calmest"] == {"hub": "ATL", "airline": "Delta", "direction": "departure", "pct": 12, "level": "Low"}
+
+
+def test_network_level_uses_the_rounded_average_like_the_cells_do():
+    rows = [{"hub": "A", "airline": "A", "departure": {"pct": 14, "level": "Low"},
+             "arrival": {"pct": 15, "level": "Moderate"}}]          # average 14.5 -> 15 -> Moderate
+    n = sd.network(rows)
+    assert n["average_pct"] == 15 and n["level"] == "Moderate"
+
+
+def test_network_is_none_without_rows_and_lowest_breaks_ties_by_order():
+    assert sd.network([]) is None and sd.lowest([]) is None
+    row = lambda h: {"hub": h, "airline": h, "departure": {"pct": 9, "level": "Low"},
+                     "arrival": {"pct": 9, "level": "Low"}}
+    assert sd.lowest([row("ATL"), row("SEA")])["hub"] == "ATL"
+
+
+def test_assemble_includes_the_network_summary():
+    d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "x")
+    assert d["network"]["average_pct"] == 21 and d["network"]["counts"]["High"] == 1
+    assert sd.assemble(scored().iloc[0:0], AIRLINES, LIVE, PIPE, "x")["network"] is None

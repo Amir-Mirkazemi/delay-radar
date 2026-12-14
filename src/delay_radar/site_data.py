@@ -162,6 +162,29 @@ def highest(rows: list[dict]) -> dict | None:
     return best
 
 
+def lowest(rows: list[dict]) -> dict | None:
+    """The calmest hub and direction right now (first one wins a tie)."""
+    best = None
+    for r in rows:
+        for d in ("departure", "arrival"):
+            if best is None or r[d]["pct"] < best["pct"]:
+                best = {"hub": r["hub"], "airline": r["airline"], "direction": d,
+                        "pct": r[d]["pct"], "level": r[d]["level"]}
+    return best
+
+
+def network(rows: list[dict]) -> dict | None:
+    """The whole picture in one object: average risk across every hub and direction, how many of
+    them sit in each band, and the calmest reading. None when no hub could be scored."""
+    cells = [r[d] for r in rows for d in ("departure", "arrival")]
+    if not cells:
+        return None
+    avg = int(sum(c["pct"] for c in cells) / len(cells) + 0.5)       # half up, as people round
+    counts = {lv: sum(1 for c in cells if c["level"] == lv) for lv in ("Low", "Moderate", "High")}
+    return {"average_pct": avg, "level": level_of_pct(avg), "counts": counts, "readings": len(cells),
+            "calmest": lowest(rows)}
+
+
 def calibration(live_metrics: dict) -> list[dict]:
     return [{"predicted": _pct(r["predicted"]), "observed": _pct(r["observed"]), "n": r["n"]}
             for r in live_metrics.get("reliability", [])]
@@ -190,6 +213,7 @@ def assemble(scored: pd.DataFrame, airlines: list[dict], live_metrics: dict,
             "generated_at_utc": generated_at_utc,
             "board": rows,
             "highest": highest(rows),
+            "network": network(rows),
             "bands": {"low_below": _pct(LOW), "high_from": _pct(HIGH)},
             "missing": [f'{a["name"]} ({a["hub"]})'
                         for a in airlines if a["name"] not in shown],
