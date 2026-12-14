@@ -2,6 +2,8 @@
 requests), so it deploys anywhere and cannot break because a CDN is down."""
 from html import escape
 
+from delay_radar import site_visuals as sv
+
 REPO = "https://github.com/Amir-Mirkazemi/delay-radar"
 SITE = "https://amir-mirkazemi.github.io/delay-radar/"
 REFRESH_SECONDS = 900   # the page is rebuilt every 30 minutes; an open tab re-checks every 15
@@ -117,7 +119,7 @@ a[href^="http"]:after{content:" (" attr(href) ")";font-size:.85em}}
 .hub{grid-column:1}.who{grid-column:2}
 .lbl{display:block;color:var(--muted);font-size:.8rem}
 .row .flag{grid-column:1/-1}}
-"""
+""" + sv.CSS
 
 
 def _hour(h: int) -> str:
@@ -396,6 +398,7 @@ def render(data: dict) -> str:
 <p class="lede">The chance that a typical flight is 15 or more minutes late right now, for five airlines at their main hubs.</p>
 {_highest(data.get("highest"))}
 {network_summary(data.get("network"))}
+{sv.hub_map(data.get("hubs"))}
 {_board(data["board"], data.get("conditions"))}
 {_legend(data.get("bands"))}
 {_missing(data.get("missing", []))}
