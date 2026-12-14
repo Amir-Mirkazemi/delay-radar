@@ -56,8 +56,8 @@ CSS = """
 .map .pin .ring{transform-box:fill-box;transform-origin:center}
 .map .pin.High .ring{animation:ping 1.8s ease-out infinite}
 .map .pin.Moderate .ring{animation:ping 3.4s ease-out infinite}
-@media (prefers-reduced-motion:reduce){.map .pin .ring{animation:none}}
-@media print{.map .pin .ring{animation:none}}
+@media (prefers-reduced-motion:reduce){.map .pin.High .ring,.map .pin.Moderate .ring{animation:none}}
+@media print{.map .pin.High .ring,.map .pin.Moderate .ring{animation:none}}
 .map .code{fill:var(--text);font:700 14px ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 .map .pct{fill:var(--muted);font:13px system-ui,sans-serif}
 .map figcaption{color:var(--muted);font-size:.85rem;text-align:center;margin-top:4px}

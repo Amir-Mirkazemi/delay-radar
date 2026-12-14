@@ -70,7 +70,7 @@ def test_busy_pins_pulse_faster_and_calm_pins_do_not_pulse():
 def test_the_pulse_is_switched_off_for_reduced_motion_and_for_print():
     at = sv.CSS.index("prefers-reduced-motion")
     assert "animation:none" in sv.CSS[at:at + 80]
-    assert "@media print{.map .pin .ring{animation:none}}" in sv.CSS
+    assert "@media print{.map .pin.High .ring,.map .pin.Moderate .ring{animation:none}}" in sv.CSS
 
 
 def test_the_pulse_ring_is_decorative_and_invisible_until_animated():
@@ -159,3 +159,49 @@ def test_the_page_picks_the_sky_from_the_network_level():
     assert '<figure class="hero Moderate"' in html and "cloud-a" in html
     empty = sr.render(sd.assemble(scored().iloc[0:0], AIRLINES, LIVE, PIPE, "t"))
     assert '<figure class="hero"' in empty and 'class="cloud-a"' not in empty
+
+
+def _blocks(css: str, header: str):
+    """(start, end) of each `@media ...{ ... }` block that begins with `header`, by counting braces."""
+    for m in re.finditer(re.escape(header) + r"\s*\{", css):
+        depth, i = 1, m.end()
+        while depth:
+            depth += {"{": 1, "}": -1}.get(css[i], 0)
+            i += 1
+        yield m.start(), i
+
+
+def _rules(css: str):
+    for sel, body in re.findall(r"([^{}@]+)\{([^{}]*)\}", css):
+        for one in sel.split(","):
+            yield one.strip(), body
+
+
+def test_every_animation_is_stopped_for_reduced_motion_by_an_identical_selector_that_comes_later():
+    """CSS applies the more specific rule, and for equal specificity the LATER one. A switch-off written
+    with a looser selector (or placed earlier) silently does nothing, and string checks cannot see that,
+    so each animated selector needs the very same selector inside a reduced-motion block after it."""
+    css = sv.CSS
+    blocks = list(_blocks(css, "@media (prefers-reduced-motion:reduce)"))
+    assert blocks
+    stoppers = {}
+    for a, b in blocks:
+        for sel, body in _rules(css[a:b][css[a:b].index("{") + 1:-1]):
+            if "animation:none" in body:
+                stoppers.setdefault(sel, a)
+    starters = []
+    for sel, body in _rules(css):
+        if re.search(r"animation:(?!none)", body):
+            starters.append((sel, css.index(sel)))
+    assert len(starters) >= 8
+    for sel, at in starters:
+        assert sel in stoppers and stoppers[sel] > at, f"reduced motion does not reliably stop {sel}"
+
+
+def test_print_stops_the_map_rings_with_the_same_selectors_that_start_them():
+    css = sv.CSS
+    started = {sel for sel, body in _rules(css) if re.search(r"animation:ping", body)}
+    a = css.index("@media print{.map")
+    b = css.index("}}", a) + 2
+    stopped = {sel for sel, body in _rules(css[a + len("@media print{"):b - 1]) if "animation:none" in body}
+    assert started == {".map .pin.High .ring", ".map .pin.Moderate .ring"} == stopped
