@@ -25,6 +25,19 @@ PIPE = {"data_to": "2026-10-31", "rows": 219927, "metrics": {
     "departures_before_departure": {"accuracy": 0.846, "baseline_always_on_time": 0.679, "baseline_simple_rule": None}}}
 
 
+AIRPORTS = {"ATL": {"city": "Atlanta", "lat": 33.6407, "lon": -84.4277},
+            "DFW": {"city": "Dallas", "lat": 32.8998, "lon": -97.0403},
+            "IAH": {"city": "Houston", "lat": 29.9902, "lon": -95.3368},
+            "LAS": {"city": "Las Vegas", "lat": 36.0840, "lon": -115.1537},
+            "SEA": {"city": "Seattle", "lat": 47.4502, "lon": -122.3088}}
+WEATHER = {   # fixed on purpose: one of each flight category, with something to watch at Seattle
+    "ATL": {"temp_f": 61.0, "vis_mi": 10.0, "wind_kt": 7.0, "gust_kt": 0.0, "ceiling_ft": 30000.0, "thunder": 0},
+    "DFW": {"temp_f": 66.0, "vis_mi": 6.0, "wind_kt": 12.0, "gust_kt": 19.0, "ceiling_ft": 2500.0, "thunder": 0},
+    "IAH": {"temp_f": 72.0, "vis_mi": 4.0, "wind_kt": 9.0, "gust_kt": 0.0, "ceiling_ft": 30000.0, "thunder": 0},
+    "LAS": {"temp_f": 58.0, "vis_mi": 10.0, "wind_kt": 5.0, "gust_kt": 0.0, "ceiling_ft": 30000.0, "thunder": 0},
+    "SEA": {"temp_f": 41.0, "vis_mi": 2.0, "wind_kt": 14.0, "gust_kt": 26.0, "ceiling_ft": 800.0, "thunder": 0}}
+
+
 def fixed_page() -> str:
     """Everything is seeded or fixed: no clock, no network, no files outside the repo."""
     rnd = random.Random(2026)
@@ -34,9 +47,9 @@ def fixed_page() -> str:
             series = [(NOW - timedelta(minutes=30 * (47 - k)), int(8 + 4 * i + rnd.randrange(0, 9))) for k in range(48)]
             readings[(hub, name, d)] = series
             rows.append({"hub": hub, "airline": name, "direction": d, "local_hour": 14,
-                         "risk": series[-1][1] / 100, "faa_program": hub == "SEA"})
+                         "risk": series[-1][1] / 100, "faa_program": hub == "SEA", **WEATHER[hub]})
     airlines = [{"name": n, "hub": h} for h, n in HUBS]
-    data = sd.assemble(pd.DataFrame(rows), airlines, LIVE, PIPE, "2026-12-12 20:07", readings)
+    data = sd.assemble(pd.DataFrame(rows), airlines, LIVE, PIPE, "2026-12-12 20:07", readings, AIRPORTS)
     return sr.render(data)
 
 
@@ -57,5 +70,6 @@ def test_rendering_twice_gives_identical_bytes():
 
 def test_golden_file_is_a_complete_page_with_the_new_sections():
     text = GOLDEN.read_text()
-    for needle in ("Delay Radar", 'class="spark', "The last 24 hours", 'class="reli"', 'class="acc"', "chg "):
+    for needle in ("Delay Radar", 'class="spark', "The last 24 hours", 'class="reli"', 'class="acc"', "chg ",
+                   'class="hero', 'class="map"', 'class="summary"', "IFR", "Watch: Low clouds (800 ft)"):
         assert needle in text, needle
