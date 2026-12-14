@@ -87,3 +87,20 @@ def test_chart_css_uses_the_theme_variables_rather_than_fixed_colors():
 def test_chart_levels_use_the_same_variable_as_the_risk_bars():
     assert "var(--low)" in _rule(".spark.Low") and "var(--mid)" in _rule(".spark.Moderate")
     assert "var(--high)" in _rule(".spark.High") and "var(--high)" in _rule(".cells i.High")
+
+
+@pytest.mark.parametrize("scheme", ["dark", "light"])
+def test_muted_text_is_readable_on_the_panels_the_new_parts_sit_on(scheme):
+    """Weather notes, the summary captions and the board are all muted text on the panel color."""
+    v = schemes()[scheme]
+    assert ratio(v["muted"], v["panel"]) >= 4.5, f"{scheme}: muted text on panel"
+    assert ratio(v["text"], v["panel"]) >= 7.0, f"{scheme}: body text on panel"
+
+
+@pytest.mark.parametrize("scheme", ["dark", "light"])
+def test_map_pins_the_sun_and_the_lightning_stand_out_from_their_backgrounds(scheme):
+    v = schemes()[scheme]
+    for name in ("low", "mid", "high"):
+        assert ratio(v[name], v["bg"]) >= 3.0, f"{scheme}: {name} pin on the page"
+    assert ratio(v["mid"], v["panel"]) >= 3.0, f"{scheme}: sun and lightning on the banner"
+    assert ratio(v["muted"], v["panel"]) >= 3.0, f"{scheme}: runway markings and storm clouds"

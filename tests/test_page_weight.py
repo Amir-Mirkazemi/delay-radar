@@ -8,10 +8,11 @@ import pandas as pd
 from delay_radar import history as hist
 from delay_radar import site_data as sd
 from delay_radar import site_render as sr
+from delay_radar.config import load_config
 from tests.test_properties import HUBS, NOW
 from tests.test_site_data import LIVE, PIPE, scored
 
-PAGE_BUDGET = 40_000       # bytes: the full page with a day of history on every row
+PAGE_BUDGET = 48_000       # bytes: the full page with a day of history, weather notes, the map and the hero
 HISTORY_BUDGET = 30_000    # bytes: history.json for five hubs, both directions, 48 readings each
 
 
@@ -22,12 +23,15 @@ def full_day():
             rows.append({"hub": h, "airline": n, "direction": d, "local_hour": 14,
                          "risk": 0.1 + 0.05 * i, "faa_program": i == 4})
             readings[(h, n, d)] = [(NOW - timedelta(minutes=30 * (47 - k)), 8 + (k * 7 + i) % 30) for k in range(48)]
-    return pd.DataFrame(rows), [{"name": n, "hub": h} for h, n in HUBS], readings
+    df = pd.DataFrame(rows)
+    for col, val in {"temp_f": 28.0, "vis_mi": 1.5, "wind_kt": 22.0, "gust_kt": 34.0, "ceiling_ft": 600.0, "thunder": 1}.items():
+        df[col] = val                                  # the wordiest weather: every note and watch line shown
+    return df, [{"name": n, "hub": h} for h, n in HUBS], readings
 
 
 def build_all():
     df, airlines, readings = full_day()
-    data = sd.assemble(df, airlines, LIVE, PIPE, "2026-12-12 20:07", readings)
+    data = sd.assemble(df, airlines, LIVE, PIPE, "2026-12-12 20:07", readings, load_config()["airports"])
     return data, sr.render(data), sd.history_doc(readings, data["generated_at_utc"])
 
 
@@ -77,3 +81,15 @@ def test_published_history_file_is_compact_json(tmp_path):
     sb.build(df, {"airlines": airlines}, LIVE, PIPE, tmp_path, datetime(2026, 12, 12, 20, 7, tzinfo=timezone.utc), readings)
     raw = (tmp_path / "history.json").read_text()
     assert "\n" not in raw and len(raw.encode()) < HISTORY_BUDGET
+
+
+def test_page_is_small_on_the_wire_too():
+    import gzip
+    _, html, _ = build_all()
+    assert len(gzip.compress(html.encode())) < 14_000       # GitHub Pages serves it gzipped
+
+
+def test_the_new_visual_parts_account_for_the_growth_and_none_is_huge():
+    from delay_radar import site_visuals as sv
+    from delay_radar import us_map
+    assert len(sv.hero("High")) < 6_000 and len(us_map.outline_path()) < 3_000 and len(sv.CSS) < 7_000
