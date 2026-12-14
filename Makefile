@@ -2,7 +2,7 @@
 PY ?= python
 export PYTHONPATH := src
 
-.PHONY: help install test lint live-model site serve freshness clean
+.PHONY: help install test lint live-model live-compare site serve freshness clean
 
 help:
 	@grep -E "^[a-z-]+:.*##" $(MAKEFILE_LIST) | awk -F":.*## " "{printf \"  %-12s %s\\n\", \$$1, \$$2}"
@@ -18,6 +18,9 @@ lint:  ## Check for syntax errors and unused or undefined names (needs: pip inst
 
 live-model:  ## Retrain the weather-only model used by the live page
 	$(PY) -m delay_radar.live_model
+
+live-compare:  ## Test whether the extra weather features help (needs the training table)
+	$(PY) -m delay_radar.live_compare
 
 site:  ## Score now and build site/public/index.html
 	$(PY) -m delay_radar.site_build

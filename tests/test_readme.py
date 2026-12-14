@@ -52,3 +52,10 @@ def test_preview_image_exists_is_a_real_png_and_is_labeled_as_sample_data():
     assert "sample data" in m.group(1).lower() and "not from live readings" in text
     png = (ROOT / m.group(2)).read_bytes()
     assert png[:8] == b"\x89PNG\r\n\x1a\n" and len(png) < 400_000     # a real PNG, small enough to clone quickly
+
+
+def test_the_live_compare_command_is_a_real_make_target_and_module():
+    makefile = (ROOT / "Makefile").read_text()
+    assert "live-compare:" in makefile and "delay_radar.live_compare" in makefile
+    assert "make live-compare" in README and (ROOT / "src/delay_radar/live_compare.py").exists()
+    assert "no accuracy gain is claimed" in README

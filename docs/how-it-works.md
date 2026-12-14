@@ -41,6 +41,12 @@ that. So the live page uses a **weather-only model** for "a typical flight of th
 this hour". It is much weaker as a yes-or-no call (AUC 0.725), but its probabilities are honest: when
 it says 40%, about 4 in 10 such flights really were late. The page shows that check as a table.
 
+Could it be better? Probably a little: there are weather clues the model is not given yet, such as
+how bad the visibility is as a category, or whether gusts are far above the steady wind. A separate
+check (`make live-compare`) tests those ideas on the same never-seen days and only recommends them if
+they clearly help, so a change has to earn its place with a measurement. Until it has been run, the
+live model is exactly the one described above.
+
 ## How to read a number on the page
 
 - **12% Low** means: out of 100 typical flights like this one, about 12 would be late.
