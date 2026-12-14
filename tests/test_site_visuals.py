@@ -120,4 +120,42 @@ def test_the_page_shows_the_hero_before_the_headline_callout():
     from tests.test_site_data import AIRLINES, LIVE, PIPE, scored
     from delay_radar import site_data as sd
     html = sr.render(sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t"))
-    assert html.index("<h1>") < html.index('class="hero"') < html.index('class="callout')
+    assert html.index("<h1>") < html.index('<figure class="hero') < html.index('class="callout')
+
+
+def test_the_sky_matches_the_mood_and_is_empty_when_unknown():
+    assert 'class="sun"' in sv.sky("Low") and "cloud" not in sv.sky("Low")
+    mod = sv.sky("Moderate")
+    assert "cloud-a" in mod and "cloud-b" in mod and "rain" not in mod and "sun" not in mod
+    high = sv.sky("High")
+    assert 'class="rain"' in high and 'class="bolt"' in high and high.count("<line") >= 8
+    assert sv.sky(None) == "" and sv.sky("Weird") == ""
+
+
+def test_the_hero_is_tagged_with_the_level_and_the_sky_goes_behind_the_plane():
+    h = sv.hero("High")
+    assert h.startswith('<figure class="hero High" aria-hidden="true">')
+    assert h.index('class="rain"') < h.index('class="plane"')
+    assert sv.hero("nonsense").startswith('<figure class="hero" aria-hidden')
+
+
+def test_weather_effects_stop_for_reduced_motion():
+    at = sv.CSS.index("prefers-reduced-motion:reduce){\n.hero")
+    block = sv.CSS[at:at + 400]
+    for name in (".cloud-a", ".cloud-b", ".rain line", ".bolt", ".rays"):
+        assert name in block
+    assert "animation:none" in block
+
+
+def test_every_sky_animation_is_defined():
+    for name in set(re.findall(r"animation:(\w+)", sv.CSS)) - {"none"}:
+        assert f"@keyframes {name}" in sv.CSS, name
+
+
+def test_the_page_picks_the_sky_from_the_network_level():
+    from tests.test_site_data import AIRLINES, LIVE, PIPE, scored
+    from delay_radar import site_data as sd
+    html = sr.render(sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t"))
+    assert '<figure class="hero Moderate"' in html and "cloud-a" in html
+    empty = sr.render(sd.assemble(scored().iloc[0:0], AIRLINES, LIVE, PIPE, "t"))
+    assert '<figure class="hero"' in empty and 'class="cloud-a"' not in empty

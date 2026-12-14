@@ -396,7 +396,7 @@ def render(data: dict) -> str:
 <main>
 <h1>Delay Radar</h1>
 <p class="lede">The chance that a typical flight is 15 or more minutes late right now, for five airlines at their main hubs.</p>
-{sv.hero()}
+{sv.hero((data.get("network") or {}).get("level"))}
 {_highest(data.get("highest"))}
 {network_summary(data.get("network"))}
 {sv.hub_map(data.get("hubs"))}
