@@ -66,3 +66,9 @@ def test_page_with_trend_charts_is_well_formed():
     from tests.test_site_data import history_for
     d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-09 18:00", history_for())
     assert problems(sr.render(d)) == []
+
+
+def test_page_with_weather_notes_and_a_storm_is_well_formed():
+    from tests.test_site_data import scored as base, with_weather
+    df = with_weather(base(), thunder=1, ceiling_ft=600, vis_mi=2.0, gust_kt=35)
+    assert problems(build(df)) == []

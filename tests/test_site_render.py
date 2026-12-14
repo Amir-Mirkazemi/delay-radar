@@ -380,3 +380,35 @@ def test_the_page_puts_the_summary_between_the_callout_and_the_board():
     data = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08T18:00:00Z")
     html = sr.render(data)
     assert html.index('class="callout') < html.index('class="summary"') < html.index('id="board"')
+
+
+WX = {"category": "IFR", "category_words": "Instrument conditions", "summary": "Wind 12 kt, visibility 2 mi",
+      "watch": ["Thunderstorms in the area", "Low visibility (2 mi)"]}
+
+
+def test_weather_note_shows_the_category_with_a_colored_dot_and_the_summary_in_text():
+    html = sr.weather_note(WX)
+    assert '<span class="cat High">IFR</span>' in html and "Wind 12 kt, visibility 2 mi" in html
+
+
+def test_weather_note_lists_what_to_watch_only_when_there_is_something():
+    assert "Watch: Thunderstorms in the area; Low visibility (2 mi)" in sr.weather_note(WX)
+    assert "watch" not in sr.weather_note({**WX, "watch": []})
+
+
+def test_weather_note_maps_each_category_to_a_band_and_is_empty_without_data():
+    assert 'cat Low">VFR' in sr.weather_note({**WX, "category": "VFR", "watch": []})
+    assert 'cat Moderate">MVFR' in sr.weather_note({**WX, "category": "MVFR", "watch": []})
+    assert 'cat High">LIFR' in sr.weather_note({**WX, "category": "LIFR", "watch": []})
+    assert sr.weather_note(None) == "" and sr.weather_note({}) == "" and sr.weather_note({"category": None}) == ""
+
+
+def test_weather_note_escapes_text():
+    assert "<i>" not in sr.weather_note({**WX, "summary": "<i>x</i>", "watch": ["<b>y</b>"]})
+
+
+def test_board_rows_show_the_weather_for_their_hub_only():
+    rows = sd.board(scored(), AIRLINES)
+    html = sr._board(rows, {"SEA": WX})
+    assert html.count('class="wx"') == 1 and html.index("Wind 12 kt") > html.index("Alaska")
+    assert sr._board(rows).count('class="wx"') == 0

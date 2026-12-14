@@ -76,6 +76,11 @@ p{margin:0 0 12px;max-width:68ch}
 .summary .calm{grid-column:1 / -1;margin:6px 0 0;color:var(--muted);font-size:.9rem}
 .summary .spark{grid-column:1 / -1;margin-top:4px}
 @media (max-width:560px){.summary{grid-template-columns:1fr}}
+.wx{margin-top:4px;color:var(--muted);font-size:.8rem;line-height:1.35}
+.cat{font-weight:700;color:var(--text);margin-right:4px}
+.cat:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:var(--line)}
+.cat.Low:before{background:var(--low)}.cat.Moderate:before{background:var(--mid)}.cat.High:before{background:var(--high)}
+.watch{margin-top:2px;color:var(--text);font-size:.8rem}
 .strips{margin:14px 0 6px}
 .strip{display:grid;grid-template-columns:48px 1fr;gap:10px;align-items:center;margin:4px 0}
 .hub2{font:700 .9rem ui-monospace,"SF Mono",Menlo,Consolas,monospace}
@@ -187,7 +192,22 @@ def network_summary(n: dict | None) -> str:
             f'<p class="calm">{where}</p>{line}</section>')
 
 
-def _board(rows: list[dict]) -> str:
+CATEGORY_LEVEL = {"VFR": "Low", "MVFR": "Moderate", "IFR": "High", "LIFR": "High"}
+
+
+def weather_note(c: dict | None) -> str:
+    """Under the airline name: the flight category as a colored dot plus words, the one-line summary
+    and, when there is any, what to watch. The dot's meaning is always also in text."""
+    if not c or not c.get("category"):
+        return ""
+    lv = CATEGORY_LEVEL.get(c["category"], "Moderate")
+    watch = c.get("watch") or []
+    extra = f'<div class="watch">Watch: {escape("; ".join(watch))}</div>' if watch else ""
+    return (f'<div class="wx"><span class="cat {lv}">{escape(c["category"])}</span> '
+            f'{escape(c.get("summary", ""))}</div>{extra}')
+
+
+def _board(rows: list[dict], conditions: dict | None = None) -> str:
     head = ('<div class="head" role="row"><div role="columnheader">Hub</div>'
             '<div role="columnheader">Airline</div><div role="columnheader">Departures late</div>'
             '<div role="columnheader">Arrivals late</div><div role="columnheader">FAA</div></div>')
@@ -197,7 +217,7 @@ def _board(rows: list[dict]) -> str:
                 else '<div role="cell"></div>')
         body += (f'<div class="row" role="row"><div class="hub" role="cell">{escape(r["hub"])}</div>'
                  f'<div class="who" role="cell"><div class="air">{escape(r["airline"])}</div>'
-                 f'<div class="sub">{_hour(r["local_hour"])}</div></div>'
+                 f'<div class="sub">{_hour(r["local_hour"])}</div>{weather_note((conditions or {}).get(r["hub"]))}</div>'
                  f'{_risk(r["departure"], "Departures late", r.get("trend", {}).get("departure"), r.get("change_3h", {}).get("departure"))}'
                  f'{_risk(r["arrival"], "Arrivals late", r.get("trend", {}).get("arrival"), r.get("change_3h", {}).get("arrival"))}{flag}</div>')
     return (f'<div class="board" id="board" role="table" aria-label="Current delay risk by hub">'
@@ -376,7 +396,7 @@ def render(data: dict) -> str:
 <p class="lede">The chance that a typical flight is 15 or more minutes late right now, for five airlines at their main hubs.</p>
 {_highest(data.get("highest"))}
 {network_summary(data.get("network"))}
-{_board(data["board"])}
+{_board(data["board"], data.get("conditions"))}
 {_legend(data.get("bands"))}
 {_missing(data.get("missing", []))}
 <p class="note" style="margin-top:12px">Updated {escape(data["generated_at_utc"])} (UTC). Each number is for a typical flight of that airline at that hub this hour, not for a specific flight number.</p>
