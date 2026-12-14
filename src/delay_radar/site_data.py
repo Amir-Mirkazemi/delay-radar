@@ -292,6 +292,20 @@ def board_csv(data: dict) -> str:
 BADGE_COLORS = {"Low": "brightgreen", "Moderate": "yellow", "High": "red"}
 
 
+def status(data: dict) -> dict:
+    """A tiny health summary for monitors and scripts: did this build score anything, and how much?
+
+    `ok` is false when no hub could be scored, so a check can alert on it without parsing the page."""
+    n = data.get("network")
+    return {"schema_version": SCHEMA_VERSION, "generated_at_utc": data["generated_at_utc"],
+            "ok": bool(n), "level": n["level"] if n else None,
+            "average_pct": n["average_pct"] if n else None,
+            "hubs_scored": len(data.get("hubs") or []) or len({r["hub"] for r in data["board"]}),
+            "readings": n["readings"] if n else 0,
+            "history_points": len(n["trend"]) if n else 0,
+            "missing": data.get("missing", [])}
+
+
 def badge(data: dict) -> dict:
     """A shields.io 'endpoint' badge: the riskiest hub and direction right now, for the README."""
     h = data.get("highest")

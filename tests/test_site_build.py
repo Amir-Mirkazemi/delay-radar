@@ -153,3 +153,10 @@ def test_build_still_writes_history_json_when_there_is_no_history(tmp_path):
     cfg = {"airlines": [{"name": "Delta", "hub": "ATL"}]}
     sb.build(scored(), cfg, LIVE, PIPE, tmp_path)
     assert json.loads((tmp_path / "history.json").read_text())["series"] == []
+
+
+def test_build_writes_status_json_next_to_the_page(tmp_path):
+    cfg = {"airlines": [{"name": "Delta", "hub": "ATL"}]}
+    sb.build(scored(), cfg, LIVE, PIPE, tmp_path)
+    s = json.loads((tmp_path / "status.json").read_text())
+    assert s["ok"] is True and s["hubs_scored"] == 1 and s["readings"] == 2

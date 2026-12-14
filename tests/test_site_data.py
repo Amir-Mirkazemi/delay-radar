@@ -461,3 +461,28 @@ def test_assemble_passes_the_airports_through_to_the_hub_summary():
     d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "x", None, AIRPORTS)
     assert [h["hub"] for h in d["hubs"]] == ["ATL", "SEA"]
     assert sd.assemble(scored(), AIRLINES, LIVE, PIPE, "x")["hubs"] == []
+
+
+def test_status_summarizes_a_good_build():
+    d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-14 20:07", history_for(), AIRPORTS)
+    s = sd.status(d)
+    assert s["ok"] is True and s["generated_at_utc"] == "2026-12-14 20:07"
+    assert (s["level"], s["average_pct"], s["hubs_scored"], s["readings"]) == ("Moderate", 21, 2, 4)
+    assert s["history_points"] == 3 and s["missing"] == []
+
+
+def test_status_is_not_ok_when_nothing_was_scored_and_never_crashes():
+    d = sd.assemble(scored().iloc[0:0], AIRLINES, LIVE, PIPE, "t")
+    s = sd.status(d)
+    assert s["ok"] is False and s["level"] is None and s["readings"] == 0 and s["hubs_scored"] == 0
+    assert len(s["missing"]) == len(AIRLINES)
+
+
+def test_status_counts_hubs_from_the_board_when_no_airports_are_configured():
+    assert sd.status(sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t"))["hubs_scored"] == 2
+
+
+def test_status_is_small_json():
+    import json
+    raw = json.dumps(sd.status(sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t")))
+    assert len(raw) < 500 and json.loads(raw)["schema_version"] == 1

@@ -51,6 +51,7 @@ def build(scored: pd.DataFrame, cfg: dict, live_metrics: dict, pipeline_metrics:
         json.dumps(site_data.history_doc(history, data["generated_at_utc"]), separators=(",", ":")))
     (out_dir / "data.csv").write_text(site_data.board_csv(data))
     (out_dir / "badge.json").write_text(json.dumps(site_data.badge(data)))
+    (out_dir / "status.json").write_text(json.dumps(site_data.status(data), indent=1))
     page = out_dir / "index.html"
     page.write_text(site_render.render(data))
     (out_dir / "404.html").write_text(site_render.render_404())
