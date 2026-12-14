@@ -58,7 +58,7 @@ def test_per_flight_numbers_and_missing_baseline():
 
 def test_assemble_has_every_section():
     d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08T18:00:00Z")
-    assert set(d) == {"schema_version", "generated_at_utc", "board", "highest", "bands", "missing", "live_model", "network", "conditions", "day_strip",
+    assert set(d) == {"schema_version", "generated_at_utc", "board", "highest", "bands", "missing", "live_model", "network", "hubs", "conditions", "day_strip",
                     "calibration", "per_flight"}
     assert d["live_model"]["auc"] == 0.725
 
@@ -435,3 +435,29 @@ def test_the_network_summary_carries_its_trend():
     d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "x", history_for())
     assert d["network"]["trend"] == [15, 12, 14]       # (10+20)/2, then 12, then 14
     assert sd.assemble(scored(), AIRLINES, LIVE, PIPE, "x")["network"]["trend"] == []
+
+
+AIRPORTS = {"ATL": {"city": "Atlanta", "lat": 33.64, "lon": -84.43},
+            "DFW": {"city": "Dallas", "lat": 32.9, "lon": -97.04},
+            "SEA": {"city": "Seattle", "lat": 47.45, "lon": -122.31}}
+
+
+def test_hub_summary_gives_each_scored_hub_its_worst_reading_in_config_order():
+    rows = sd.board(scored(), AIRLINES)
+    out = sd.hub_summary(rows, AIRPORTS)
+    assert [h["hub"] for h in out] == ["ATL", "SEA"]                 # DFW has no reading, so it is skipped
+    sea = out[1]
+    assert (sea["city"], sea["pct"], sea["level"], sea["faa_program"]) == ("Seattle", 34, "High", True)
+    assert out[0]["pct"] == 13 and out[0]["level"] == "Low" and out[0]["faa_program"] is False
+    assert out[0]["airlines"] == ["Delta"] and out[0]["lat"] == 33.64
+
+
+def test_hub_summary_is_empty_without_airports_or_rows():
+    rows = sd.board(scored(), AIRLINES)
+    assert sd.hub_summary(rows, None) == [] and sd.hub_summary(rows, {}) == [] and sd.hub_summary([], AIRPORTS) == []
+
+
+def test_assemble_passes_the_airports_through_to_the_hub_summary():
+    d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "x", None, AIRPORTS)
+    assert [h["hub"] for h in d["hubs"]] == ["ATL", "SEA"]
+    assert sd.assemble(scored(), AIRLINES, LIVE, PIPE, "x")["hubs"] == []

@@ -45,7 +45,7 @@ def build(scored: pd.DataFrame, cfg: dict, live_metrics: dict, pipeline_metrics:
     now = now or datetime.now(timezone.utc)
     out_dir.mkdir(parents=True, exist_ok=True)
     data = site_data.assemble(scored, cfg["airlines"], live_metrics, pipeline_metrics,
-                              now.strftime("%Y-%m-%d %H:%M"), history)
+                              now.strftime("%Y-%m-%d %H:%M"), history, cfg.get("airports"))
     (out_dir / "data.json").write_text(json.dumps(data, indent=2))
     (out_dir / "history.json").write_text(
         json.dumps(site_data.history_doc(history, data["generated_at_utc"]), separators=(",", ":")))

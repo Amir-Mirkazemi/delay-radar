@@ -162,6 +162,24 @@ def highest(rows: list[dict]) -> dict | None:
     return best
 
 
+def hub_summary(rows: list[dict], airports: dict | None) -> list[dict]:
+    """One entry per hub that was scored, for the map: where it is, its worst reading and band.
+
+    Hubs come out in config order. A hub with no airport entry (or no reading) is left out."""
+    out = []
+    for hub, info in (airports or {}).items():
+        mine = [r for r in rows if r["hub"] == hub]
+        cells = [r[d] for r in mine for d in ("departure", "arrival")]
+        if not cells:
+            continue
+        worst = max(cells, key=lambda c: c["pct"])
+        out.append({"hub": hub, "city": info["city"], "lat": info["lat"], "lon": info["lon"],
+                    "airlines": [r["airline"] for r in mine],
+                    "pct": worst["pct"], "level": worst["level"],
+                    "faa_program": any(r["faa_program"] for r in mine)})
+    return out
+
+
 def lowest(rows: list[dict]) -> dict | None:
     """The calmest hub and direction right now (first one wins a tie)."""
     best = None
@@ -220,7 +238,8 @@ def per_flight(pipeline_metrics: dict | None) -> dict | None:
 
 
 def assemble(scored: pd.DataFrame, airlines: list[dict], live_metrics: dict,
-             pipeline_metrics: dict | None, generated_at_utc: str, history: dict | None = None) -> dict:
+             pipeline_metrics: dict | None, generated_at_utc: str, history: dict | None = None,
+             airports: dict | None = None) -> dict:
     rows = board(scored, airlines, history)
     shown = {r["airline"] for r in rows}
     return {"schema_version": SCHEMA_VERSION,
@@ -228,6 +247,7 @@ def assemble(scored: pd.DataFrame, airlines: list[dict], live_metrics: dict,
             "board": rows,
             "highest": highest(rows),
             "network": network(rows, history),
+            "hubs": hub_summary(rows, airports),
             "bands": {"low_below": _pct(LOW), "high_from": _pct(HIGH)},
             "missing": [f'{a["name"]} ({a["hub"]})'
                         for a in airlines if a["name"] not in shown],
