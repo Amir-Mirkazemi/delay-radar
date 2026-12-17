@@ -44,7 +44,7 @@ DIRECTION = OneOf(("departure", "arrival"))
 
 READING = {"hub": STR, "airline": STR, "direction": DIRECTION, "pct": PCT, "level": LEVEL}
 PER_DIRECTION = {"pct": PCT, "level": LEVEL}
-PER_FLIGHT_BLOCK = {"accuracy": NUM, "always_on_time": NUM, "simple_rule": NUM}
+PER_FLIGHT_BLOCK = {"accuracy": NUM, "always_on_time": NUM, "simple_rule": Maybe(NUM)}
 
 DATA = {
     "schema_version": OneOf((1,)),

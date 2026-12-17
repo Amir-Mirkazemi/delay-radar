@@ -98,11 +98,11 @@ you need and ignore the rest. Inside a list, a path such as `board.departure.pct
 | `per_flight.arrivals_after_takeoff` | object |
 | `per_flight.arrivals_after_takeoff.accuracy` | number |
 | `per_flight.arrivals_after_takeoff.always_on_time` | number |
-| `per_flight.arrivals_after_takeoff.simple_rule` | number |
+| `per_flight.arrivals_after_takeoff.simple_rule` | number or null |
 | `per_flight.departures_before_departure` | object |
 | `per_flight.departures_before_departure.accuracy` | number |
 | `per_flight.departures_before_departure.always_on_time` | number |
-| `per_flight.departures_before_departure.simple_rule` | number |
+| `per_flight.departures_before_departure.simple_rule` | number or null |
 
 ## history.json
 

@@ -117,3 +117,11 @@ def test_describe_reads_in_plain_words():
     assert c.describe(c.Maybe(c.INT)) == "whole number or null"
     assert c.describe(c.ListOf(c.STR)) == "list of text"
     assert c.describe(c.MapOf(c.ListOf(c.STR))) == "object keyed by name, each list of text"
+
+
+def test_the_per_flight_simple_rule_may_be_null_because_the_page_already_allows_it():
+    d = data()
+    d["per_flight"]["departures_before_departure"]["simple_rule"] = None
+    assert c.check("data.json", d) == []
+    d["per_flight"]["departures_before_departure"]["accuracy"] = None
+    assert c.check("data.json", d) != []
