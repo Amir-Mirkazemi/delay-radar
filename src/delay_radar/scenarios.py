@@ -85,17 +85,18 @@ def main(argv: list[str] | None = None) -> str:
     ap.add_argument("hub", nargs="*", help="hub codes, such as ATL SEA (default: all five)")
     ap.add_argument("--hour", type=int, default=None, help="local hour 0-23 (default: the hub's hour now)")
     args = ap.parse_args(argv)
-    cfg, bundle = load_config(), lm.load_bundle()
+    cfg = load_config()
+    if args.hour is not None and not 0 <= args.hour <= 23:
+        raise SystemExit("--hour must be between 0 and 23")
     wanted = [h.upper() for h in args.hub] or hubs(cfg)
     unknown = [h for h in wanted if h not in hubs(cfg)]
     if unknown:
         raise SystemExit(f"Unknown hub: {', '.join(unknown)}. Known hubs: {', '.join(hubs(cfg))}")
+    bundle = lm.load_bundle()                     # only after the arguments are known to be good
     frames = []
     for hub in wanted:
         local = pd.Timestamp(datetime.now(timezone.utc)).tz_convert(iem.HUB_TZ[hub])
         hour = local.hour if args.hour is None else args.hour
-        if not 0 <= hour <= 23:
-            raise SystemExit("--hour must be between 0 and 23")
         frames.append(hub_frame(bundle, cfg, hub, hour, local))
     return as_text(for_scored(bundle, pd.concat(frames, ignore_index=True)))
 
