@@ -216,3 +216,18 @@ def test_each_label_is_one_line_so_close_hubs_cannot_overlap_vertically():
 
 def test_labels_grow_on_phones_so_they_stay_readable_when_the_map_shrinks():
     assert "@media (max-width:560px){.map .code{font-size:23px}.map .pct{font-size:21px}}" in sv.CSS
+
+
+def test_pin_shapes_tell_the_level_without_color():
+    assert sv.pin_mark("Low", 10, 20) == ""
+    assert sv.pin_mark("Moderate", 10, 20).count("<rect") == 1 and "<circle" not in sv.pin_mark("Moderate", 10, 20)
+    high = sv.pin_mark("High", 10, 20)
+    assert high.count("<rect") == 1 and high.count("<circle") == 1
+    assert sv.pin_mark("nonsense", 10, 20) == ""
+
+
+def test_the_map_draws_a_mark_only_inside_the_pins_that_need_one():
+    svg = sv.hub_map(HUBS)                      # one Low pin, one High pin
+    low, high = svg.split('<g class="pin ')[1:]
+    assert 'class="mark"' not in low and 'class="mark"' in high
+    assert "exclamation mark means High" in svg

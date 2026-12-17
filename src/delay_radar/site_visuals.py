@@ -50,6 +50,7 @@ CSS = """
 .map .land{fill:var(--panel);stroke:var(--muted);stroke-opacity:.45;stroke-width:1.5;stroke-linejoin:round}
 .map .pin circle.dot{stroke:var(--bg);stroke-width:2}
 .map .pin.Low .dot{fill:var(--low)}.map .pin.Moderate .dot{fill:var(--mid)}.map .pin.High .dot{fill:var(--high)}
+.map .pin .mark{fill:var(--bg)}
 .map .pin .ring{fill:none;stroke-width:2;opacity:0}
 .map .pin.Low .ring{stroke:var(--low)}.map .pin.Moderate .ring{stroke:var(--mid)}.map .pin.High .ring{stroke:var(--high)}
 @keyframes ping{0%{transform:scale(1);opacity:.75}100%{transform:scale(2.6);opacity:0}}
@@ -65,6 +66,17 @@ CSS = """
 """
 
 
+def pin_mark(level: str, x: float, y: float) -> str:
+    """A small shape inside the pin so the level shows without color: nothing for Low, a bar for
+    Moderate, an exclamation mark for High."""
+    if level == "Moderate":
+        return f'<rect class="mark" x="{x - 4}" y="{y - 1.25}" width="8" height="2.5" rx="1"/>'
+    if level == "High":
+        return (f'<rect class="mark" x="{x - 1.25}" y="{y - 5}" width="2.5" height="6.5" rx="1"/>'
+                f'<circle class="mark" cx="{x}" cy="{y + 4}" r="1.5"/>')
+    return ""
+
+
 def hub_map(hubs: list[dict] | None) -> str:
     """The lower 48 with one pin per hub, colored by that hub's worst reading. Left out with no hubs."""
     if not hubs:
@@ -77,12 +89,13 @@ def hub_map(hubs: list[dict] | None) -> str:
         said.append(f'{h["city"]} {pct}% {h["level"]}')
         pins += (f'<g class="pin {lv}"><title>{escape(text)}</title>'
                  f'<circle class="ring" cx="{x}" cy="{y}" r="9"/><circle class="dot" cx="{x}" cy="{y}" r="8"/>'
+                 f'{pin_mark(h["level"], x, y)}'
                  f'<text class="lbl" x="{x + 14}" y="{y + 5}"><tspan class="code">{escape(h["hub"])}</tspan>'
                  f'<tspan class="pct" dx="6">{pct}%</tspan></text></g>')
     label = "Map of the hubs, worst reading at each: " + "; ".join(said)
     return (f'<figure class="map"><svg viewBox="0 0 {us_map.WIDTH} {us_map.HEIGHT}" role="img" '
             f'aria-label="{escape(label)}"><path class="land" d="{us_map.outline_path()}"/>{pins}</svg>'
-            f'<figcaption>Each pin shows the worst departure or arrival reading at that hub right now.</figcaption>'
+            f'<figcaption>Each pin shows the worst departure or arrival reading at that hub right now. A bar inside a pin means Moderate; an exclamation mark means High.</figcaption>'
             f'</figure>')
 
 
