@@ -68,6 +68,7 @@ DATA = {
     "scenarios": ListOf({"hub": STR, "now_pct": PCT, "now_level": LEVEL,
                          "cases": ListOf({"key": STR, "label": STR, "pct": PCT, "level": LEVEL, "change": INT})}),
     "calibration": ListOf({"predicted": PCT, "observed": PCT, "n": INT}),
+    "calibration_gap": Maybe(Range(0, 100)),
     "per_flight": Maybe({"data_to": STR, "rows": INT,
                          "arrivals_after_takeoff": PER_FLIGHT_BLOCK,
                          "departures_before_departure": PER_FLIGHT_BLOCK}),

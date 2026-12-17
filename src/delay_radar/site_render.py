@@ -422,6 +422,13 @@ def render_404() -> str:
 """
 
 
+def gap_words(gap) -> str:
+    """', within 0.5 points on average' for the trust note, or nothing when the gap is unknown."""
+    if not isinstance(gap, (int, float)) or isinstance(gap, bool) or gap != gap or gap < 0:
+        return ""
+    return f", within {gap:g} {'point' if gap == 1 else 'points'} on average"
+
+
 def build_note(commit: str | None) -> str:
     """' Build 0983a09.' linking to that commit, or nothing when the build id is unknown or not a hex id."""
     if not commit or not all(c in "0123456789abcdef" for c in commit):
@@ -463,7 +470,7 @@ def render(data: dict, commit: str | None = None) -> str:
 <h2>Can you trust these numbers?</h2>
 <p>I checked the model on {lm["n_test"]:,} flights it had never seen. When it said a flight had a given chance of being late, here is how often flights actually were:</p>
 {_calibration(data["calibration"])}
-<p class="note">The predictions line up with reality, so a 40% reading means about 4 in 10 such flights ran late. As a yes-or-no call, though, this weather-only model is only modestly better than guessing: {lm["accuracy"]}% correct against {lm["always_on_time"]}% for always guessing &ldquo;on time&rdquo; (AUC {lm["auc"]}). Use it as a risk gauge, not a verdict.</p>
+<p class="note">The predictions line up with reality{gap_words(data.get("calibration_gap"))}, so a 40% reading means about 4 in 10 such flights ran late. As a yes-or-no call, though, this weather-only model is only modestly better than guessing: {lm["accuracy"]}% correct against {lm["always_on_time"]}% for always guessing &ldquo;on time&rdquo; (AUC {lm["auc"]}). Use it as a risk gauge, not a verdict.</p>
 {_per_flight(data["per_flight"])}
 <footer>Built from BTS on-time data, Iowa Environmental Mesonet weather history, and live NOAA METAR and FAA airport status. Code, tests and method: <a href="{REPO}">github.com/Amir-Mirkazemi/delay-radar</a>.{build_note(commit)}</footer>
 </main></body></html>

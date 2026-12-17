@@ -484,3 +484,9 @@ def test_footer_links_the_build_commit_only_when_it_is_a_real_hex_id():
     assert sr.build_note('"><script>') == "" and sr.build_note("ABC1234") == ""
     note = sr.build_note("0983a09")
     assert note.startswith(" Build <a href=") and "/commit/0983a09" in note and ">0983a09</a>" in note
+
+
+def test_gap_words_only_speak_when_the_gap_is_a_real_number():
+    assert sr.gap_words(0.5) == ", within 0.5 points on average" and sr.gap_words(1) == ", within 1 point on average"
+    for odd in (None, "x", True, float("nan"), -1):
+        assert sr.gap_words(odd) == ""

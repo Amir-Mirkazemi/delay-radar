@@ -92,6 +92,7 @@ you need and ignore the rest. Inside a list, a path such as `board.departure.pct
 | `calibration.predicted` | number from 0 to 100 |
 | `calibration.observed` | number from 0 to 100 |
 | `calibration.n` | whole number |
+| `calibration_gap` | number from 0 to 100 or null |
 | `per_flight` | object or null |
 | `per_flight.data_to` | text |
 | `per_flight.rows` | whole number |

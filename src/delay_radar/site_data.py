@@ -224,6 +224,18 @@ def calibration(live_metrics: dict) -> list[dict]:
             for r in live_metrics.get("reliability", [])]
 
 
+def calibration_gap(reliability: list[dict]) -> float | None:
+    """How far off the model's readings were from what happened, in percentage points.
+
+    The average of |said - actually late| over the reliability bins (raw fractions, so rounding the
+    displayed bins does not blur it), weighted by flights in each bin. None when there are no bins or
+    no flights, so the page says nothing rather than a made-up zero."""
+    total = sum(r["n"] for r in reliability)
+    if not reliability or total <= 0:
+        return None
+    return round(100 * sum(abs(r["predicted"] - r["observed"]) * r["n"] for r in reliability) / total, 1)
+
+
 def per_flight(pipeline_metrics: dict | None) -> dict | None:
     """The sharper per-flight model's tested results (needs schedule data, so not live)."""
     if not pipeline_metrics:
@@ -261,6 +273,7 @@ def assemble(scored: pd.DataFrame, airlines: list[dict], live_metrics: dict,
             "day_strip": day_strip(history, airlines),
             "scenarios": scenarios or [],
             "calibration": calibration(live_metrics),
+            "calibration_gap": calibration_gap(live_metrics.get("reliability", [])),
             "per_flight": per_flight(pipeline_metrics)}
 
 

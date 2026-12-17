@@ -59,7 +59,7 @@ def test_per_flight_numbers_and_missing_baseline():
 def test_assemble_has_every_section():
     d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08T18:00:00Z")
     assert set(d) == {"schema_version", "generated_at_utc", "board", "highest", "bands", "missing", "live_model", "network", "hubs", "conditions", "day_strip",
-                    "scenarios", "calibration", "per_flight"}
+                    "scenarios", "calibration", "calibration_gap", "per_flight"}
     assert d["live_model"]["auc"] == 0.725
 
 
@@ -517,3 +517,17 @@ def test_status_carries_the_build_commit_when_given():
     d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t")
     assert sd.status(d, commit="abc1234")["build"] == {"commit": "abc1234"}
     assert sd.status(d)["build"] == {"commit": None} and sd.status(d, commit="")["build"] == {"commit": None}
+
+
+def test_calibration_gap_is_the_flight_weighted_average_miss_in_points():
+    assert sd.calibration_gap([{"predicted": 0.10, "observed": 0.09, "n": 100},
+                               {"predicted": 0.50, "observed": 0.50, "n": 100}]) == 0.5
+    heavy = [{"predicted": 0.10, "observed": 0.20, "n": 900}, {"predicted": 0.50, "observed": 0.50, "n": 100}]
+    assert sd.calibration_gap(heavy) == 9.0
+    assert sd.calibration_gap([]) is None and sd.calibration_gap([{"predicted": 0.1, "observed": 0.1, "n": 0}]) is None
+
+
+def test_assemble_includes_the_calibration_gap():
+    d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t")
+    assert d["calibration_gap"] in (0.6, 0.7)      # 0.65, rounded to one place
+    assert sd.assemble(scored(), AIRLINES, {**LIVE, "reliability": []}, PIPE, "t")["calibration_gap"] is None
