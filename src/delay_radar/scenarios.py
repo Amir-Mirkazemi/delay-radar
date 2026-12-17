@@ -46,3 +46,59 @@ def for_scored(bundle: dict, scored: pd.DataFrame, cases: list = CASES) -> list[
                                  "level": level_of_pct(pct), "change": pct - now})
         out.append(row)
     return out
+
+
+# A typical calm day, used when there is no live reading to start from (the command line below).
+BASE_WEATHER = {"temp_f": 60.0, "vis_mi": 10.0, "wind_kt": 5.0, "gust_kt": 0.0,
+                "ceiling_ft": 30000.0, "thunder": 0}
+
+
+def hub_frame(bundle: dict, cfg: dict, hub: str, hour: int, when: pd.Timestamp) -> pd.DataFrame:
+    """A scored-style table for one hub on a calm day at the given local hour and date."""
+    rows = [{"hub": hub, "airline": a["name"], "direction": d, "month": when.month,
+             "day_of_week": when.dayofweek, "sched_hour": hour, **BASE_WEATHER}
+            for a in cfg["airlines"] if a["hub"] == hub for d in ("departure", "arrival")]
+    frame = pd.DataFrame(rows)
+    if not frame.empty:
+        frame["risk"] = rescore(bundle, frame, {}).round(3)
+    return frame
+
+
+def as_text(entries: list[dict]) -> str:
+    """The what-if table as plain text for a terminal."""
+    if not entries:
+        return "No scores to show."
+    labels = [c["label"] for c in entries[0]["cases"]]
+    lines = [f'{"Hub":<5}{"Calm day":>10}' + "".join(f"{x:>16}" for x in labels)]
+    for e in entries:
+        lines.append(f'{e["hub"]:<5}{e["now_pct"]:>9}%' + "".join(f'{c["pct"]:>15}%' for c in e["cases"]))
+    return "\n".join(lines)
+
+
+def main(argv: list[str] | None = None) -> str:
+    import argparse
+    from datetime import datetime, timezone
+
+    from delay_radar.config import hubs, load_config
+    from delay_radar.ingest import iem
+    ap = argparse.ArgumentParser(description="What the live model says for a hub under made-up weather.")
+    ap.add_argument("hub", nargs="*", help="hub codes, such as ATL SEA (default: all five)")
+    ap.add_argument("--hour", type=int, default=None, help="local hour 0-23 (default: the hub's hour now)")
+    args = ap.parse_args(argv)
+    cfg, bundle = load_config(), lm.load_bundle()
+    wanted = [h.upper() for h in args.hub] or hubs(cfg)
+    unknown = [h for h in wanted if h not in hubs(cfg)]
+    if unknown:
+        raise SystemExit(f"Unknown hub: {', '.join(unknown)}. Known hubs: {', '.join(hubs(cfg))}")
+    frames = []
+    for hub in wanted:
+        local = pd.Timestamp(datetime.now(timezone.utc)).tz_convert(iem.HUB_TZ[hub])
+        hour = local.hour if args.hour is None else args.hour
+        if not 0 <= hour <= 23:
+            raise SystemExit("--hour must be between 0 and 23")
+        frames.append(hub_frame(bundle, cfg, hub, hour, local))
+    return as_text(for_scored(bundle, pd.concat(frames, ignore_index=True)))
+
+
+if __name__ == "__main__":
+    print(main())

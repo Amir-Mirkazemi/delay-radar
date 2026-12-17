@@ -67,3 +67,25 @@ def test_missing_weather_values_do_not_break_the_cases(bundle):
     frame["temp_f"] = float("nan")
     frame["vis_mi"] = float("nan")
     assert len(sc.for_scored(bundle, frame)[0]["cases"]) == len(sc.CASES)
+
+
+def test_hub_frame_has_one_row_per_airline_and_direction_at_that_hub(bundle):
+    cfg = {"airlines": [{"name": "Delta", "hub": "ATL"}, {"name": "Delta", "hub": "SEA"}]}
+    frame = sc.hub_frame(bundle, cfg, "ATL", 8, pd.Timestamp("2026-12-16 08:00"))
+    assert set(frame["hub"]) == {"ATL"} and len(frame) == 2
+    assert set(frame["sched_hour"]) == {8} and set(frame["day_of_week"]) == {2}   # a Wednesday
+    assert frame["risk"].between(0, 1).all()
+
+
+def test_text_table_has_a_header_and_one_line_per_hub(bundle):
+    entries = sc.for_scored(bundle, scored())
+    lines = sc.as_text(entries).splitlines()
+    assert len(lines) == 1 + len(entries) and "Thunderstorm" in lines[0]
+    assert sc.as_text([]) == "No scores to show."
+
+
+def test_command_line_rejects_unknown_hubs_and_bad_hours():
+    with pytest.raises(SystemExit, match="Unknown hub: ZZZ"):
+        sc.main(["ZZZ"])
+    with pytest.raises(SystemExit, match="between 0 and 23"):
+        sc.main(["ATL", "--hour", "25"])

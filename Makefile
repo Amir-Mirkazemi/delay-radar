@@ -2,7 +2,7 @@
 PY ?= python
 export PYTHONPATH := src
 
-.PHONY: help install test lint live-model live-compare site serve freshness clean
+.PHONY: help install test lint live-model live-compare what-if site serve freshness clean
 
 help:
 	@grep -E "^[a-z-]+:.*##" $(MAKEFILE_LIST) | awk -F":.*## " "{printf \"  %-12s %s\\n\", \$$1, \$$2}"
@@ -21,6 +21,9 @@ live-model:  ## Retrain the weather-only model used by the live page
 
 live-compare:  ## Test whether the extra weather features help (needs the training table)
 	$(PY) -m delay_radar.live_compare
+
+what-if:  ## Show the live model's answer for each hub under made-up weather (ARGS="ATL --hour 8")
+	$(PY) -m delay_radar.scenarios $(ARGS)
 
 site:  ## Score now and build site/public/index.html
 	$(PY) -m delay_radar.site_build

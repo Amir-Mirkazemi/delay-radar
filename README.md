@@ -110,6 +110,8 @@ The monthly side trains on history. The live side only needs current weather, so
 
 It answers "how likely is a typical Delta departure at ATL this hour to be 15+ minutes late?", not "will flight DL123 be late?". Per-flight scoring needs per-flight schedules, which free feeds do not provide. FAA programs are shown next to the score but are not a model input, since the training history has none.
 
+**What would change the number?** `src/delay_radar/scenarios.py` holds everything about a reading fixed (airline, direction, hour, weekday) and swaps in made-up weather: clear and calm, dense fog, strong gusts, a thunderstorm. The page shows the result as a table; `make what-if ARGS="ATL SEA --hour 8"` prints it in a terminal. It is the saved model's own answer, not a forecast, and it needs no training data, so it is a way to see what the model has learned about weather.
+
 **Can the live model get better?** `live_features.py` has 13 extra weather features (flight category, low-visibility and low-ceiling flags, gust spread, a count of weather troubles, hour and month as cycles) that need no new feed. `make live-compare` (`src/delay_radar/live_compare.py`) trains the shipped model with and without them on the strict future test and bootstraps the AUC difference. It recommends them only if the gain is at least 0.003, its 95% range stays above zero and the probabilities are not worse; it saves its result next to the models and never replaces the shipped model. Until that has been run on the real training table, the live model is unchanged and no accuracy gain is claimed.
 
 The scheduled workflow appends every prediction to `log.csv` on the `live-data` branch. `monitor.py` checks those predictions against BTS once the month is published (6-8 weeks later; point `DELAY_RADAR_LOG` at a downloaded copy of the log): bias, mean absolute error and correlation against each hour's observed late share, next to the error of always guessing the overall late rate.
@@ -172,7 +174,7 @@ Each scheduled run also prints the board on its GitHub Actions summary page, so 
     pip install -r requirements.txt
     pytest
 
-Shortcuts: `make test`, `make lint`, `make site` (build the page), `make serve` (build it and open it at http://localhost:8000), `make live-model`, `make live-compare`, `make freshness`. `make help` lists them all.
+Shortcuts: `make test`, `make lint`, `make site` (build the page), `make serve` (build it and open it at http://localhost:8000), `make live-model`, `make live-compare`, `make what-if`, `make freshness`. `make help` lists them all.
 
 Data downloads (BTS zips go in `data/raw/`; weather via `fetch_weather.py`), then:
 
