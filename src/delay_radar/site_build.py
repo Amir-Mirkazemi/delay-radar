@@ -76,7 +76,7 @@ def build(scored: pd.DataFrame, cfg: dict, live_metrics: dict, pipeline_metrics:
     (out_dir / "badge.json").write_text(json.dumps(site_data.badge(data)))
     (out_dir / "status.json").write_text(json.dumps(status, indent=1))
     page = out_dir / "index.html"
-    page.write_text(site_render.render(data))
+    page.write_text(site_render.render(data, commit))
     (out_dir / "404.html").write_text(site_render.render_404())
     (out_dir / "robots.txt").write_text(site_render.ROBOTS)
     (out_dir / "sitemap.xml").write_text(site_render.render_sitemap(now.strftime("%Y-%m-%d")))

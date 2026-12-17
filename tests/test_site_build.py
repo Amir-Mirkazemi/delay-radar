@@ -235,3 +235,11 @@ def test_status_json_records_the_commit_that_built_it(tmp_path):
     assert json.loads((tmp_path / "status.json").read_text())["build"] == {"commit": "0983a09"}
     sb.build(scored(), cfg, LIVE, PIPE, tmp_path)
     assert json.loads((tmp_path / "status.json").read_text())["build"] == {"commit": None}
+
+
+def test_the_page_footer_shows_the_build_commit(tmp_path):
+    cfg = {"airlines": [{"name": "Delta", "hub": "ATL"}]}
+    sb.build(scored(), cfg, LIVE, PIPE, tmp_path, commit="0983a09")
+    assert "/commit/0983a09" in (tmp_path / "index.html").read_text()
+    sb.build(scored(), cfg, LIVE, PIPE, tmp_path)
+    assert "/commit/" not in (tmp_path / "index.html").read_text()

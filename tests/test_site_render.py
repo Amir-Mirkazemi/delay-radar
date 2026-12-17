@@ -477,3 +477,10 @@ def test_weather_note_says_when_the_report_was_made_and_stays_quiet_without_it()
     for none in (None, "", "soon"):
         assert "Report from" not in sr.weather_note({**base, "observed_utc": none})
     assert "Report from" not in sr.weather_note(base)
+
+
+def test_footer_links_the_build_commit_only_when_it_is_a_real_hex_id():
+    assert sr.build_note(None) == "" and sr.build_note("") == ""
+    assert sr.build_note('"><script>') == "" and sr.build_note("ABC1234") == ""
+    note = sr.build_note("0983a09")
+    assert note.startswith(" Build <a href=") and "/commit/0983a09" in note and ">0983a09</a>" in note

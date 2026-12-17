@@ -422,7 +422,14 @@ def render_404() -> str:
 """
 
 
-def render(data: dict) -> str:
+def build_note(commit: str | None) -> str:
+    """' Build 0983a09.' linking to that commit, or nothing when the build id is unknown or not a hex id."""
+    if not commit or not all(c in "0123456789abcdef" for c in commit):
+        return ""
+    return f' Build <a href="{REPO}/commit/{commit}">{commit}</a>.'
+
+
+def render(data: dict, commit: str | None = None) -> str:
     lm = data["live_model"]
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -458,6 +465,6 @@ def render(data: dict) -> str:
 {_calibration(data["calibration"])}
 <p class="note">The predictions line up with reality, so a 40% reading means about 4 in 10 such flights ran late. As a yes-or-no call, though, this weather-only model is only modestly better than guessing: {lm["accuracy"]}% correct against {lm["always_on_time"]}% for always guessing &ldquo;on time&rdquo; (AUC {lm["auc"]}). Use it as a risk gauge, not a verdict.</p>
 {_per_flight(data["per_flight"])}
-<footer>Built from BTS on-time data, Iowa Environmental Mesonet weather history, and live NOAA METAR and FAA airport status. Code, tests and method: <a href="{REPO}">github.com/Amir-Mirkazemi/delay-radar</a>.</footer>
+<footer>Built from BTS on-time data, Iowa Environmental Mesonet weather history, and live NOAA METAR and FAA airport status. Code, tests and method: <a href="{REPO}">github.com/Amir-Mirkazemi/delay-radar</a>.{build_note(commit)}</footer>
 </main></body></html>
 """
