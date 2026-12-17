@@ -7,6 +7,7 @@ FAA programs are shown next to the score but are NOT a model input: the history 
 on has no FAA program data, so using it would be a guess."""
 import json
 import re
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -117,9 +118,14 @@ def run(model_path: Path = lm.MODELS / "live.joblib", log: Path | None = None) -
     hub_list = hubs(cfg)
     rows = metar.parse(metar.fetch([icao(h) for h in hub_list]))
     weather = {r["icaoId"][1:]: weather_features(r) for r in rows if r.get("icaoId")}
+    now = datetime.now(timezone.utc)
+    weather, skipped = live_checks.split(weather, now)      # a garbled or stale report is not scored
+    for hub, why in sorted(skipped.items()):
+        print(f"Not scoring {hub}: {'; '.join(why)}", file=sys.stderr)
     programs = faa_programs(faa.parse(faa.fetch()), hub_list)
-    scored = score(lm.load_bundle(model_path), weather, programs, cfg, datetime.now(timezone.utc))
+    scored = score(lm.load_bundle(model_path), weather, programs, cfg, now)
     append_log(scored, log)
+    scored.attrs["skipped"] = skipped
     return scored
 
 

@@ -78,7 +78,9 @@ def main() -> Path:
     scored = live_score.run()
     if scored.empty:
         # Fail the run so the previously published page stays up instead of being replaced by a blank one.
-        raise SystemExit("No current weather for any hub; keeping the previous page.")
+        why = "; ".join(f"{h}: {'; '.join(r)}" for h, r in sorted(scored.attrs.get("skipped", {}).items()))
+        raise SystemExit("No current weather for any hub; keeping the previous page."
+                         + (f" Left out: {why}." if why else ""))
     now = datetime.now(timezone.utc)
     return build(scored, load_config(), live_metrics, _read_json(PIPELINE_METRICS), OUT, now,
                  read_history(now), read_what_if(scored))

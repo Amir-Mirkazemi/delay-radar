@@ -176,3 +176,16 @@ def test_what_if_failure_never_stops_the_page(monkeypatch):
         raise RuntimeError("scikit-learn mismatch")
     monkeypatch.setattr(live_model, "load_bundle", boom)
     assert sb.read_what_if(scored()) == []
+
+
+def test_main_says_why_hubs_were_left_out_when_none_could_be_scored(monkeypatch, tmp_path):
+    import pandas as pd
+    import pytest
+    from delay_radar import live_score
+    (tmp_path / "live.json").write_text(json.dumps(LIVE))
+    monkeypatch.setattr(sb, "LIVE_METRICS", tmp_path / "live.json")
+    empty = pd.DataFrame(columns=live_score.LOG_COLS)
+    empty.attrs["skipped"] = {"ATL": ["report is 5.0 hours old"]}
+    monkeypatch.setattr(live_score, "run", lambda: empty)
+    with pytest.raises(SystemExit, match="Left out: ATL: report is 5.0 hours old"):
+        sb.main()

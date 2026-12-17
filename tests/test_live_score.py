@@ -1,4 +1,5 @@
-from datetime import datetime, timezone
+import json
+from datetime import datetime, timedelta, timezone
 
 import pandas as pd
 import pytest
@@ -117,3 +118,25 @@ def test_weather_features_carry_the_observation_time_but_the_model_ignores_it():
     f = ls.weather_features(row)
     assert f["obs_utc"] == "2025-12-16T19:53:00Z"
     assert "obs_utc" not in lm.FEATURES
+
+
+def _metar_feed(now):
+    def row(station, temp, age_min):
+        t = int((now - timedelta(minutes=age_min)).timestamp())
+        return {"icaoId": station, "obsTime": t, "temp": temp, "wspd": 6, "visib": "10+",
+                "rawOb": f"{station} 071753Z 18006KT 10SM CLR 12/05 A3012"}
+    return json.dumps([row("KATL", 12, 20), row("KDFW", 999, 20), row("KSEA", 10, 600)])
+
+
+def test_run_scores_only_hubs_whose_weather_passes_the_checks(monkeypatch, tmp_path, capsys):
+    from delay_radar.ingest import faa, metar
+    lm.train_and_save(fake(), tmp_path)
+    now = datetime.now(timezone.utc)
+    monkeypatch.setattr(metar, "fetch", lambda ids: _metar_feed(now))
+    monkeypatch.setattr(faa, "fetch", lambda: "<AIRPORT_STATUS_INFORMATION></AIRPORT_STATUS_INFORMATION>")
+    out = ls.run(tmp_path / "live.joblib", tmp_path / "log.csv")
+    assert set(out["hub"]) == {"ATL"}
+    assert set(out.attrs["skipped"]) == {"DFW", "SEA"}
+    err = capsys.readouterr().err
+    assert "Not scoring DFW" in err and "temp_f" in err and "Not scoring SEA" in err and "hours old" in err
+    assert set(pd.read_csv(tmp_path / "log.csv")["hub"]) == {"ATL"}      # nothing bad reaches the log
