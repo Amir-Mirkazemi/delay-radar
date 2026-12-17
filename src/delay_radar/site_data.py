@@ -98,8 +98,10 @@ def conditions(scored: pd.DataFrame) -> dict:
             continue
         w = {c: (None if pd.isna(v) else (float(v) if c != "thunder" else int(v))) for c, v in w.items()}
         cat = ww.flight_category(w["vis_mi"], w["ceiling_ft"])
+        seen = g["obs_utc"].iloc[0] if "obs_utc" in g.columns else None
         out[hub] = {"category": cat, "category_words": ww.CATEGORY_WORDS.get(cat, ""),
-                    "summary": ww.summary(w), "watch": ww.drivers(w), **w}
+                    "summary": ww.summary(w), "watch": ww.drivers(w), **w,
+                    "observed_utc": None if pd.isna(seen) else str(seen)}
     return out
 
 

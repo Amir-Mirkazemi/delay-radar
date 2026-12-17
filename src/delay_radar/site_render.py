@@ -222,8 +222,11 @@ def weather_note(c: dict | None) -> str:
     lv = CATEGORY_LEVEL.get(c["category"], "Moderate")
     watch = c.get("watch") or []
     extra = f'<div class="watch">Watch: {escape("; ".join(watch))}</div>' if watch else ""
+    seen = c.get("observed_utc")
+    when = (f' <span class="obs">Report from {escape(seen[11:16])} UTC.</span>'
+            if isinstance(seen, str) and len(seen) >= 16 else "")
     return (f'<div class="wx"><span class="cat {lv}">{escape(c["category"])}</span> '
-            f'{escape(c.get("summary", ""))}</div>{extra}')
+            f'{escape(c.get("summary", ""))}{when}</div>{extra}')
 
 
 def _board(rows: list[dict], conditions: dict | None = None) -> str:

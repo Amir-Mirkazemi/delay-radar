@@ -499,3 +499,15 @@ def test_status_lists_why_hubs_were_skipped_sorted_by_hub():
     s = sd.status(d, {"SEA": ["report is 5.0 hours old"], "DFW": ["temp_f is 999, outside -80 to 135"]})
     assert list(s["skipped"]) == ["DFW", "SEA"] and s["skipped"]["SEA"] == ["report is 5.0 hours old"]
     assert sd.status(d)["skipped"] == {}
+
+
+def test_conditions_say_when_the_weather_report_was_made():
+    frame = scored()
+    for col, val in {"temp_f": 50.0, "vis_mi": 10.0, "wind_kt": 5.0, "gust_kt": 0.0,
+                     "ceiling_ft": 30000.0, "thunder": 0}.items():
+        frame[col] = val
+    assert sd.conditions(frame)["ATL"]["observed_utc"] is None          # no time column: unknown, not an error
+    frame["obs_utc"] = "2026-12-16T19:53:00Z"
+    assert sd.conditions(frame)["ATL"]["observed_utc"] == "2026-12-16T19:53:00Z"
+    frame["obs_utc"] = None
+    assert sd.conditions(frame)["ATL"]["observed_utc"] is None

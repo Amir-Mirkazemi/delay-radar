@@ -131,7 +131,7 @@ Every page build also writes `data.json` next to the page: https://amir-mirkazem
 | `live_model` | The weather-only model's tested `auc`, `accuracy`, `always_on_time` and `n_test` |
 | `network` | The whole picture: `average_pct` across every hub and direction, its `level`, `counts` per band, `readings`, the `calmest` reading and `trend` (the network average at each logged moment, newest 48). `null` when no hub could be scored |
 | `hubs` | One entry per scored hub for the map: `hub`, `city`, `lat`, `lon`, `airlines`, its worst `pct` and `level`, and `faa_program`. Needs the `airports` section of `config.yaml` |
-| `conditions` | Current weather per hub in plain words: `category` (VFR, MVFR, IFR or LIFR), `summary`, up to three `watch` items and the raw `temp_f`, `vis_mi`, `wind_kt`, `gust_kt`, `ceiling_ft`, `thunder`. Empty when the scored table has no weather |
+| `conditions` | Current weather per hub in plain words: `category` (VFR, MVFR, IFR or LIFR), `summary`, up to three `watch` items and the raw `temp_f`, `vis_mi`, `wind_kt`, `gust_kt`, `ceiling_ft`, `thunder`, and `observed_utc` (when the weather report was made; `null` when unknown). Empty when the scored table has no weather |
 | `day_strip` | One entry per hub with 24 hourly cells (`start_utc`, `pct`, `level`): the worst reading logged in that hour, `null` for an hour with no reading; empty until the log has history |
 | `scenarios` | The what-if table: per hub, its worst reading `now_pct` and the model's answer under made-up weather (`cases`: `clear`, `fog`, `gusts`, `storm`, each with `pct`, `level` and `change` in points). Not a forecast. Empty when the model cannot be loaded |
 | `calibration` | Predicted against observed late share, with the number of flights |

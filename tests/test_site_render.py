@@ -469,3 +469,11 @@ def test_what_if_appears_on_the_page_and_values_are_escaped():
 
 
 AIRLINES_FOR_PAGE = [{"name": "Delta", "hub": "ATL"}, {"name": "Alaska", "hub": "SEA"}]
+
+
+def test_weather_note_says_when_the_report_was_made_and_stays_quiet_without_it():
+    base = {"category": "VFR", "summary": "Wind 8 kt", "watch": []}
+    assert "Report from 19:53 UTC." in sr.weather_note({**base, "observed_utc": "2026-12-16T19:53:00Z"})
+    for none in (None, "", "soon"):
+        assert "Report from" not in sr.weather_note({**base, "observed_utc": none})
+    assert "Report from" not in sr.weather_note(base)
