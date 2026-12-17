@@ -1,0 +1,40 @@
+import re
+from pathlib import Path
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+pytestmark = pytest.mark.skipif(not (ROOT / "Makefile").exists(), reason="repo-only files are not in the Docker image")
+
+
+def test_make_check_runs_lint_then_tests():
+    make = (ROOT / "Makefile").read_text()
+    assert re.search(r"^check: lint test\s+##", make, re.M)
+    assert "check" in re.search(r"^\.PHONY:.*$", make, re.M).group(0).split()
+
+
+def test_pre_commit_runs_the_same_commands_as_ci():
+    cfg = yaml.safe_load((ROOT / ".pre-commit-config.yaml").read_text())
+    hooks = {h["id"]: h for repo in cfg["repos"] for h in repo["hooks"]}
+    ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
+    assert hooks["ruff"]["entry"].removeprefix("python -m ") in ci
+    assert "pytest -q" in hooks["tests"]["entry"] and "pytest -q" in ci
+    assert hooks["tests"]["stages"] == ["pre-push"]          # tests on push, so a commit stays fast
+
+
+def test_editorconfig_keeps_makefile_tabs_and_unix_line_endings():
+    text = (ROOT / ".editorconfig").read_text()
+    assert "root = true" in text and "end_of_line = lf" in text
+    assert re.search(r"\[Makefile\]\s+indent_style = tab", text)
+    assert "\t" in (ROOT / "Makefile").read_text()           # the Makefile really does use tabs
+
+
+def test_no_python_file_has_trailing_whitespace_or_a_missing_final_newline():
+    bad = []
+    for path in list((ROOT / "src").rglob("*.py")) + list((ROOT / "tests").rglob("*.py")) + list((ROOT / "dags").rglob("*.py")):
+        text = path.read_text()
+        if text and not text.endswith("\n"):
+            bad.append(f"{path.name}: no final newline")
+        bad += [f"{path.name}:{n}: trailing whitespace" for n, line in enumerate(text.splitlines(), 1) if line != line.rstrip()]
+    assert bad == []

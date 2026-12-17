@@ -1,0 +1,18 @@
+# Optional: `pip install pre-commit && pre-commit install` runs these before every commit.
+# They are the same checks CI runs (`make check`), so a failure here is a failure there.
+repos:
+  - repo: local
+    hooks:
+      - id: ruff
+        name: ruff (syntax errors, unused and undefined names)
+        entry: python -m ruff check src tests dags
+        language: system
+        pass_filenames: false
+        types: [python]
+      - id: tests
+        name: pytest
+        entry: env PYTHONPATH=src python -m pytest -q -x
+        language: system
+        pass_filenames: false
+        types: [python]
+        stages: [pre-push]

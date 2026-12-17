@@ -185,7 +185,7 @@ Each scheduled run also prints the board on its GitHub Actions summary page, so 
     pip install -r requirements.txt
     pytest
 
-Shortcuts: `make test`, `make lint`, `make site` (build the page), `make serve` (build it and open it at http://localhost:8000), `make live-model`, `make live-compare`, `make what-if`, `make log-check`, `make log-drift`, `make freshness`. `make help` lists them all.
+Shortcuts: `make check` (lint and tests, what CI runs), `make test`, `make lint`, `make site` (build the page), `make serve` (build it and open it at http://localhost:8000), `make live-model`, `make live-compare`, `make what-if`, `make log-check`, `make log-drift`, `make freshness`. `make help` lists them all.
 
 Data downloads (BTS zips go in `data/raw/`; weather via `fetch_weather.py`), then:
 

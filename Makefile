@@ -2,7 +2,7 @@
 PY ?= python
 export PYTHONPATH := src
 
-.PHONY: help install test lint live-model live-compare what-if log-check log-drift site serve freshness clean
+.PHONY: help install test lint check live-model live-compare what-if log-check log-drift site serve freshness clean
 
 help:
 	@grep -E "^[a-z-]+:.*##" $(MAKEFILE_LIST) | awk -F":.*## " "{printf \"  %-12s %s\\n\", \$$1, \$$2}"
@@ -15,6 +15,8 @@ test:  ## Run the test suite
 
 lint:  ## Check for syntax errors and unused or undefined names (needs: pip install ruff)
 	$(PY) -m ruff check src tests dags
+
+check: lint test  ## Everything CI runs: lint, then the tests
 
 live-model:  ## Retrain the weather-only model used by the live page
 	$(PY) -m delay_radar.live_model
