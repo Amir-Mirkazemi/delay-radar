@@ -2,7 +2,7 @@
 PY ?= python
 export PYTHONPATH := src
 
-.PHONY: help install test lint live-model live-compare what-if log-check site serve freshness clean
+.PHONY: help install test lint live-model live-compare what-if log-check log-drift site serve freshness clean
 
 help:
 	@grep -E "^[a-z-]+:.*##" $(MAKEFILE_LIST) | awk -F":.*## " "{printf \"  %-12s %s\\n\", \$$1, \$$2}"
@@ -27,6 +27,9 @@ what-if:  ## Show the live model's answer for each hub under made-up weather (AR
 
 log-check:  ## Check the prediction log for bad rows, gaps and silent hubs (ARGS=path/to/log.csv)
 	$(PY) -m delay_radar.log_check $(ARGS)
+
+log-drift:  ## Check whether the model's recent outputs shifted or froze (ARGS=path/to/log.csv)
+	$(PY) -m delay_radar.log_drift $(ARGS)
 
 site:  ## Score now and build site/public/index.html
 	$(PY) -m delay_radar.site_build
