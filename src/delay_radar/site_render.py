@@ -95,6 +95,12 @@ p{margin:0 0 12px;max-width:68ch}
 .spark .dot{stroke-width:5}
 .spark.Low{color:var(--low)}.spark.Moderate{color:var(--mid)}.spark.High{color:var(--high)}
 table{border-collapse:collapse;width:100%;max-width:520px;margin:10px 0}
+.scroll{overflow-x:auto;margin:10px 0}
+.scroll table.whatif{max-width:none;min-width:540px;margin:0}
+.whatif td{white-space:nowrap}
+.whatif td.Low{box-shadow:inset 3px 0 var(--low)}.whatif td.Moderate{box-shadow:inset 3px 0 var(--mid)}.whatif td.High{box-shadow:inset 3px 0 var(--high)}
+.whatif small{display:block;color:var(--muted);font-size:.75rem}
+.whatif tbody th{font:700 .95rem ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--text)}
 th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line)}
 th{color:var(--muted);font-weight:500;font-size:.85rem}
 td.n{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
@@ -304,6 +310,32 @@ def reliability_chart(rows: list[dict]) -> str:
             f'transform="rotate(-90 8 {RELI_SIZE / 2})">Actually late</text></svg>')
 
 
+def _change(points: int) -> str:
+    return "same" if points == 0 else f"+{points}" if points > 0 else f"&minus;{abs(points)}"
+
+
+def what_if(rows: list[dict] | None) -> str:
+    """A table of the model's answer if each hub's weather were something else (made-up cases, not
+    forecasts). Every cell says its band in words as well as by the colored edge. Left out when empty."""
+    if not rows:
+        return ""
+    heads = "".join(f'<th scope="col">{escape(c["label"])}</th>' for c in rows[0]["cases"])
+    body = ""
+    for r in rows:
+        cells = "".join(f'<td class="n {escape(c["level"])}">{int(c["pct"])}%'
+                        f'<small>{escape(c["level"])}, {_change(int(c["change"]))}</small></td>'
+                        for c in r["cases"])
+        body += (f'<tr><th scope="row">{escape(r["hub"])}</th>'
+                 f'<td class="n {escape(r["now_level"])}">{int(r["now_pct"])}%'
+                 f'<small>{escape(r["now_level"])}, right now</small></td>{cells}</tr>')
+    return ('<h2>What would change the number?</h2>'
+            '<p>The model&rsquo;s answer if the weather at each hub were different, with the airline, hour and '
+            'day left as they are. These are made-up situations, not forecasts. They show what the model has '
+            'learned about weather.</p>'
+            f'<div class="scroll"><table class="whatif"><thead><tr><th scope="col">Hub</th>'
+            f'<th scope="col">Now</th>{heads}</tr></thead><tbody>{body}</tbody></table></div>')
+
+
 def _calibration(rows: list[dict]) -> str:
     if not rows:
         return ""
@@ -417,6 +449,7 @@ def render(data: dict) -> str:
 <p class="note" style="margin-top:12px">Updated {escape(data["generated_at_utc"])} (UTC). Each number is for a typical flight of that airline at that hub this hour, not for a specific flight number.</p>
 
 {day_strips(data.get("day_strip"))}
+{what_if(data.get("scenarios"))}
 <h2>Can you trust these numbers?</h2>
 <p>I checked the model on {lm["n_test"]:,} flights it had never seen. When it said a flight had a given chance of being late, here is how often flights actually were:</p>
 {_calibration(data["calibration"])}

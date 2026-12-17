@@ -439,3 +439,33 @@ def test_page_uses_the_live_description_in_both_meta_tags_and_escapes_it():
     assert html.count(sr.description(d)) == 2
     d["highest"] = {**d["highest"], "airline": 'Air "<b>"'}
     assert "<b>" not in sr.render(d).split("</head>")[0]
+
+
+WHAT_IF = [{"hub": "ATL", "now_pct": 12, "now_level": "Low",
+            "cases": [{"key": "clear", "label": "Clear and calm", "pct": 9, "level": "Low", "change": -3},
+                      {"key": "storm", "label": "Thunderstorm", "pct": 41, "level": "High", "change": 29},
+                      {"key": "fog", "label": "Dense fog", "pct": 12, "level": "Low", "change": 0}]},
+           {"hub": "SEA", "now_pct": 34, "now_level": "High", "cases": []}]
+
+
+def test_what_if_table_names_the_cases_the_bands_and_the_change_in_words():
+    h = sr.what_if(WHAT_IF[:1])
+    for token in ("What would change the number?", "Clear and calm", "Thunderstorm", ">41%<",
+                  "High, +29", "Low, &minus;3", "Low, same", "Low, right now", 'scope="row">ATL'):
+        assert token in h
+    assert "not forecasts" in h
+
+
+def test_what_if_is_left_out_when_there_is_nothing_to_show():
+    assert sr.what_if([]) == "" and sr.what_if(None) == ""
+    assert "What would change" not in page()
+
+
+def test_what_if_appears_on_the_page_and_values_are_escaped():
+    d = sd.assemble(scored(), AIRLINES_FOR_PAGE, LIVE, PIPE, "t", None, None,
+                    [{**WHAT_IF[0], "hub": "<b>"}])
+    h = sr.render(d)
+    assert "What would change the number?" in h and "<b>" not in h.split("What would change")[1][:400]
+
+
+AIRLINES_FOR_PAGE = [{"name": "Delta", "hub": "ATL"}, {"name": "Alaska", "hub": "SEA"}]
