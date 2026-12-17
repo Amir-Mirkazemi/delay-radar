@@ -1,0 +1,141 @@
+"""The shape the published JSON files promise to have, written once and checked on every build.
+
+Anyone reading data.json, history.json or status.json (the page, a spreadsheet, a monitor) relies
+on these keys and types. Extra keys are allowed (the files grow additively under the same
+schema_version); a missing key, a wrong type or an impossible value is not. site_build checks the
+contract before it writes anything, so a bad build fails instead of publishing a broken file.
+"""
+from dataclasses import dataclass
+
+LEVELS = ("Low", "Moderate", "High")
+
+
+@dataclass(frozen=True)
+class ListOf:
+    item: object
+
+
+@dataclass(frozen=True)
+class MapOf:
+    value: object
+
+
+@dataclass(frozen=True)
+class Maybe:
+    """The value, or null."""
+    item: object
+
+
+@dataclass(frozen=True)
+class OneOf:
+    choices: tuple
+
+
+@dataclass(frozen=True)
+class Range:
+    low: float
+    high: float
+
+
+INT, STR, BOOL, NUM = "int", "str", "bool", "num"      # NUM is an int or a float
+PCT = Range(0, 100)
+LEVEL = OneOf(LEVELS)
+DIRECTION = OneOf(("departure", "arrival"))
+
+READING = {"hub": STR, "airline": STR, "direction": DIRECTION, "pct": PCT, "level": LEVEL}
+PER_DIRECTION = {"pct": PCT, "level": LEVEL}
+PER_FLIGHT_BLOCK = {"accuracy": NUM, "always_on_time": NUM, "simple_rule": NUM}
+
+DATA = {
+    "schema_version": OneOf((1,)),
+    "generated_at_utc": STR,
+    "board": ListOf({"hub": STR, "airline": STR, "local_hour": Range(0, 23), "faa_program": BOOL,
+                     "departure": PER_DIRECTION, "arrival": PER_DIRECTION,
+                     "trend": {"departure": ListOf(PCT), "arrival": ListOf(PCT)},
+                     "change_3h": {"departure": Maybe(INT), "arrival": Maybe(INT)}}),
+    "highest": Maybe(READING),
+    "network": Maybe({"average_pct": PCT, "level": LEVEL,
+                      "counts": {"Low": INT, "Moderate": INT, "High": INT},
+                      "readings": INT, "calmest": READING, "trend": ListOf(PCT)}),
+    "hubs": ListOf({"hub": STR, "city": STR, "lat": Range(-90, 90), "lon": Range(-180, 180),
+                    "airlines": ListOf(STR), "pct": PCT, "level": LEVEL, "faa_program": BOOL}),
+    "bands": {"low_below": PCT, "high_from": PCT},
+    "missing": ListOf(STR),
+    "live_model": {"auc": Range(0, 1), "accuracy": Range(0, 100), "always_on_time": Range(0, 100), "n_test": INT},
+    "conditions": MapOf({"category": STR, "summary": STR, "watch": ListOf(STR)}),
+    "day_strip": ListOf({"hub": STR, "airline": STR,
+                         "hours": ListOf({"start_utc": STR, "pct": Maybe(PCT), "level": Maybe(LEVEL)})}),
+    "scenarios": ListOf({"hub": STR, "now_pct": PCT, "now_level": LEVEL,
+                         "cases": ListOf({"key": STR, "label": STR, "pct": PCT, "level": LEVEL, "change": INT})}),
+    "calibration": ListOf({"predicted": PCT, "observed": PCT, "n": INT}),
+    "per_flight": Maybe({"data_to": STR, "rows": INT,
+                         "arrivals_after_takeoff": PER_FLIGHT_BLOCK,
+                         "departures_before_departure": PER_FLIGHT_BLOCK}),
+}
+
+HISTORY = {
+    "schema_version": OneOf((1,)), "generated_at_utc": STR, "hours": INT,
+    "series": ListOf({"hub": STR, "airline": STR, "direction": DIRECTION,
+                      "readings": ListOf({"time_utc": STR, "risk_pct": PCT})}),
+}
+
+STATUS = {
+    "schema_version": OneOf((1,)), "generated_at_utc": STR, "ok": BOOL,
+    "level": Maybe(LEVEL), "average_pct": Maybe(PCT), "hubs_scored": INT, "readings": INT,
+    "history_points": INT, "missing": ListOf(STR), "skipped": MapOf(ListOf(STR)),
+}
+
+FILES = {"data.json": DATA, "history.json": HISTORY, "status.json": STATUS}
+
+
+def _type_name(value) -> str:
+    return "null" if value is None else type(value).__name__
+
+
+def problems(value, spec, path: str = "$") -> list[str]:
+    """Every way `value` breaks `spec`, each as 'path: what is wrong'. Empty list means it holds."""
+    if isinstance(spec, Maybe):
+        return [] if value is None else problems(value, spec.item, path)
+    if isinstance(spec, OneOf):
+        return [] if value in spec.choices and not isinstance(value, bool) else \
+            [f"{path}: {value!r} is not one of {list(spec.choices)}"]
+    if isinstance(spec, Range):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return [f"{path}: expected a number, got {_type_name(value)}"]
+        if value != value or not spec.low <= value <= spec.high:
+            return [f"{path}: {value} is outside {spec.low} to {spec.high}"]
+        return []
+    if spec == BOOL:
+        return [] if isinstance(value, bool) else [f"{path}: expected true or false, got {_type_name(value)}"]
+    if spec == INT:
+        ok = isinstance(value, int) and not isinstance(value, bool)
+        return [] if ok else [f"{path}: expected a whole number, got {_type_name(value)}"]
+    if spec == NUM:
+        ok = isinstance(value, (int, float)) and not isinstance(value, bool) and value == value
+        return [] if ok else [f"{path}: expected a number, got {_type_name(value)}"]
+    if spec == STR:
+        return [] if isinstance(value, str) else [f"{path}: expected text, got {_type_name(value)}"]
+    if isinstance(spec, ListOf):
+        if not isinstance(value, list):
+            return [f"{path}: expected a list, got {_type_name(value)}"]
+        return [p for i, v in enumerate(value) for p in problems(v, spec.item, f"{path}[{i}]")]
+    if isinstance(spec, MapOf):
+        if not isinstance(value, dict):
+            return [f"{path}: expected an object, got {_type_name(value)}"]
+        return [p for k, v in value.items() for p in problems(v, spec.value, f"{path}.{k}")]
+    if isinstance(spec, dict):
+        if not isinstance(value, dict):
+            return [f"{path}: expected an object, got {_type_name(value)}"]
+        out = []
+        for key, sub in spec.items():
+            if key not in value:
+                out.append(f"{path}.{key}: missing")
+            else:
+                out += problems(value[key], sub, f"{path}.{key}")
+        return out
+    raise TypeError(f"unknown spec {spec!r}")        # a mistake in this file, not in the data
+
+
+def check(name: str, value) -> list[str]:
+    """Problems with one of the published files, by file name."""
+    return problems(value, FILES[name], name)
