@@ -9,6 +9,7 @@ from delay_radar import history as hist
 from delay_radar import site_data as sd
 from delay_radar import site_render as sr
 from delay_radar.config import load_config
+from delay_radar.scenarios import CASES
 from tests.test_properties import HUBS, NOW
 from tests.test_site_data import LIVE, PIPE, scored
 
@@ -29,9 +30,18 @@ def full_day():
     return df, [{"name": n, "hub": h} for h, n in HUBS], readings
 
 
+def full_what_if():
+    """The widest what-if table: every hub, every case, three-digit changes shown."""
+    return [{"hub": h, "now_pct": 12, "now_level": "Low",
+             "cases": [{"key": key, "label": label, "pct": 99, "level": "High", "change": 87}
+                       for key, label, _ in CASES]} for h, _ in HUBS]
+
+
 def build_all():
     df, airlines, readings = full_day()
-    data = sd.assemble(df, airlines, LIVE, PIPE, "2026-12-12 20:07", readings, load_config()["airports"])
+    df["obs_utc"] = "2026-12-12T19:53:00Z"
+    data = sd.assemble(df, airlines, LIVE, PIPE, "2026-12-12 20:07", readings, load_config()["airports"],
+                       full_what_if())
     return data, sr.render(data), sd.history_doc(readings, data["generated_at_utc"])
 
 
