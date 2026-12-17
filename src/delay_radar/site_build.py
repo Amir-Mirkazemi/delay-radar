@@ -51,7 +51,7 @@ def read_what_if(scored: pd.DataFrame) -> list:
 
 def build(scored: pd.DataFrame, cfg: dict, live_metrics: dict, pipeline_metrics: dict | None,
           out_dir: Path = OUT, now: datetime | None = None, history: dict | None = None,
-          what_if: list | None = None) -> Path:
+          what_if: list | None = None, skipped: dict | None = None) -> Path:
     now = now or datetime.now(timezone.utc)
     out_dir.mkdir(parents=True, exist_ok=True)
     data = site_data.assemble(scored, cfg["airlines"], live_metrics, pipeline_metrics,
@@ -61,7 +61,7 @@ def build(scored: pd.DataFrame, cfg: dict, live_metrics: dict, pipeline_metrics:
         json.dumps(site_data.history_doc(history, data["generated_at_utc"]), separators=(",", ":")))
     (out_dir / "data.csv").write_text(site_data.board_csv(data))
     (out_dir / "badge.json").write_text(json.dumps(site_data.badge(data)))
-    (out_dir / "status.json").write_text(json.dumps(site_data.status(data), indent=1))
+    (out_dir / "status.json").write_text(json.dumps(site_data.status(data, skipped), indent=1))
     page = out_dir / "index.html"
     page.write_text(site_render.render(data))
     (out_dir / "404.html").write_text(site_render.render_404())
@@ -83,7 +83,7 @@ def main() -> Path:
                          + (f" Left out: {why}." if why else ""))
     now = datetime.now(timezone.utc)
     return build(scored, load_config(), live_metrics, _read_json(PIPELINE_METRICS), OUT, now,
-                 read_history(now), read_what_if(scored))
+                 read_history(now), read_what_if(scored), scored.attrs.get("skipped"))
 
 
 if __name__ == "__main__":

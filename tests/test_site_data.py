@@ -492,3 +492,10 @@ def test_scenarios_are_passed_through_and_default_to_empty():
     case = [{"hub": "ATL", "now_pct": 12, "now_level": "Low", "cases": []}]
     assert sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t", None, None, case)["scenarios"] == case
     assert sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t")["scenarios"] == []
+
+
+def test_status_lists_why_hubs_were_skipped_sorted_by_hub():
+    d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t")
+    s = sd.status(d, {"SEA": ["report is 5.0 hours old"], "DFW": ["temp_f is 999, outside -80 to 135"]})
+    assert list(s["skipped"]) == ["DFW", "SEA"] and s["skipped"]["SEA"] == ["report is 5.0 hours old"]
+    assert sd.status(d)["skipped"] == {}

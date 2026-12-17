@@ -189,3 +189,9 @@ def test_main_says_why_hubs_were_left_out_when_none_could_be_scored(monkeypatch,
     monkeypatch.setattr(live_score, "run", lambda: empty)
     with pytest.raises(SystemExit, match="Left out: ATL: report is 5.0 hours old"):
         sb.main()
+
+
+def test_build_records_skipped_hubs_in_status_json(tmp_path):
+    cfg = {"airlines": [{"name": "Delta", "hub": "ATL"}]}
+    sb.build(scored(), cfg, LIVE, PIPE, tmp_path, skipped={"DFW": ["report is 6.0 hours old"]})
+    assert json.loads((tmp_path / "status.json").read_text())["skipped"] == {"DFW": ["report is 6.0 hours old"]}
