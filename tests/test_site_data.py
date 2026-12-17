@@ -59,7 +59,7 @@ def test_per_flight_numbers_and_missing_baseline():
 def test_assemble_has_every_section():
     d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08T18:00:00Z")
     assert set(d) == {"schema_version", "generated_at_utc", "board", "highest", "bands", "missing", "live_model", "network", "hubs", "conditions", "day_strip",
-                    "calibration", "per_flight"}
+                    "scenarios", "calibration", "per_flight"}
     assert d["live_model"]["auc"] == 0.725
 
 
@@ -486,3 +486,9 @@ def test_status_is_small_json():
     import json
     raw = json.dumps(sd.status(sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t")))
     assert len(raw) < 500 and json.loads(raw)["schema_version"] == 1
+
+
+def test_scenarios_are_passed_through_and_default_to_empty():
+    case = [{"hub": "ATL", "now_pct": 12, "now_level": "Low", "cases": []}]
+    assert sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t", None, None, case)["scenarios"] == case
+    assert sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t")["scenarios"] == []

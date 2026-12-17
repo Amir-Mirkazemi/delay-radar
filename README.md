@@ -131,6 +131,7 @@ Every page build also writes `data.json` next to the page: https://amir-mirkazem
 | `hubs` | One entry per scored hub for the map: `hub`, `city`, `lat`, `lon`, `airlines`, its worst `pct` and `level`, and `faa_program`. Needs the `airports` section of `config.yaml` |
 | `conditions` | Current weather per hub in plain words: `category` (VFR, MVFR, IFR or LIFR), `summary`, up to three `watch` items and the raw `temp_f`, `vis_mi`, `wind_kt`, `gust_kt`, `ceiling_ft`, `thunder`. Empty when the scored table has no weather |
 | `day_strip` | One entry per hub with 24 hourly cells (`start_utc`, `pct`, `level`): the worst reading logged in that hour, `null` for an hour with no reading; empty until the log has history |
+| `scenarios` | The what-if table: per hub, its worst reading `now_pct` and the model's answer under made-up weather (`cases`: `clear`, `fog`, `gusts`, `storm`, each with `pct`, `level` and `change` in points). Not a forecast. Empty when the model cannot be loaded |
 | `calibration` | Predicted against observed late share, with the number of flights |
 | `per_flight` | The sharper model's tested accuracies (null if not available) |
 

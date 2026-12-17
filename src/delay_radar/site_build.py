@@ -10,7 +10,7 @@ from pathlib import Path
 import pandas as pd
 
 from delay_radar import history as hist
-from delay_radar import live_score, site_data, site_render
+from delay_radar import live_model, live_score, scenarios, site_data, site_render
 from delay_radar.config import ROOT, load_config, log_path
 
 OUT = ROOT / "site" / "public"
@@ -40,12 +40,22 @@ def read_history(now: datetime, path: Path | None = None) -> dict:
         return {}
 
 
+def read_what_if(scored: pd.DataFrame) -> list:
+    """The made-up-weather table. A bonus like the charts: if the saved model cannot be loaded or
+    scored here, the page still builds, just without it."""
+    try:
+        return scenarios.for_scored(live_model.load_bundle(), scored)
+    except Exception:       # noqa: BLE001 - any failure here must never stop the page being published
+        return []
+
+
 def build(scored: pd.DataFrame, cfg: dict, live_metrics: dict, pipeline_metrics: dict | None,
-          out_dir: Path = OUT, now: datetime | None = None, history: dict | None = None) -> Path:
+          out_dir: Path = OUT, now: datetime | None = None, history: dict | None = None,
+          what_if: list | None = None) -> Path:
     now = now or datetime.now(timezone.utc)
     out_dir.mkdir(parents=True, exist_ok=True)
     data = site_data.assemble(scored, cfg["airlines"], live_metrics, pipeline_metrics,
-                              now.strftime("%Y-%m-%d %H:%M"), history, cfg.get("airports"))
+                              now.strftime("%Y-%m-%d %H:%M"), history, cfg.get("airports"), what_if)
     (out_dir / "data.json").write_text(json.dumps(data, indent=2))
     (out_dir / "history.json").write_text(
         json.dumps(site_data.history_doc(history, data["generated_at_utc"]), separators=(",", ":")))
@@ -71,7 +81,7 @@ def main() -> Path:
         raise SystemExit("No current weather for any hub; keeping the previous page.")
     now = datetime.now(timezone.utc)
     return build(scored, load_config(), live_metrics, _read_json(PIPELINE_METRICS), OUT, now,
-                 read_history(now))
+                 read_history(now), read_what_if(scored))
 
 
 if __name__ == "__main__":

@@ -160,3 +160,19 @@ def test_build_writes_status_json_next_to_the_page(tmp_path):
     sb.build(scored(), cfg, LIVE, PIPE, tmp_path)
     s = json.loads((tmp_path / "status.json").read_text())
     assert s["ok"] is True and s["hubs_scored"] == 1 and s["readings"] == 2
+
+
+def test_build_publishes_the_what_if_table_it_is_given(tmp_path):
+    cfg = {"airlines": [{"name": "Delta", "hub": "ATL"}]}
+    table = [{"hub": "ATL", "now_pct": 12, "now_level": "Low",
+              "cases": [{"key": "storm", "label": "Thunderstorm", "pct": 40, "level": "High", "change": 28}]}]
+    sb.build(scored(), cfg, LIVE, PIPE, tmp_path, what_if=table)
+    assert json.loads((tmp_path / "data.json").read_text())["scenarios"] == table
+
+
+def test_what_if_failure_never_stops_the_page(monkeypatch):
+    from delay_radar import live_model
+    def boom(*a, **k):
+        raise RuntimeError("scikit-learn mismatch")
+    monkeypatch.setattr(live_model, "load_bundle", boom)
+    assert sb.read_what_if(scored()) == []
