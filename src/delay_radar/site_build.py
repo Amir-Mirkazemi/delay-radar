@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from delay_radar import contracts
 from delay_radar import history as hist
 from delay_radar import live_model, live_score, scenarios, site_data, site_render
 from delay_radar.config import ROOT, load_config, log_path
@@ -56,12 +57,17 @@ def build(scored: pd.DataFrame, cfg: dict, live_metrics: dict, pipeline_metrics:
     out_dir.mkdir(parents=True, exist_ok=True)
     data = site_data.assemble(scored, cfg["airlines"], live_metrics, pipeline_metrics,
                               now.strftime("%Y-%m-%d %H:%M"), history, cfg.get("airports"), what_if)
+    history_doc = site_data.history_doc(history, data["generated_at_utc"])
+    status = site_data.status(data, skipped)
+    # Check every JSON file before writing any of them, so a bad build leaves the old site alone.
+    contracts.require({"data.json": json.loads(json.dumps(data)),
+                       "history.json": json.loads(json.dumps(history_doc)),
+                       "status.json": json.loads(json.dumps(status))})
     (out_dir / "data.json").write_text(json.dumps(data, indent=2))
-    (out_dir / "history.json").write_text(
-        json.dumps(site_data.history_doc(history, data["generated_at_utc"]), separators=(",", ":")))
+    (out_dir / "history.json").write_text(json.dumps(history_doc, separators=(",", ":")))
     (out_dir / "data.csv").write_text(site_data.board_csv(data))
     (out_dir / "badge.json").write_text(json.dumps(site_data.badge(data)))
-    (out_dir / "status.json").write_text(json.dumps(site_data.status(data, skipped), indent=1))
+    (out_dir / "status.json").write_text(json.dumps(status, indent=1))
     page = out_dir / "index.html"
     page.write_text(site_render.render(data))
     (out_dir / "404.html").write_text(site_render.render_404())

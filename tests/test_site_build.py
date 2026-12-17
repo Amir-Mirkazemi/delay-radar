@@ -1,3 +1,4 @@
+import pytest
 import json
 from datetime import datetime, timezone
 
@@ -195,3 +196,28 @@ def test_build_records_skipped_hubs_in_status_json(tmp_path):
     cfg = {"airlines": [{"name": "Delta", "hub": "ATL"}]}
     sb.build(scored(), cfg, LIVE, PIPE, tmp_path, skipped={"DFW": ["report is 6.0 hours old"]})
     assert json.loads((tmp_path / "status.json").read_text())["skipped"] == {"DFW": ["report is 6.0 hours old"]}
+
+
+def test_a_build_that_breaks_the_contract_writes_nothing(tmp_path, monkeypatch):
+    from delay_radar import contracts
+    cfg = {"airlines": [{"name": "Delta", "hub": "ATL"}]}
+    real = sb.site_data.assemble
+
+    def broken(*a, **k):
+        d = real(*a, **k)
+        d["board"][0]["departure"]["pct"] = 250
+        del d["bands"]
+        return d
+    monkeypatch.setattr(sb.site_data, "assemble", broken)
+    with pytest.raises(contracts.ContractError) as e:
+        sb.build(scored(), cfg, LIVE, PIPE, tmp_path)
+    assert "Refusing to publish" in str(e.value) and "bands: missing" in str(e.value)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_a_good_build_still_passes_the_contract_with_what_if_rows(tmp_path):
+    cfg = {"airlines": [{"name": "Delta", "hub": "ATL"}]}
+    table = [{"hub": "ATL", "now_pct": 12, "now_level": "Low",
+              "cases": [{"key": "storm", "label": "Thunderstorm", "pct": 40, "level": "High", "change": 28}]}]
+    sb.build(scored(), cfg, LIVE, PIPE, tmp_path, what_if=table, skipped={"DFW": ["stale"]})
+    assert (tmp_path / "index.html").exists()

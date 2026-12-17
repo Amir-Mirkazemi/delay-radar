@@ -139,3 +139,15 @@ def problems(value, spec, path: str = "$") -> list[str]:
 def check(name: str, value) -> list[str]:
     """Problems with one of the published files, by file name."""
     return problems(value, FILES[name], name)
+
+
+class ContractError(ValueError):
+    """A file the build was about to publish does not meet its contract."""
+
+
+def require(files: dict) -> None:
+    """Raise ContractError listing every problem in `files` (name -> parsed JSON), or return quietly."""
+    found = [p for name, value in files.items() for p in check(name, value)]
+    if found:
+        shown = "; ".join(found[:8]) + (f"; and {len(found) - 8} more" if len(found) > 8 else "")
+        raise ContractError(f"Refusing to publish: {shown}")

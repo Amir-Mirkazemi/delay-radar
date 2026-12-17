@@ -86,3 +86,12 @@ def test_conditions_and_what_if_rows_are_checked_when_present():
     d["scenarios"][0]["cases"][0]["change"] = 1.5
     found = c.check("data.json", d)
     assert len(found) == 2 and any("conditions.ATL.watch" in p for p in found)
+
+
+def test_require_lists_problems_together_and_caps_the_message():
+    d = data()
+    d["board"] = [dict(d["board"][0], local_hour=99) for _ in range(12)]
+    with pytest.raises(c.ContractError) as e:
+        c.require({"data.json": d})
+    assert "and 4 more" in str(e.value)
+    c.require({"data.json": data()})                      # a good file returns quietly
