@@ -83,6 +83,7 @@ STATUS = {
     "schema_version": OneOf((1,)), "generated_at_utc": STR, "ok": BOOL,
     "level": Maybe(LEVEL), "average_pct": Maybe(PCT), "hubs_scored": INT, "readings": INT,
     "history_points": INT, "missing": ListOf(STR), "skipped": MapOf(ListOf(STR)),
+    "build": {"commit": Maybe(STR)},
 }
 
 FILES = {"data.json": DATA, "history.json": HISTORY, "status.json": STATUS}

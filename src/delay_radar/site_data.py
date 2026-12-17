@@ -295,12 +295,13 @@ def board_csv(data: dict) -> str:
 BADGE_COLORS = {"Low": "brightgreen", "Moderate": "yellow", "High": "red"}
 
 
-def status(data: dict, skipped: dict | None = None) -> dict:
+def status(data: dict, skipped: dict | None = None, commit: str | None = None) -> dict:
     """A tiny health summary for monitors and scripts: did this build score anything, and how much?
 
     `ok` is false when no hub could be scored, so a check can alert on it without parsing the page.
     `skipped` says why a hub was left out (hub -> reasons), so a monitor can tell a stalled weather
-    feed from a hub that simply had no report."""
+    feed from a hub that simply had no report. `build.commit` is the short code version that made
+    this build (null when run locally), so a bad page can be traced to the change that produced it."""
     n = data.get("network")
     return {"schema_version": SCHEMA_VERSION, "generated_at_utc": data["generated_at_utc"],
             "ok": bool(n), "level": n["level"] if n else None,
@@ -309,7 +310,8 @@ def status(data: dict, skipped: dict | None = None) -> dict:
             "readings": n["readings"] if n else 0,
             "history_points": len(n["trend"]) if n else 0,
             "missing": data.get("missing", []),
-            "skipped": {h: list(r) for h, r in sorted((skipped or {}).items())}}
+            "skipped": {h: list(r) for h, r in sorted((skipped or {}).items())},
+            "build": {"commit": commit or None}}
 
 
 def badge(data: dict) -> dict:

@@ -50,15 +50,22 @@ def read_what_if(scored: pd.DataFrame) -> list:
         return []
 
 
+def commit_id(env=os.environ) -> str | None:
+    """The short id of the code that is building, from GitHub Actions' GITHUB_SHA; None when run locally."""
+    sha = (env.get("GITHUB_SHA") or "").strip()
+    return sha[:7] if sha and all(c in "0123456789abcdef" for c in sha.lower()) else None
+
+
 def build(scored: pd.DataFrame, cfg: dict, live_metrics: dict, pipeline_metrics: dict | None,
           out_dir: Path = OUT, now: datetime | None = None, history: dict | None = None,
-          what_if: list | None = None, skipped: dict | None = None) -> Path:
+          what_if: list | None = None, skipped: dict | None = None,
+          commit: str | None = None) -> Path:
     now = now or datetime.now(timezone.utc)
     out_dir.mkdir(parents=True, exist_ok=True)
     data = site_data.assemble(scored, cfg["airlines"], live_metrics, pipeline_metrics,
                               now.strftime("%Y-%m-%d %H:%M"), history, cfg.get("airports"), what_if)
     history_doc = site_data.history_doc(history, data["generated_at_utc"])
-    status = site_data.status(data, skipped)
+    status = site_data.status(data, skipped, commit)
     # Check every JSON file before writing any of them, so a bad build leaves the old site alone.
     contracts.require({"data.json": json.loads(json.dumps(data)),
                        "history.json": json.loads(json.dumps(history_doc)),
@@ -89,7 +96,7 @@ def main() -> Path:
                          + (f" Left out: {why}." if why else ""))
     now = datetime.now(timezone.utc)
     return build(scored, load_config(), live_metrics, _read_json(PIPELINE_METRICS), OUT, now,
-                 read_history(now), read_what_if(scored), scored.attrs.get("skipped"))
+                 read_history(now), read_what_if(scored), scored.attrs.get("skipped"), commit_id())
 
 
 if __name__ == "__main__":

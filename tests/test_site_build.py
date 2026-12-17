@@ -221,3 +221,17 @@ def test_a_good_build_still_passes_the_contract_with_what_if_rows(tmp_path):
               "cases": [{"key": "storm", "label": "Thunderstorm", "pct": 40, "level": "High", "change": 28}]}]
     sb.build(scored(), cfg, LIVE, PIPE, tmp_path, what_if=table, skipped={"DFW": ["stale"]})
     assert (tmp_path / "index.html").exists()
+
+
+def test_commit_id_is_the_short_sha_or_none():
+    assert sb.commit_id({"GITHUB_SHA": "0983a09ABCDEF1234567890abcdef1234567890"}) == "0983a09"
+    assert sb.commit_id({}) is None and sb.commit_id({"GITHUB_SHA": ""}) is None
+    assert sb.commit_id({"GITHUB_SHA": "not a sha"}) is None
+
+
+def test_status_json_records_the_commit_that_built_it(tmp_path):
+    cfg = {"airlines": [{"name": "Delta", "hub": "ATL"}]}
+    sb.build(scored(), cfg, LIVE, PIPE, tmp_path, commit="0983a09")
+    assert json.loads((tmp_path / "status.json").read_text())["build"] == {"commit": "0983a09"}
+    sb.build(scored(), cfg, LIVE, PIPE, tmp_path)
+    assert json.loads((tmp_path / "status.json").read_text())["build"] == {"commit": None}

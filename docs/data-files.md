@@ -133,3 +133,5 @@ you need and ignore the rest. Inside a list, a path such as `board.departure.pct
 | `history_points` | whole number |
 | `missing` | list of text |
 | `skipped` | object keyed by name, each list of text |
+| `build` | object |
+| `build.commit` | text or null |

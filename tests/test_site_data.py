@@ -511,3 +511,9 @@ def test_conditions_say_when_the_weather_report_was_made():
     assert sd.conditions(frame)["ATL"]["observed_utc"] == "2026-12-16T19:53:00Z"
     frame["obs_utc"] = None
     assert sd.conditions(frame)["ATL"]["observed_utc"] is None
+
+
+def test_status_carries_the_build_commit_when_given():
+    d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t")
+    assert sd.status(d, commit="abc1234")["build"] == {"commit": "abc1234"}
+    assert sd.status(d)["build"] == {"commit": None} and sd.status(d, commit="")["build"] == {"commit": None}
