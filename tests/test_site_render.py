@@ -490,3 +490,21 @@ def test_gap_words_only_speak_when_the_gap_is_a_real_number():
     assert sr.gap_words(0.5) == ", within 0.5 points on average" and sr.gap_words(1) == ", within 1 point on average"
     for odd in (None, "x", True, float("nan"), -1):
         assert sr.gap_words(odd) == ""
+
+
+def test_day_peak_names_the_busiest_hour_and_stays_quiet_with_no_readings():
+    hours = [{"start_utc": "2026-12-16T10:00Z", "pct": 12, "level": "Low"},
+             {"start_utc": "2026-12-16T11:00Z", "pct": None, "level": None},
+             {"start_utc": "2026-12-16T12:00Z", "pct": 34, "level": "High"},
+             {"start_utc": "2026-12-16T13:00Z", "pct": 34, "level": "High"}]
+    assert sr.day_peak(hours) == "peak 34% at 13:00"
+    assert sr.day_peak([{"start_utc": "2026-12-16T10:00Z", "pct": None, "level": None}]) == ""
+    assert sr.day_peak([]) == ""
+
+
+def test_each_day_strip_shows_its_peak_in_words():
+    strip = {"hub": "ATL", "airline": "Delta", "hours": [
+        {"start_utc": "2026-12-16T10:00Z", "pct": 12, "level": "Low"},
+        {"start_utc": "2026-12-16T11:00Z", "pct": 27, "level": "Moderate"}]}
+    html = sr.day_strips([strip])
+    assert '<span class="peak">peak 27% at 11:00</span>' in html

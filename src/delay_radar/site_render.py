@@ -84,8 +84,10 @@ p{margin:0 0 12px;max-width:68ch}
 .cat.Low:before{background:var(--low)}.cat.Moderate:before{background:var(--mid)}.cat.High:before{background:var(--high)}
 .watch{margin-top:2px;color:var(--text);font-size:.8rem}
 .strips{margin:14px 0 6px}
-.strip{display:grid;grid-template-columns:48px 1fr;gap:10px;align-items:center;margin:4px 0}
+.strip{display:grid;grid-template-columns:48px 1fr 84px;gap:10px;align-items:center;margin:4px 0}
 .hub2{font:700 .9rem ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.peak{font-size:.78rem;color:var(--muted);text-align:right;white-space:nowrap}
+@media(max-width:480px){.strip{grid-template-columns:48px 1fr}.peak{grid-column:2;text-align:left}}
 .cells{display:grid;grid-template-columns:repeat(24,1fr);gap:2px}
 .cells i{display:block;height:18px;border-radius:2px;background:var(--line)}
 .cells i.Low{background:var(--low)}.cells i.Moderate{background:var(--mid)}.cells i.High{background:var(--high)}
@@ -256,6 +258,17 @@ def _legend(bands: dict | None) -> str:
             f'<li class="High">High: {hi}% or more</li></ul>')
 
 
+def day_peak(hours: list[dict]) -> str:
+    """'peak 34%' for the busiest hour in the strip (the latest one if tied), or '' when none had a reading.
+
+    The number repeats what the colors say, so the strip reads without relying on color alone."""
+    known = [(h["pct"], h["start_utc"]) for h in hours if h["pct"] is not None]
+    if not known:
+        return ""
+    best = max(known, key=lambda k: (k[0], k[1]))
+    return f"peak {int(best[0])}% at {best[1][11:13]}:00"
+
+
 def day_strips(strips: list[dict] | None) -> str:
     """A row of 24 hour-cells per hub, colored by the worst risk that hour. Left out with no history."""
     if not strips:
@@ -272,7 +285,8 @@ def day_strips(strips: list[dict] | None) -> str:
         label = (f'{st["airline"]} at {st["hub"]}: highest reading in the last 24 hours {max(known)}%, '
                  f'lowest hourly peak {min(known)}%')
         rows += (f'<div class="strip" role="img" aria-label="{escape(label)}"><span class="hub2">'
-                 f'{escape(st["hub"])}</span><span class="cells">{cells}</span></div>')
+                 f'{escape(st["hub"])}</span><span class="cells">{cells}</span>'
+                 f'<span class="peak">{day_peak(st["hours"])}</span></div>')
     return ('<h2>The last 24 hours</h2><p>Each square is one hour, oldest on the left. The color is the '
             'worst departure or arrival risk logged in that hour.</p>'
             f'<div class="strips">{rows}</div>')
