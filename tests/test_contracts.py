@@ -95,3 +95,25 @@ def test_require_lists_problems_together_and_caps_the_message():
         c.require({"data.json": d})
     assert "and 4 more" in str(e.value)
     c.require({"data.json": data()})                      # a good file returns quietly
+
+
+def test_docs_data_files_is_current_with_the_contract():
+    from pathlib import Path
+    doc = Path(__file__).resolve().parents[1] / "docs" / "data-files.md"
+    if not doc.exists():
+        pytest.skip("docs are not in the Docker image")
+    assert doc.read_text() == c.markdown(), "run: PYTHONPATH=src python -m delay_radar.contracts"
+
+
+def test_the_generated_doc_names_every_top_level_key_of_every_file():
+    text = c.markdown()
+    for name, spec in c.FILES.items():
+        assert f"## {name}" in text
+        for key in spec:
+            assert f"| `{key}` |" in text
+
+
+def test_describe_reads_in_plain_words():
+    assert c.describe(c.Maybe(c.INT)) == "whole number or null"
+    assert c.describe(c.ListOf(c.STR)) == "list of text"
+    assert c.describe(c.MapOf(c.ListOf(c.STR))) == "object keyed by name, each list of text"

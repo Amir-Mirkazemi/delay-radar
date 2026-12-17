@@ -151,3 +151,53 @@ def require(files: dict) -> None:
     if found:
         shown = "; ".join(found[:8]) + (f"; and {len(found) - 8} more" if len(found) > 8 else "")
         raise ContractError(f"Refusing to publish: {shown}")
+
+
+def describe(spec) -> str:
+    """A spec as short words for a table: 'whole number', 'one of Low, Moderate, High', 'list of text'."""
+    if isinstance(spec, Maybe):
+        return describe(spec.item) + " or null"
+    if isinstance(spec, OneOf):
+        return "one of " + ", ".join(str(c) for c in spec.choices)
+    if isinstance(spec, Range):
+        return f"number from {spec.low:g} to {spec.high:g}"
+    if isinstance(spec, ListOf):
+        return "list of " + (describe(spec.item) if not isinstance(spec.item, dict) else "objects")
+    if isinstance(spec, MapOf):
+        return "object keyed by name, each " + (describe(spec.value) if not isinstance(spec.value, dict) else "an object")
+    if isinstance(spec, dict):
+        return "object"
+    return {INT: "whole number", STR: "text", BOOL: "true or false", NUM: "number"}[spec]
+
+
+def _rows(spec, path: str, out: list) -> None:
+    inner = spec
+    while isinstance(inner, (Maybe, ListOf, MapOf)):
+        inner = inner.item if not isinstance(inner, MapOf) else inner.value
+    if isinstance(inner, dict):
+        for key, sub in inner.items():
+            out.append((f"{path}.{key}" if path else key, describe(sub)))
+            _rows(sub, f"{path}.{key}" if path else key, out)
+
+
+def markdown() -> str:
+    """docs/data-files.md, generated so it cannot drift from what the build enforces."""
+    lines = ["# The published data files", "",
+             "Generated from `src/delay_radar/contracts.py` by `python -m delay_radar.contracts`; do not edit by hand.",
+             "The build checks every file below before it writes anything, so a file that is published meets this.",
+             "Extra keys may appear (the files grow additively under the same `schema_version`), so read the keys",
+             "you need and ignore the rest. Inside a list, a path such as `board.departure.pct` means each item's `departure.pct`.", ""]
+    for name, spec in FILES.items():
+        rows: list = []
+        _rows(spec, "", rows)
+        lines += [f"## {name}", "", "| Key | Type |", "|---|---|"]
+        lines += [f"| `{k}` | {t} |" for k, t in rows]
+        lines.append("")
+    return "\n".join(lines)
+
+
+if __name__ == "__main__":
+    from pathlib import Path
+    target = Path(__file__).resolve().parents[2] / "docs" / "data-files.md"
+    target.write_text(markdown())
+    print(f"Wrote {target}")
