@@ -2,6 +2,26 @@
 
 Notable changes, newest first. Dates are when the change was made.
 
+## 2026-12-16: a what-if table, safer builds and more checks
+
+**Page and data**
+- A what-if table: each hub's reading now, and what the live model says under calm weather, fog, strong gusts and a thunderstorm. These are made-up situations, not forecasts. `make what-if` shows the same table in a terminal.
+- Each weather note says when the report was made. `data.json` gains `scenarios`, `calibration_gap` (how far off the readings were on average, in points) and `observed_utc` inside `conditions`.
+- Each hub's 24-hour strip ends with its peak in words, and Moderate and High map pins carry a bar or an exclamation mark, so neither depends on color alone.
+- The footer links the commit that built the page. `status.json` gains `skipped` (why a hub was left out) and `build.commit`.
+
+**Safer builds**
+- A hub whose weather report is garbled, impossible or more than three hours old is left off the board instead of being scored on bad input, and the reason is printed and recorded.
+- Weather and FAA requests retry dropped connections and 5xx answers with growing waits.
+- `data.json`, `history.json` and `status.json` are checked against a written contract before anything is written; a violation fails the run and the old page stays up. Files are written atomically after everything has rendered.
+- Every workflow job has a timeout.
+
+**Checks and docs**
+- `make log-check` finds bad rows, duplicates, gaps and silent hubs in the prediction log; `make log-drift` flags shifted or frozen model outputs; `make check` runs what CI runs.
+- Generated and tested documents: `docs/data-files.md` (from the contract), `docs/model-card.md` (from the model's metrics, with its limits), plus `docs/architecture.md` and `docs/runbook.md`, whose file and command names are checked against the repo.
+- The page-size test now includes the what-if table; the worst case is about 46 KB of the 48 KB budget.
+- The model itself is unchanged. Nothing here claims it predicts better.
+
 ## 2026-12-14: a map, a landing plane and weather in words
 
 **Page and data**

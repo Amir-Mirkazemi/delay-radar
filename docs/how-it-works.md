@@ -53,6 +53,12 @@ live model is exactly the one described above.
 - It is a gauge of the conditions, not a promise about your flight.
 - Colors: under 15% is low, 15% to 29% moderate, 30% or more high.
 
+## What would change the number?
+
+The what-if table keeps everything about a reading the same (airline, direction, hour of day) and swaps
+in made-up weather: clear and calm, dense fog, strong gusts, a thunderstorm. It shows the model's own
+answer, so you can see what it has learned. It is not a forecast of any of those.
+
 ## What keeps it running
 
 - The page is rebuilt every 30 minutes by a scheduled GitHub Actions workflow.
@@ -60,4 +66,8 @@ live model is exactly the one described above.
   the owner) if it is more than three hours old.
 - A monthly Airflow pipeline downloads new BTS data, checks it, retrains the model, and only replaces
   the current model if the new one is not worse.
+- Before a number is scored, its weather report is checked: an impossible value or a report more than
+  three hours old leaves that hub off the page rather than giving it a made-up number.
+- Before the files are published, they are checked against a written contract. If anything is wrong the
+  run fails and the previous page stays up.
 - The tests check the parsers, the data checks, the page and the README itself.
