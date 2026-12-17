@@ -147,6 +147,8 @@ The build also writes `status.json`, a tiny health summary (`ok` is false when n
 
 Each scheduled run also prints the board on its GitHub Actions summary page, so you can read the latest scores without opening the site.
 
+**Is the log healthy?** `make log-check` (or `python -m delay_radar.log_check path/to/log.csv`) reads the prediction log and reports unusable rows, repeated readings, gaps of more than 90 minutes between runs and hubs missing from the newest run. It exits 1 when it finds a problem and never changes the file.
+
 **Is it still updating?** `.github/workflows/freshness.yml` runs hourly and checks the published `data.json`. If the last build is more than three hours old it fails, and GitHub emails the repo owner. The same check runs locally with `PYTHONPATH=src python -m delay_radar.freshness`.
 
 ## Layout
@@ -163,6 +165,7 @@ Each scheduled run also prints the board on its GitHub Actions summary page, so 
 - `src/delay_radar/pipeline.py` the pipeline steps; `dags/` the Airflow DAG
 - `src/delay_radar/live_model.py`, `live_score.py`, `monitor.py` weather-only model, live scoring with prediction log, accuracy monitor
 - `src/delay_radar/site_data.py`, `site_render.py`, `site_build.py` the live page
+- `src/delay_radar/log_check.py` check the prediction log for damage and gaps
 - `src/delay_radar/freshness.py` check that the published page was rebuilt recently
 - `.github/workflows/ci.yml` lint, tests and Docker build on every push; `live.yml` rebuilds the page every 30 minutes; `freshness.yml` checks it hourly; `.github/dependabot.yml` weekly update PRs, `.github/ISSUE_TEMPLATE/` a bug-report form and `.github/pull_request_template.md` a checklist
 - `docs/` a plain-words explanation of the model and a how-to guide, `CHANGELOG.md` what changed and when, `Makefile` shortcuts for the common commands, `CONTRIBUTING.md` how to work on it
@@ -174,7 +177,7 @@ Each scheduled run also prints the board on its GitHub Actions summary page, so 
     pip install -r requirements.txt
     pytest
 
-Shortcuts: `make test`, `make lint`, `make site` (build the page), `make serve` (build it and open it at http://localhost:8000), `make live-model`, `make live-compare`, `make what-if`, `make freshness`. `make help` lists them all.
+Shortcuts: `make test`, `make lint`, `make site` (build the page), `make serve` (build it and open it at http://localhost:8000), `make live-model`, `make live-compare`, `make what-if`, `make log-check`, `make freshness`. `make help` lists them all.
 
 Data downloads (BTS zips go in `data/raw/`; weather via `fetch_weather.py`), then:
 

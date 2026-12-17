@@ -66,3 +66,12 @@ def test_main_exits_nonzero_only_when_there_is_a_problem(tmp_path, capsys):
     with pytest.raises(SystemExit) as e:
         lc.main([str(tmp_path / "none.csv")])
     assert e.value.code == 0
+
+
+def test_make_log_check_and_readme_mention_it():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    if not (root / "Makefile").exists():
+        pytest.skip("repo-only files are not in the Docker image")
+    assert "log-check:" in (root / "Makefile").read_text()
+    assert "make log-check" in (root / "README.md").read_text()
