@@ -1,0 +1,68 @@
+# Architecture
+
+How the pieces fit, from raw feeds to the published page. Every module is named once below;
+a test checks that each file mentioned exists and that no module in `src/delay_radar` is left out.
+
+```mermaid
+flowchart LR
+  subgraph feeds[Live feeds]
+    M[NOAA METAR]
+    F[FAA airport status]
+  end
+  subgraph live[Every 30 minutes, GitHub Actions]
+    G[live_checks: drop garbled or stale reports]
+    S[live_score: score each hub, airline and direction]
+    W[scenarios: what-if weather]
+    B[site_build: assemble, check the contract, write files]
+  end
+  subgraph out[Published to GitHub Pages]
+    P[index.html]
+    D[data.json, history.json, status.json, data.csv, badge.json]
+  end
+  L[(history/log.csv on the live-data branch)]
+  M --> G --> S
+  F --> S
+  S --> B
+  S --> L
+  W --> B
+  B --> P
+  B --> D
+  L --> B
+```
+
+## Feeds and cleaning
+
+- `src/delay_radar/ingest/metar.py` current weather per hub; `faa.py` airport programs and closures.
+- `src/delay_radar/ingest/http.py` one GET helper that retries dropped connections and 5xx answers.
+- `src/delay_radar/ingest/raw.py` saves each raw response; `iem.py`, `bts.py`, `bts_download.py` and `opensky.py` feed training and research, not the live page.
+- `src/delay_radar/live_checks.py` rejects impossible or old weather so a hub is left off rather than scored on bad input.
+
+## Scoring
+
+- `src/delay_radar/live_features.py` extra weather features tested as candidates for the model.
+- `src/delay_radar/live_model.py` trains and loads the weather-only model; `live_compare.py` tests candidate features on a future test set.
+- `src/delay_radar/live_score.py` turns the feeds into one risk per hub, airline and direction, and appends to the log.
+- `src/delay_radar/scenarios.py` asks the same model the same question under made-up weather.
+- `src/delay_radar/train_baseline.py` and `build_dataset.py` the offline per-flight model and its training table; `retrain.py` retrains it and records how good it is; `improve.py` and `tune.py` compare ideas on a strict future test.
+- `src/delay_radar/pipeline.py` the monthly refresh as plain functions that the Airflow DAG wires together.
+- `src/delay_radar/fetch_weather.py` downloads a year of hourly weather per hub; `hub_traffic.py` builds hub-wide congestion from all airlines; `quality.py` runs data checks before any model is trained.
+
+## The page and its data
+
+- `src/delay_radar/site_data.py` builds `data.json` and its small companions from the scored table.
+- `src/delay_radar/contracts.py` the promised shape of those files; `site_build.py` checks it before writing anything.
+- `src/delay_radar/site_render.py`, `site_visuals.py`, `us_map.py` and `weather_words.py` turn the data into one self-contained HTML page with no scripts.
+- `src/delay_radar/history.py` reads the log into the 24-hour trends.
+- `src/delay_radar/config.py` loads `config.yaml`: hubs, airlines and where the log lives.
+
+## Watching it
+
+- `src/delay_radar/freshness.py` fails when the published page is old.
+- `src/delay_radar/log_check.py` and `log_drift.py` check the log and the model's outputs.
+- `src/delay_radar/monitor.py` compares logged predictions with what happened.
+- `src/delay_radar/model_card.py` writes `docs/model-card.md` from the model's own metrics.
+
+## Automation
+
+- `.github/workflows/live.yml` score and publish every 30 minutes; `freshness.yml` hourly staleness check; `ci.yml` lint, tests and Docker build.
+- `dags/delay_radar_monthly.py` the monthly refresh as an Airflow DAG (the 15th of each month).

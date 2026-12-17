@@ -43,6 +43,7 @@ def render(metrics: dict) -> str:
         "## What it is", "",
         "A gradient-boosted classifier (scikit-learn `HistGradientBoostingClassifier`) that gives the chance a flight "
         "is late, from the current weather report at the hub and the time of day, week and year. "
+        "\"Late\" means 15 or more minutes behind schedule, the US government (BTS) definition. "
         "It is scored every 30 minutes by GitHub Actions and published as one static page.", "",
         "## Inputs", "",
         "- Calendar and flight type: " + ", ".join(f"`{c}`" for c in live_model.CAT + live_model.NUM),

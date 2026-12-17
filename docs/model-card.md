@@ -4,7 +4,7 @@ Generated from `models/live.json` by `python -m delay_radar.model_card`; do not 
 
 ## What it is
 
-A gradient-boosted classifier (scikit-learn `HistGradientBoostingClassifier`) that gives the chance a flight is late, from the current weather report at the hub and the time of day, week and year. It is scored every 30 minutes by GitHub Actions and published as one static page.
+A gradient-boosted classifier (scikit-learn `HistGradientBoostingClassifier`) that gives the chance a flight is late, from the current weather report at the hub and the time of day, week and year. "Late" means 15 or more minutes behind schedule, the US government (BTS) definition. It is scored every 30 minutes by GitHub Actions and published as one static page.
 
 ## Inputs
 
