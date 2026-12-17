@@ -1,0 +1,43 @@
+# Runbook: when something looks wrong
+
+Start with what you can see, then follow the matching section. Commands run from the repo root;
+`make help` lists the shortcuts.
+
+## The page looks old
+
+1. Open `status.json` next to the page. `generated_at_utc` is the last good build; `build.commit` is the code that made it.
+2. In GitHub, open Actions, then the workflow "Live page". A red run says which step failed. The freshness workflow also emails the owner when the page is more than three hours old.
+3. Run `make freshness` to see the same check the hourly job runs.
+
+A failed run leaves the previous page up on purpose. A stale page is better than a blank or wrong one.
+
+## A run failed with "No current weather for any hub"
+
+The build found no usable weather. The message ends with `Left out:` and the reason for each hub.
+`report is N hours old` means NOAA stopped updating that station; `outside` means a value that cannot be real.
+Both usually fix themselves. If one hub stays out for a day, check its station on aviationweather.gov.
+
+## A run failed with "Refusing to publish"
+
+A file broke its contract (`src/delay_radar/contracts.py`, described in `docs/data-files.md`). The message gives the path of each
+problem, for example `data.json.board[0].departure.pct: 250 is outside 0 to 100`. Nothing was written, so the live site is untouched.
+Reproduce locally with `make site`.
+
+## Numbers look odd
+
+- `make what-if` shows what the model says for each hub under calm, fog, gusty and storm weather. A hub whose answer does not move is a hint that its weather input is stuck.
+- `make log-drift` flags a hub that gave the same number for twelve runs and compares recent outputs with earlier ones.
+- `make log-check` finds bad rows, gaps between runs and hubs missing from the newest run. Pass `ARGS=path/to/log.csv` to check a copy.
+
+The log lives on the `live-data` branch as `log.csv`; copy it down to check it locally.
+
+## The model needs retraining
+
+`make live-model` retrains the weather-only model from the training table and rewrites `models/live.json`.
+Then run `python -m delay_radar.model_card` so `docs/model-card.md` matches, and `python -m delay_radar.contracts` if the data files changed.
+`make live-compare` tests whether extra weather features help before you adopt them.
+
+## Before you push
+
+`make test` and `make lint` are what CI runs. The golden page test fails when the page's markup or styles change on purpose; regenerate it
+with `UPDATE_GOLDEN=1 make test` and read the diff before committing.

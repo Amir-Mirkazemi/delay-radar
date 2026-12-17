@@ -1,0 +1,35 @@
+import re
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+DOC = ROOT / "docs" / "runbook.md"
+pytestmark = pytest.mark.skipif(not DOC.exists() or not (ROOT / "Makefile").exists(),
+                                reason="repo-only files are not in the Docker image")
+
+
+def test_every_make_target_the_runbook_uses_exists():
+    targets = set(re.findall(r"^([a-z-]+):", (ROOT / "Makefile").read_text(), re.M))
+    used = set(re.findall(r"`make ([a-z-]+)", DOC.read_text()))
+    assert used and sorted(used - targets) == []
+
+
+def test_every_file_and_module_it_names_exists():
+    text = DOC.read_text()
+    for path in set(re.findall(r"`((?:src|docs|models)/[\w./-]+)`", text)):
+        assert (ROOT / path).exists(), path
+    for mod in set(re.findall(r"python -m (delay_radar\.\w+)", text)):
+        assert (ROOT / "src" / (mod.replace(".", "/") + ".py")).exists(), mod
+
+
+def test_it_names_the_workflow_and_branch_the_automation_really_uses():
+    live = (ROOT / ".github" / "workflows" / "live.yml").read_text()
+    assert "name: Live page" in live and "live-data" in live and "Live page" in DOC.read_text()
+    assert "live-data" in DOC.read_text()
+
+
+def test_the_error_messages_it_quotes_are_the_ones_the_code_raises():
+    src = (ROOT / "src" / "delay_radar" / "site_build.py").read_text() + (ROOT / "src" / "delay_radar" / "contracts.py").read_text()
+    for quoted in ("No current weather for any hub", "Refusing to publish", "Left out:"):
+        assert quoted in DOC.read_text() and quoted in src
