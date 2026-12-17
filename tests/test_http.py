@@ -70,3 +70,14 @@ def test_a_persistent_server_error_ends_as_an_http_error():
 def test_tries_below_one_is_rejected():
     with pytest.raises(ValueError):
         http.get_text("u", tries=0)
+
+
+def test_metar_and_faa_fetches_go_through_the_retrying_helper(monkeypatch, tmp_path):
+    from delay_radar.ingest import faa, metar
+    seen = []
+    monkeypatch.setattr(metar, "get_text", lambda url, params=None: seen.append((url, params)) or "[]")
+    monkeypatch.setattr(faa, "get_text", lambda url: seen.append((url, None)) or "<x/>")
+    monkeypatch.setattr(metar, "save_raw", lambda *a: None)
+    monkeypatch.setattr(faa, "save_raw", lambda *a: None)
+    assert metar.fetch(["KATL", "KSEA"]) == "[]" and faa.fetch() == "<x/>"
+    assert seen[0] == (metar.URL, {"ids": "KATL,KSEA", "format": "json"}) and seen[1][0] == faa.URL

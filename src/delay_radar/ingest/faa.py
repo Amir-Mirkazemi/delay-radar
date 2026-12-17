@@ -1,17 +1,16 @@
 """FAA NAS status (no key). Only airports with an active problem appear,
 so 'absent' must be treated as 'normal operations', not as missing data."""
 import xml.etree.ElementTree as ET
-import requests
+from delay_radar.ingest.http import get_text
 from delay_radar.ingest.raw import save_raw
 
 URL = "https://nasstatus.faa.gov/api/airport-status-information"
 
 
 def fetch() -> str:
-    r = requests.get(URL, timeout=30)
-    r.raise_for_status()
-    save_raw("faa", "nas", r.text)
-    return r.text
+    text = get_text(URL)
+    save_raw("faa", "nas", text)
+    return text
 
 
 def parse(xml_text: str) -> list[dict]:

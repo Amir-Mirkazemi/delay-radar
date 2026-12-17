@@ -1,6 +1,6 @@
 """NOAA Aviation Weather Center METAR (no key). https://aviationweather.gov/api/data"""
 import json
-import requests
+from delay_radar.ingest.http import get_text
 from delay_radar.ingest.raw import save_raw
 
 URL = "https://aviationweather.gov/api/data/metar"
@@ -8,10 +8,9 @@ FIELDS = ["icaoId", "obsTime", "temp", "dewp", "wdir", "wspd", "wgst", "visib", 
 
 
 def fetch(icao_ids: list[str]) -> str:
-    r = requests.get(URL, params={"ids": ",".join(icao_ids), "format": "json"}, timeout=30)
-    r.raise_for_status()
-    save_raw("metar", "_".join(icao_ids), r.text)
-    return r.text
+    text = get_text(URL, params={"ids": ",".join(icao_ids), "format": "json"})
+    save_raw("metar", "_".join(icao_ids), text)
+    return text
 
 
 def parse(text: str) -> list[dict]:
