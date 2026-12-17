@@ -50,6 +50,16 @@ def read_what_if(scored: pd.DataFrame) -> list:
         return []
 
 
+def write_atomic(path: Path, text: str) -> None:
+    """Write `text` so a reader never sees half a file: write beside it, then rename over it."""
+    tmp = path.with_name(f".{path.name}.tmp")
+    try:
+        tmp.write_text(text)
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
 def commit_id(env=os.environ) -> str | None:
     """The short id of the code that is building, from GitHub Actions' GITHUB_SHA; None when run locally."""
     sha = (env.get("GITHUB_SHA") or "").strip()
@@ -70,16 +80,19 @@ def build(scored: pd.DataFrame, cfg: dict, live_metrics: dict, pipeline_metrics:
     contracts.require({"data.json": json.loads(json.dumps(data)),
                        "history.json": json.loads(json.dumps(history_doc)),
                        "status.json": json.loads(json.dumps(status))})
-    (out_dir / "data.json").write_text(json.dumps(data, indent=2))
-    (out_dir / "history.json").write_text(json.dumps(history_doc, separators=(",", ":")))
-    (out_dir / "data.csv").write_text(site_data.board_csv(data))
-    (out_dir / "badge.json").write_text(json.dumps(site_data.badge(data)))
-    (out_dir / "status.json").write_text(json.dumps(status, indent=1))
+    # Render everything first, then write: a failure while rendering must not leave a half-new site.
+    files = {"data.json": json.dumps(data, indent=2),
+             "history.json": json.dumps(history_doc, separators=(",", ":")),
+             "data.csv": site_data.board_csv(data),
+             "badge.json": json.dumps(site_data.badge(data)),
+             "status.json": json.dumps(status, indent=1),
+             "index.html": site_render.render(data, commit),
+             "404.html": site_render.render_404(),
+             "robots.txt": site_render.ROBOTS,
+             "sitemap.xml": site_render.render_sitemap(now.strftime("%Y-%m-%d"))}
+    for name, text in files.items():
+        write_atomic(out_dir / name, text)
     page = out_dir / "index.html"
-    page.write_text(site_render.render(data, commit))
-    (out_dir / "404.html").write_text(site_render.render_404())
-    (out_dir / "robots.txt").write_text(site_render.ROBOTS)
-    (out_dir / "sitemap.xml").write_text(site_render.render_sitemap(now.strftime("%Y-%m-%d")))
     write_run_summary(data)
     return page
 

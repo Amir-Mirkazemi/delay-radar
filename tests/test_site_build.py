@@ -243,3 +243,41 @@ def test_the_page_footer_shows_the_build_commit(tmp_path):
     assert "/commit/0983a09" in (tmp_path / "index.html").read_text()
     sb.build(scored(), cfg, LIVE, PIPE, tmp_path)
     assert "/commit/" not in (tmp_path / "index.html").read_text()
+
+
+def test_write_atomic_replaces_the_file_and_leaves_no_temp_file(tmp_path):
+    target = tmp_path / "data.json"
+    target.write_text("old")
+    sb.write_atomic(target, "new")
+    assert target.read_text() == "new" and [p.name for p in tmp_path.iterdir()] == ["data.json"]
+
+
+def test_a_failed_write_keeps_the_old_file_and_cleans_up(tmp_path, monkeypatch):
+    target = tmp_path / "data.json"
+    target.write_text("old")
+
+    def boom(src, dst):
+        raise OSError("disk full")
+    monkeypatch.setattr(sb.os, "replace", boom)
+    with pytest.raises(OSError):
+        sb.write_atomic(target, "new")
+    assert target.read_text() == "old" and [p.name for p in tmp_path.iterdir()] == ["data.json"]
+
+
+def test_a_render_failure_writes_none_of_the_files(tmp_path, monkeypatch):
+    cfg = {"airlines": [{"name": "Delta", "hub": "ATL"}]}
+
+    def boom(*a, **k):
+        raise RuntimeError("render broke")
+    monkeypatch.setattr(sb.site_render, "render", boom)
+    with pytest.raises(RuntimeError):
+        sb.build(scored(), cfg, LIVE, PIPE, tmp_path)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_a_build_leaves_only_the_published_files(tmp_path):
+    cfg = {"airlines": [{"name": "Delta", "hub": "ATL"}]}
+    sb.build(scored(), cfg, LIVE, PIPE, tmp_path)
+    assert sorted(p.name for p in tmp_path.iterdir()) == [
+        "404.html", "badge.json", "data.csv", "data.json", "history.json", "index.html",
+        "robots.txt", "sitemap.xml", "status.json"]
