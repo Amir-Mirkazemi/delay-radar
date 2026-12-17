@@ -101,3 +101,19 @@ def test_hub_missing_from_the_weather_feed_is_skipped_others_scored(tmp_path):
     wx = {"ATL": {"temp_f": 60, "vis_mi": 10, "wind_kt": 5, "gust_kt": 0, "ceiling_ft": 30000, "thunder": 0}}
     out = ls.score(bundle(tmp_path), wx, {"ATL": False}, CFG, datetime(2026, 12, 8, 18, 0, tzinfo=timezone.utc))
     assert set(out["hub"]) == {"ATL"} and len(out) == 2
+
+
+def test_observation_time_comes_from_epoch_seconds_or_text():
+    epoch = int(datetime(2026, 12, 16, 19, 53, tzinfo=timezone.utc).timestamp())
+    assert ls.observed_at({"obsTime": epoch}) == "2026-12-16T19:53:00Z"
+    assert ls.observed_at({"obsTime": "2026-12-16T11:53:00-08:00"}) == "2026-12-16T19:53:00Z"
+    assert ls.observed_at({"obsTime": None}) is None and ls.observed_at({}) is None
+    assert ls.observed_at({"obsTime": True}) is None and ls.observed_at({"obsTime": "soon"}) is None
+
+
+def test_weather_features_carry_the_observation_time_but_the_model_ignores_it():
+    row = {"temp": 14, "wspd": 9, "wgst": None, "visib": "10+", "obsTime": 1765914780,
+           "rawOb": "KLAS 071753Z 22009KT 10SM CLR 14/M02 A3004"}
+    f = ls.weather_features(row)
+    assert f["obs_utc"] == "2025-12-16T19:53:00Z"
+    assert "obs_utc" not in lm.FEATURES

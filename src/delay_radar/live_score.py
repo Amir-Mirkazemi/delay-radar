@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from delay_radar import live_checks
 from delay_radar import live_model as lm
 from delay_radar.config import hubs, icao, load_config, log_path
 from delay_radar.ingest import faa, iem, metar
@@ -46,15 +47,25 @@ def has_thunder(raw: str) -> int:
     return int(any("TS" in t for t in tokens))
 
 
+def observed_at(row: dict) -> str | None:
+    """When the report was made, as ISO 8601 UTC. The feed gives epoch seconds; text is accepted too."""
+    t = row.get("obsTime")
+    if isinstance(t, (int, float)) and not isinstance(t, bool):
+        return datetime.fromtimestamp(t, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    parsed = live_checks.parse_time(t)
+    return parsed.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if parsed else None
+
+
 def weather_features(row: dict) -> dict:
-    """One parsed METAR row (metar.parse) -> the model's weather columns."""
+    """One parsed METAR row (metar.parse) -> the model's weather columns, plus when it was observed."""
     raw = row.get("rawOb") or ""
     temp_c = row.get("temp")
     return {"temp_f": None if temp_c is None else temp_c * 9 / 5 + 32,
             "vis_mi": parse_visibility(row.get("visib")),
             "wind_kt": row.get("wspd") or 0,
             "gust_kt": row.get("wgst") or 0,
-            "ceiling_ft": parse_ceiling(raw), "thunder": has_thunder(raw)}
+            "ceiling_ft": parse_ceiling(raw), "thunder": has_thunder(raw),
+            "obs_utc": observed_at(row)}
 
 
 def faa_programs(events: list[dict], hub_list: list[str]) -> dict:
