@@ -2,6 +2,24 @@
 
 Notable changes, newest first. Dates are when the change was made.
 
+## 2026-12-18: a new look, a look inside the model and sturdier data files
+
+**Page**
+- A new deep-blue palette in dark and light, a new header with a live status line, a callout for the highest reading and a radar chart of the hubs (the dots pop in one after another). It replaces the landing plane from 2026-12-14.
+- Restyled summary card, delay board, map (on a faint grid), 24-hour strips and what-if table, a sticky section bar, and sections that fade in as they scroll into view. Every animation stops under reduced motion, which a test now enforces for all of them. On phones the title comes first and the section bar scrolls sideways.
+- New: small charts of how the model's answer moves with each weather input, and a chip per hub saying whether its reading is higher than usual for this hour (once the log has three or more earlier days).
+- Keyboard focus is visible, and the what-if table can be scrolled with the keyboard. The browser's address bar and the favicon follow the new palette. The footer links the files behind the page.
+
+**Data**
+- `data.json` gains `sensitivity` and `usual`. New files: `quality.json` (log health, drift and the model checksum in one place) and one small file per hub (`hubs/ATL.json` and so on). All are checked against contracts before anything is written.
+- `models/registry.json` records the model file's checksum; a file that does not match is refused. `make export-log` writes the prediction log as Parquet plus a daily per-hub rollup.
+- Logging a run twice no longer double-counts it, and `config.yaml` is checked when it loads, with every problem listed at once.
+
+**Checks and docs**
+- `make site-check` (and the workflow) verifies the built folder: files, links, ids, headings, no scripts or outside requests.
+- A security policy, code owners, a feature-request form, four short decision records, a longer model card and new seeded property tests.
+- The model itself is unchanged. Nothing here claims it predicts better; the new model views only ask the saved model questions.
+
 ## 2026-12-16: a what-if table, safer builds and more checks
 
 **Page and data**

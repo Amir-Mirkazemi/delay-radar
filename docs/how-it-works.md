@@ -59,6 +59,18 @@ The what-if table keeps everything about a reading the same (airline, direction,
 in made-up weather: clear and calm, dense fog, strong gusts, a thunderstorm. It shows the model's own
 answer, so you can see what it has learned. It is not a forecast of any of those.
 
+## How does the model react to weather?
+
+A second set of small charts changes one input at a time (visibility, wind, gusts, cloud ceiling,
+temperature) and shows how the model's average answer moves across today's readings. All charts share
+one scale, so a steeper line means that input matters more to the model. This shows what the model
+learned. It is not proof that, say, low visibility causes delays: weather inputs travel together in real
+life, and the model only knows the patterns.
+
+Next to the board, a chip per hub says whether its number is higher than usual, about usual or lower than
+usual for this hour of the day. "Usual" is the median of the same hour on earlier days in the page's own
+prediction log, so it only appears once a hub has three or more earlier days.
+
 ## What keeps it running
 
 - The page is rebuilt every 30 minutes by a scheduled GitHub Actions workflow.
