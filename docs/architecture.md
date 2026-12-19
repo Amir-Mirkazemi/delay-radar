@@ -43,6 +43,7 @@ flowchart LR
 - `src/delay_radar/live_features.py` extra weather features tested as candidates for the model.
 - `src/delay_radar/live_model.py` trains and loads the weather-only model; `live_compare.py` tests candidate features on a future test set.
 - `src/delay_radar/live_score.py` turns the feeds into one risk per hub, airline and direction, and appends to the log.
+- `src/delay_radar/registry.py` records the saved model's checksum, size and headline metrics in `models/registry.json`, and `live_model.load_bundle` refuses a file that no longer matches.
 - `src/delay_radar/scenarios.py` asks the same model the same question under made-up weather.
 - `src/delay_radar/sensitivity.py` sweeps one weather input at a time and records how the model's average risk moves (a partial-dependence curve).
 - `src/delay_radar/train_baseline.py` and `build_dataset.py` the offline per-flight model and its training table; `retrain.py` retrains it and records how good it is; `improve.py` and `tune.py` compare ideas on a strict future test.

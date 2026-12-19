@@ -72,6 +72,8 @@ def train_and_save(df: pd.DataFrame, models_dir: Path = MODELS, test_days: int =
     models_dir.mkdir(parents=True, exist_ok=True)
     joblib.dump({"model": final, "categories": cats, "features": FEATURES}, models_dir / "live.joblib")
     (models_dir / "live.json").write_text(json.dumps(metrics, indent=2))
+    from delay_radar import registry
+    registry.write(models_dir / "live.joblib")
     return metrics
 
 
@@ -86,6 +88,10 @@ def load_bundle(path: Path = MODELS / "live.joblib") -> dict:
                 f"The live model was saved with scikit-learn {trained}, but {sklearn.__version__} "
                 f"is installed. Install scikit-learn=={trained}, or retrain with "
                 "`python -m delay_radar.live_model`.")
+    from delay_radar import registry
+    why = registry.problem(path)
+    if why:
+        raise RuntimeError(why)
     return joblib.load(path)
 
 

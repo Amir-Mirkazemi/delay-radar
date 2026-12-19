@@ -1,0 +1,18 @@
+{
+  "models": [
+    {
+      "file": "live.joblib",
+      "sha256": "9f227897e5b37abdb8d673d54d2f7449a5b4a093fda04d76354d7c4feb46fa54",
+      "bytes": 794050,
+      "metrics": {
+        "n_test": 219927,
+        "auc": 0.7254743473416405,
+        "accuracy": 0.747175199043319,
+        "accuracy_always_on_time": 0.7265592673932715,
+        "brier": 0.17313283777822797,
+        "brier_constant": 0.20185307098325975,
+        "sklearn_version": "1.5.1"
+      }
+    }
+  ]
+}
