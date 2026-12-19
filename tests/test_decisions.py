@@ -1,0 +1,38 @@
+import re
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+FOLDER = ROOT / "docs" / "decisions"
+pytestmark = pytest.mark.skipif(not FOLDER.exists(), reason="docs are not in the Docker image")
+
+
+def records():
+    return sorted(p for p in FOLDER.glob("[0-9]*.md"))
+
+
+def test_records_are_numbered_without_gaps_from_one():
+    nums = [int(p.name[:4]) for p in records()]
+    assert nums and nums == list(range(1, len(nums) + 1))
+
+
+def test_every_record_has_a_status_and_the_three_sections():
+    for p in records():
+        text = p.read_text()
+        assert re.match(rf"# {int(p.name[:4])}\. \S", text), p.name
+        assert re.search(r"^Status: (accepted|superseded by \d+|proposed)$", text, re.M), p.name
+        for head in ("## Context", "## Decision", "## Consequences"):
+            assert head in text, (p.name, head)
+
+
+def test_the_index_lists_every_record_and_only_real_ones():
+    index = (FOLDER / "README.md").read_text()
+    linked = re.findall(r"\]\((\d{4}-[\w-]+\.md)\)", index)
+    assert sorted(linked) == [p.name for p in records()]
+
+
+def test_records_only_name_files_and_modules_that_exist():
+    for p in records():
+        for path in re.findall(r"`((?:src|docs|models)/[\w./-]+)`", p.read_text()):
+            assert (ROOT / path).exists(), (p.name, path)
