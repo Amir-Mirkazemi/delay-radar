@@ -116,7 +116,7 @@ def test_every_animation_is_stopped_for_reduced_motion_by_an_identical_selector_
     """CSS applies the more specific rule, and for equal specificity the LATER one. A switch-off written
     with a looser selector (or placed earlier) silently does nothing, and string checks cannot see that,
     so each animated selector needs the very same selector inside a reduced-motion block after it."""
-    css = sv.CSS
+    css = sr.CSS                      # the whole page, not just the pictures
     blocks = list(_blocks(css, "@media (prefers-reduced-motion:reduce)"))
     assert blocks
     stoppers = {}
