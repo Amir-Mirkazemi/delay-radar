@@ -8,6 +8,15 @@ from delay_radar import us_map
 
 CSS = """
 @keyframes spin{to{transform:rotate(360deg)}}
+.reacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:12px 0}
+.reacts figure{margin:0;padding:12px 12px 10px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.reacts figcaption{font-size:.85rem;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.reacts figcaption b{color:var(--text)}
+.reacts svg{width:100%;height:auto;display:block;margin-bottom:6px}
+.reacts .area{fill:color-mix(in srgb,var(--accent) 18%,transparent)}
+.reacts .line{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.reacts .base{stroke:var(--line);stroke-width:1}
+.reacts .end{fill:var(--accent)}
 .radar{position:relative;width:min(100%,340px);aspect-ratio:1;margin:0 auto}
 .radar svg{position:absolute;inset:0;width:100%;height:100%}
 .radar .sweep{position:absolute;inset:3.3%;border-radius:50%;animation:spin 8s linear infinite;
@@ -128,3 +137,41 @@ def radar(hubs: list[dict] | None, network: dict | None, low_below: int = 15, hi
             f'<line class="cross" x1="20" y1="{RADAR_MID}" x2="300" y2="{RADAR_MID}"/>{rings}{blips}</svg>{core}</figure>')
 
 
+
+
+REACT_W, REACT_H, REACT_PAD = 200, 90, 8
+
+
+def _fmt(x: float) -> str:
+    return f"{x:g}"
+
+
+def reacts(curves: list[dict] | None) -> str:
+    """Small charts, one per weather input, drawn on one shared 0-to-top scale so a steep curve really
+    is a bigger effect than a flat one. Each says in words where it starts and ends. Left out when empty."""
+    curves = [c for c in curves or [] if len(c.get("points", [])) >= 2]
+    if not curves:
+        return ""
+    top = max(10.0, -(-max(p["pct"] for c in curves for p in c["points"]) // 10) * 10)
+    inner_w, inner_h = REACT_W - 2 * REACT_PAD, REACT_H - 2 * REACT_PAD
+    figs = ""
+    for c in curves:
+        pts = c["points"]
+        xy = [(REACT_PAD + inner_w * i / (len(pts) - 1), REACT_PAD + inner_h * (1 - p["pct"] / top))
+              for i, p in enumerate(pts)]
+        path = " ".join(f"{x:.1f},{y:.1f}" for x, y in xy)
+        base = REACT_PAD + inner_h
+        first, last = pts[0], pts[-1]
+        unit = escape(c["unit"])
+        words = (f'{c["label"]} from {_fmt(first["x"])} to {_fmt(last["x"])} {c["unit"]}: the model\'s '
+                 f'average risk goes from {first["pct"]:g}% to {last["pct"]:g}%')
+        figs += (f'<figure role="img" aria-label="{escape(words)}">'
+                 f'<svg viewBox="0 0 {REACT_W} {REACT_H}" focusable="false">'
+                 f'<line class="base" x1="{REACT_PAD}" y1="{base}" x2="{REACT_W - REACT_PAD}" y2="{base}"/>'
+                 f'<polygon class="area" points="{REACT_PAD},{base} {path} {REACT_W - REACT_PAD},{base}"/>'
+                 f'<polyline class="line" points="{path}"/>'
+                 f'<circle class="end" cx="{xy[-1][0]:.1f}" cy="{xy[-1][1]:.1f}" r="3.5"/></svg>'
+                 f'<figcaption><b>{escape(c["label"])}</b><span>{_fmt(first["x"])} to {_fmt(last["x"])} {unit}</span></figcaption>'
+                 f'<figcaption><span>{first["pct"]:g}% at {_fmt(first["x"])}</span>'
+                 f'<span>{last["pct"]:g}% at {_fmt(last["x"])}</span></figcaption></figure>')
+    return f'<div class="reacts">{figs}</div>'

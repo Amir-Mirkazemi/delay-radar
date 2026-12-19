@@ -377,6 +377,17 @@ def what_if(rows: list[dict] | None) -> str:
             f'<th scope="col">Now</th>{heads}</tr></thead><tbody>{body}</tbody></table></div>')
 
 
+def reacts_section(curves: list[dict] | None) -> str:
+    """How the model's average answer moves as one weather input changes. Left out when empty."""
+    charts = sv.reacts(curves)
+    if not charts:
+        return ""
+    return ('<h2 id="reacts">How does the model react to weather?</h2>'
+            '<p>Each chart changes one thing, such as visibility, and shows the model&rsquo;s average answer '
+            'across today&rsquo;s readings. All charts share one scale, so a steeper line means that input '
+            'matters more to the model. This is what the model learned, not a forecast.</p>' + charts)
+
+
 def _calibration(rows: list[dict]) -> str:
     if not rows:
         return ""
@@ -469,13 +480,13 @@ def gap_words(gap) -> str:
     return f", within {gap:g} {'point' if gap == 1 else 'points'} on average"
 
 
-NAV = (("board", "Board"), ("day", "Last 24 hours"), ("what-if", "What if"), ("trust", "Trust the numbers"))
+NAV = (("board", "Board"), ("day", "Last 24 hours"), ("what-if", "What if"), ("reacts", "The model"), ("trust", "Trust the numbers"))
 
 
 def nav(data: dict) -> str:
     """A slim bar of links to the page's sections. Only links to sections that are on the page."""
     keep = [(i, t) for i, t in NAV if i in ("board", "trust") or (i == "day" and data.get("day_strip"))
-            or (i == "what-if" and data.get("scenarios"))]
+            or (i == "what-if" and data.get("scenarios")) or (i == "reacts" and data.get("sensitivity"))]
     links = "".join(f'<a href="#{i}">{t}</a>' for i, t in keep)
     return f'<nav class="nav" aria-label="Sections"><b>Delay Radar</b>{links}</nav>'
 
@@ -541,6 +552,7 @@ def render(data: dict, commit: str | None = None) -> str:
 
 {day_strips(data.get("day_strip"))}
 {what_if(data.get("scenarios"))}
+{reacts_section(data.get("sensitivity"))}
 <h2 id="trust">Can you trust these numbers?</h2>
 <p>I checked the model on {lm["n_test"]:,} flights it had never seen. When it said a flight had a given chance of being late, here is how often flights actually were:</p>
 {_calibration(data["calibration"])}

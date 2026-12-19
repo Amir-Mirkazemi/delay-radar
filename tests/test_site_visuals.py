@@ -196,3 +196,29 @@ def test_radar_sweep_stops_for_reduced_motion_and_print_and_uses_only_theme_colo
 
 def test_radar_escapes_hub_names():
     assert "<b>" not in sv.radar([{"hub": "<b>", "pct": 5, "level": "Low"}], None)
+
+
+CURVES = [{"key": "vis_mi", "label": "Visibility", "unit": "mi",
+           "points": [{"x": 0.5, "pct": 40.0}, {"x": 3, "pct": 30.0}, {"x": 10, "pct": 20.0}]},
+          {"key": "wind_kt", "label": "Wind", "unit": "kt",
+           "points": [{"x": 0, "pct": 20.0}, {"x": 30, "pct": 25.0}]}]
+
+
+def test_reacts_draws_one_chart_per_curve_and_says_the_ends_in_words():
+    html = sv.reacts(CURVES)
+    assert html.count("<figure") == 2 and html.count("<polyline") == 2
+    assert "40% at 0.5" in html and "20% at 10" in html
+    assert 'aria-label="Visibility from 0.5 to 10 mi' in html
+
+
+def test_reacts_share_one_scale_so_a_flat_curve_looks_flat():
+    # wind moves 5 points and visibility 20, so wind's line must span a smaller height
+    import re
+    ys = [[float(y) for y in re.findall(r",([\d.]+)", m)]
+          for m in re.findall(r'<polyline class="line" points="([^"]+)"', sv.reacts(CURVES))]
+    assert max(ys[1]) - min(ys[1]) < max(ys[0]) - min(ys[0])
+
+
+def test_reacts_is_empty_without_usable_curves():
+    assert sv.reacts(None) == "" and sv.reacts([]) == ""
+    assert sv.reacts([{"key": "x", "label": "X", "unit": "u", "points": [{"x": 1, "pct": 5.0}]}]) == ""
