@@ -61,6 +61,18 @@ def render(metrics: dict) -> str:
     ]
     if gap is not None:
         lines += [f"On average the readings were {gap:g} points away from what happened, weighted by flights.", ""]
+    lines += ["## How to look inside it", "",
+              "These views only ask the saved model questions. None of them measures how good it is.", "",
+              "- The what-if table (`src/delay_radar/scenarios.py`) re-scores each hub under made-up weather: clear, dense fog, "
+              "strong gusts, a thunderstorm.",
+              "- The reaction charts (`src/delay_radar/sensitivity.py`) change one weather input at a time and show how the "
+              "model's average answer moves. They show what the model learned, which is not always cause and effect: "
+              "weather inputs travel together in the real world.",
+              "- The \"usual for this hour\" chips (`src/delay_radar/usual.py`) compare a hub with its own past readings from the log.", "",
+              "## Which file is it?", "",
+              "`models/registry.json` records the model file's SHA-256, size and headline metrics "
+              "(`src/delay_radar/registry.py`). The file is checked against that record before it is loaded, so a swapped or "
+              "damaged model is refused rather than used.", ""]
     lines += ["## Limits", ""] + [f"- {x}" for x in LIMITS]
     lines += ["", "## Bands used on the page", "",
               f"Low is under {site_data._pct(site_data.LOW)}%, Moderate is {site_data._pct(site_data.LOW)}% to "

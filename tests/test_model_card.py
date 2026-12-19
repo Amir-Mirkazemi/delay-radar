@@ -40,3 +40,12 @@ def test_committed_model_card_is_current():
         pytest.skip("repo-only files are not in the Docker image")
     expected = mc.render(json.loads((ROOT / "models" / "live.json").read_text()))
     assert (ROOT / "docs" / "model-card.md").read_text() == expected, "run: PYTHONPATH=src python -m delay_radar.model_card"
+
+
+def test_card_says_how_to_look_inside_the_model_and_names_only_files_that_exist():
+    import re
+    text = mc.render(METRICS)
+    assert "## How to look inside it" in text and "## Which file is it?" in text
+    assert "models/registry.json" in text and "SHA-256" in text
+    for path in re.findall(r"`(src/delay_radar/\w+\.py)`", text):
+        assert (ROOT / path).exists(), path
