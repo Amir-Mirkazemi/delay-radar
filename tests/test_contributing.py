@@ -33,3 +33,14 @@ def test_schema_version_name_is_real():
 
 def test_readme_links_to_it():
     assert "CONTRIBUTING.md" in (ROOT / "README.md").read_text()
+
+
+def test_the_guide_and_the_pull_request_template_name_commands_and_files_that_exist():
+    import re
+    text = DOC.read_text() + (ROOT / ".github" / "pull_request_template.md").read_text()
+    for mod in set(re.findall(r"python -m (delay_radar\.\w+)", text)):
+        assert (ROOT / "src" / (mod.replace(".", "/") + ".py")).exists(), mod
+    for target in set(re.findall(r"`make ([a-z-]+)", text)):
+        assert re.search(rf"^{target}:", (ROOT / "Makefile").read_text(), re.M), target
+    for path in set(re.findall(r"\]\((docs/[\w./-]+)\)", text)):
+        assert (ROOT / path).exists(), path

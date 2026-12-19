@@ -12,7 +12,7 @@ Run the checks before you push:
     make test
     make lint
 
-`make help` lists every shortcut. CI runs the same lint and tests, then the tests again inside the
+`make site-check` builds the page and checks the built files, and `make demo` builds a sample site with invented weather when you have no network. `make help` lists every shortcut. CI runs the same lint and tests, then the tests again inside the
 Docker image.
 
 ## Ground rules
@@ -32,8 +32,14 @@ Docker image.
 
 - **A new airline** needs data and a retrain, not just a config line. Follow
   [docs/adding-an-airline.md](docs/adding-an-airline.md).
-- **A new column in `data.json`** is fine. Renaming or removing one means bumping `SCHEMA_VERSION` in
-  `src/delay_radar/site_data.py` and updating the table in the README.
+- **A new column in `data.json`** is fine. Add it to `src/delay_radar/contracts.py`, regenerate
+  `docs/data-files.md` with `python -m delay_radar.contracts`, and add a row to the README table
+  (a test fails if any of them is stale). Renaming or removing one means bumping `SCHEMA_VERSION` in
+  `src/delay_radar/site_data.py`.
+- **A new module** under `src/delay_radar` must be named in `docs/architecture.md`; a test checks.
+- **A choice that shapes the project** gets a short record in [docs/decisions](docs/decisions/README.md).
+- **After retraining the model**, run `python -m delay_radar.registry` (training does it for you) so the
+  recorded checksum matches the new file.
 - **A change to the model** goes through the strict future test described in the README, and the
   numbers in the README and `docs/how-it-works.md` must still match `models/latest.json`.
 
