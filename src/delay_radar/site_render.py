@@ -26,7 +26,7 @@ CSS = """
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:1040px;margin:0 auto;padding:40px 20px 64px}
 h1{font-size:clamp(2.2rem,5vw,3.2rem);line-height:1.05;margin:0 0 10px;letter-spacing:-.03em;font-weight:800}
-h2{font-size:1.15rem;margin:44px 0 6px}
+h2{font-size:1.35rem;letter-spacing:-.015em;margin:56px 0 8px;padding-top:20px;border-top:1px solid var(--line)}
 p{margin:0 0 12px;max-width:68ch}
 .lede{color:var(--muted);font-size:1.05rem}
 .top{display:grid;grid-template-columns:1.15fr .85fr;gap:24px 40px;align-items:center;margin-bottom:8px}
@@ -77,11 +77,12 @@ border-radius:99px;background:var(--panel);color:var(--muted);font-size:.82rem}
 .acc b{font:700 .9rem ui-monospace,"SF Mono",Menlo,Consolas,monospace;text-align:right}
 .acc .model{font-weight:600}
 @media (max-width:560px){.acc li{grid-template-columns:110px 1fr 48px}}
-.summary{display:grid;grid-template-columns:auto 1fr;gap:4px 28px;align-items:center;margin:18px 0 0;padding:16px 18px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+.summary{display:grid;grid-template-columns:auto 1fr;gap:6px 28px;align-items:center;margin:20px 0 0;padding:18px 22px;border:1px solid var(--line);border-radius:16px;background:var(--panel);box-shadow:0 1px 0 color-mix(in srgb,var(--text) 6%,transparent),0 12px 32px -18px color-mix(in srgb,var(--bg) 80%,black)}
 .summary .avg b{display:block;font:700 2.4rem/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 .summary .avg span{color:var(--muted);font-size:.85rem}
 .summary .avg.Low b{color:var(--low)}.summary .avg.Moderate b{color:var(--mid)}.summary .avg.High b{color:var(--high)}
-.summary .counts{display:flex;flex-wrap:wrap;gap:6px 18px;list-style:none;margin:0;padding:0;font-size:.95rem}
+.summary .counts{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0;font-size:.92rem}
+.summary .counts li{padding:4px 12px;border-radius:99px;background:var(--raised);border:1px solid var(--line)}
 .summary .counts .Low b{color:var(--low)}.summary .counts .Moderate b{color:var(--mid)}.summary .counts .High b{color:var(--high)}
 .summary .calm{grid-column:1 / -1;margin:6px 0 0;color:var(--muted);font-size:.9rem}
 .summary .spark{grid-column:1 / -1;margin-top:4px}
