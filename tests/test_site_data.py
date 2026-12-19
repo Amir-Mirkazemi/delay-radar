@@ -553,3 +553,21 @@ def test_hub_docs_one_file_per_hub_with_only_that_hubs_rows():
 
 def test_hub_docs_without_hubs_is_empty():
     assert sd.hub_docs({"generated_at_utc": "x", "board": [], "hubs": []}, {}) == {}
+
+
+def test_run_summary_ends_with_the_data_health():
+    q = {"ok": False, "problems": ["2 gaps between runs"],
+         "log": {"usable_rows": 1200, "runs": 120, "first_utc": "2026-12-16T00:00:00+00:00", "last_utc": "2026-12-18T12:00:00+00:00", "gaps": 2},
+         "drift": {"verdict": "stable", "psi": 0.04, "stuck": []}, "model": {"checksum_ok": True}}
+    text = sd.quality_markdown(q)
+    assert "needs a look" in text and "1,200 usable rows over 120 runs" in text
+    assert "Drift: stable (PSI 0.04)" in text and "matches its checksum" in text and "Problem: 2 gaps between runs" in text
+    assert sd.quality_markdown({**q, "ok": True, "problems": []}).count("Problem") == 0
+    assert "OK" in sd.quality_markdown({**q, "ok": True, "problems": []})
+
+
+def test_run_summary_without_a_health_doc_is_just_the_board():
+    data = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08T18:00:00Z")
+    assert sd.summary_markdown(data) == sd.summary_markdown(data, None) and "Data health" not in sd.summary_markdown(data)
+    assert "Data health" in sd.summary_markdown(data, {"ok": True, "problems": [], "log": {"usable_rows": 0, "runs": 0, "first_utc": None, "last_utc": None, "gaps": 0},
+                                                       "drift": {"verdict": "not enough data", "psi": None, "stuck": []}, "model": {"checksum_ok": None}})

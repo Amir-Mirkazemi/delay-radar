@@ -299,8 +299,24 @@ def assemble(scored: pd.DataFrame, airlines: list[dict], live_metrics: dict,
             "per_flight": per_flight(pipeline_metrics)}
 
 
-def summary_markdown(data: dict) -> str:
-    """The board as a Markdown table, for the GitHub Actions run summary."""
+def quality_markdown(doc: dict | None) -> str:
+    """Data health in a few Markdown lines, for the end of the run summary."""
+    if not doc:
+        return ""
+    log = doc["log"]
+    head = "Data health: **OK**" if doc["ok"] else "Data health: **needs a look**"
+    lines = ["", f"### {head}", "",
+             f'- Log: {log["usable_rows"]:,} usable rows over {log["runs"]:,} runs'
+             + (f' ({log["first_utc"][:16]} to {log["last_utc"][:16]} UTC)' if log["first_utc"] else "")]
+    lines.append(f'- Drift: {doc["drift"]["verdict"]}' + (f' (PSI {doc["drift"]["psi"]})' if doc["drift"]["psi"] is not None else ""))
+    if doc["model"]["checksum_ok"] is not None:
+        lines.append("- Model file: " + ("matches its checksum" if doc["model"]["checksum_ok"] else "DOES NOT match its checksum"))
+    lines += [f"- Problem: {p}" for p in doc["problems"]]
+    return "\n".join(lines) + "\n"
+
+
+def summary_markdown(data: dict, quality: dict | None = None) -> str:
+    """The board as a Markdown table, for the GitHub Actions run summary, then the data health."""
     lines = [f'### Delay Radar, built {data["generated_at_utc"]} UTC', "",
              "| Hub | Airline | Departures late | Arrivals late | FAA program |",
              "|---|---|---|---|---|"]
@@ -309,7 +325,7 @@ def summary_markdown(data: dict) -> str:
                      f'| {r["arrival"]["pct"]}% {r["arrival"]["level"]} | {"yes" if r["faa_program"] else "no"} |')
     if data.get("missing"):
         lines += ["", "No weather report for: " + ", ".join(data["missing"])]
-    return "\n".join(lines) + "\n"
+    return "\n".join(lines) + "\n" + quality_markdown(quality)
 
 
 CSV_COLUMNS = ["generated_at_utc", "hub", "airline", "local_hour", "direction", "risk_pct", "level", "faa_program"]

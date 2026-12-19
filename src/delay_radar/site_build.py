@@ -23,13 +23,13 @@ def _read_json(path: Path) -> dict | None:
     return json.loads(path.read_text()) if path.exists() else None
 
 
-def write_run_summary(data: dict) -> None:
+def write_run_summary(data: dict, quality: dict | None = None) -> None:
     """On GitHub Actions, show the board on the run's summary page (the file named by
     GITHUB_STEP_SUMMARY). Does nothing when run anywhere else."""
     target = os.environ.get("GITHUB_STEP_SUMMARY")
     if target:
         with open(target, "a") as f:
-            f.write(site_data.summary_markdown(data))
+            f.write(site_data.summary_markdown(data, quality))
 
 
 def read_history(now: datetime, path: Path | None = None) -> dict:
@@ -135,7 +135,7 @@ def build(scored: pd.DataFrame, cfg: dict, live_metrics: dict, pipeline_metrics:
     for name, text in files.items():
         write_atomic(out_dir / name, text)
     page = out_dir / "index.html"
-    write_run_summary(data)
+    write_run_summary(data, quality_doc)
     return page
 
 
