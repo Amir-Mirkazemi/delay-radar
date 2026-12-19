@@ -28,8 +28,8 @@ background:var(--panel);border-radius:10px;padding:4px 10px}
 .radar-cap{color:var(--muted);font-size:.82rem;text-align:center;margin:8px auto 0;max-width:34ch}
 @media (prefers-reduced-motion:reduce){.radar .sweep{animation:none;display:none}}
 @media print{.radar .sweep{display:none}}
-.map{margin:28px 0 0;padding:22px 18px 14px;border:1px solid var(--line);border-radius:16px;background-color:var(--panel);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:36px 36px;background-position:-1px -1px}
-.map svg{display:block;width:100%;max-width:640px;height:auto;margin:0 auto}
+.map{margin:28px 0 0;padding:22px 18px 14px;border:1px solid var(--line);border-radius:16px;background-color:var(--panel);background-image:linear-gradient(color-mix(in srgb,var(--line) 45%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--line) 45%,transparent) 1px,transparent 1px);background-size:36px 36px;background-position:-1px -1px}
+.map svg{display:block;width:100%;max-width:560px;height:auto;margin:0 auto}
 .map .land{fill:var(--raised);stroke:var(--muted);stroke-opacity:.45;stroke-width:1.5;stroke-linejoin:round}
 .map .pin circle.dot{stroke:var(--bg);stroke-width:2}
 .map .pin.Low .dot{fill:var(--low)}.map .pin.Moderate .dot{fill:var(--mid)}.map .pin.High .dot{fill:var(--high)}
