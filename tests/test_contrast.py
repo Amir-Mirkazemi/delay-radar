@@ -32,7 +32,7 @@ def test_ratio_matches_known_values():
 
 
 def test_both_schemes_define_every_color():
-    names = {"bg", "panel", "line", "text", "muted", "low", "mid", "high", "link"}
+    names = {"bg", "panel", "raised", "line", "text", "muted", "low", "mid", "high", "link", "accent"}
     for name, v in schemes().items():
         assert set(v) == names, name
 
@@ -41,7 +41,7 @@ def test_both_schemes_define_every_color():
 def test_text_colors_meet_wcag_aa_on_the_page_and_the_board(scheme):
     v = schemes()[scheme]
     for fg in ("text", "muted", "link", "mid"):          # mid is also used for the FAA flag text
-        for bg in ("bg", "panel"):
+        for bg in ("bg", "panel", "raised"):
             assert ratio(v[fg], v[bg]) >= 4.5, f"{scheme}: {fg} on {bg} = {ratio(v[fg], v[bg]):.2f}"
 
 
@@ -57,8 +57,8 @@ def test_risk_bar_colors_are_distinct_from_the_track_by_3_to_1(scheme):
 @pytest.mark.parametrize("scheme", ["dark", "light"])
 def test_sparkline_and_heat_strip_colors_are_visible_on_the_page_and_the_board(scheme):
     v = schemes()[scheme]
-    for level in ("low", "mid", "high"):
-        for bg in ("bg", "panel"):
+    for level in ("low", "mid", "high", "accent"):
+        for bg in ("bg", "panel", "raised"):
             assert ratio(v[level], v[bg]) >= 3.0, f"{scheme}: {level} on {bg}"
 
 

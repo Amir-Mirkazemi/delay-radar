@@ -17,11 +17,11 @@ FAVICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox
            "%3Ccircle cx='16' cy='16' r='2' fill='%23ece9e1'/%3E%3C/svg%3E")
 
 CSS = """
-:root{--bg:#14171c;--panel:#1c2026;--line:#2c323a;--text:#ece9e1;--muted:#a3a9b1;
---low:#6fc08f;--mid:#f0b429;--high:#f0705f;--link:#8ab4ff}
+:root{--bg:#0a1220;--panel:#111c30;--raised:#172540;--line:#2a3d63;--text:#eaf0fa;--muted:#9fb0cc;
+--low:#43d9a0;--mid:#ffc443;--high:#ff7a6b;--link:#7cc0ff;--accent:#5aa9ff}
 @media (prefers-color-scheme:light){
-:root{--bg:#f7f6f2;--panel:#ffffff;--line:#d9d5ca;--text:#1c1f24;--muted:#565d66;
---low:#1f7a4a;--mid:#8f5f00;--high:#b3382a;--link:#1a56c4}}
+:root{--bg:#eef2f9;--panel:#ffffff;--raised:#f6f8fc;--line:#c9d4e8;--text:#0d1b30;--muted:#4b5b76;
+--low:#0f7a4d;--mid:#8a5800;--high:#b32d1c;--link:#1550c0;--accent:#1a5fd6}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:920px;margin:0 auto;padding:40px 20px 64px}
@@ -114,7 +114,7 @@ a{color:var(--link)}
 .skip:focus{left:8px}
 footer{margin-top:48px;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);padding-top:16px}
 @media print{
-:root{--bg:#fff;--panel:#fff;--line:#bbb;--text:#000;--muted:#444;--low:#1f7a4a;--mid:#8f5f00;--high:#b3382a;--link:#000}
+:root{--bg:#fff;--panel:#fff;--raised:#fff;--line:#bbb;--text:#000;--muted:#444;--low:#0f7a4d;--mid:#8a5800;--high:#b32d1c;--link:#000;--accent:#000}
 body{font-size:12pt}main{padding:0}
 .skip{display:none}
 .row,.bar i{animation:none}
