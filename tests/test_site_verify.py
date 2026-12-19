@@ -63,3 +63,12 @@ def test_a_page_the_real_build_makes_passes(tmp_path):
     cfg = load_config()
     sb.build(scored(), cfg, LIVE, PIPE, tmp_path, datetime(2026, 12, 18, 12, tzinfo=timezone.utc))
     assert v.problems(tmp_path) == []
+
+
+def test_links_to_files_on_the_site_must_point_at_real_files(tmp_path):
+    folder = site(tmp_path, GOOD.replace("</body>", '<a href="data.json">d</a><a href="hubs/ATL.json#x">h</a></body>'))
+    out = v.problems(folder)
+    assert out == ["index.html: links to hubs/ATL.json but that file is not in the folder"]
+    (folder / "hubs").mkdir()
+    (folder / "hubs" / "ATL.json").write_text("{}")
+    assert v.problems(folder) == []

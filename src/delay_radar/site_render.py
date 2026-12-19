@@ -139,7 +139,9 @@ td.n{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 a{color:var(--link)}
 .skip{position:absolute;left:-999px;top:8px;background:var(--panel);color:var(--text);padding:8px 14px;border-radius:6px;z-index:1}
 .skip:focus{left:8px}
-footer{margin-top:48px;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);padding-top:16px}
+footer{margin-top:56px;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);padding-top:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:24px}
+footer h3{margin:0 0 8px;font-size:.9rem;color:var(--text)}footer p{margin:0 0 6px}footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px}
+footer .fine{grid-column:1/-1;border-top:1px solid var(--line);padding-top:14px}
 @media print{
 :root{--bg:#fff;--panel:#fff;--raised:#fff;--line:#bbb;--text:#000;--muted:#444;--low:#0f7a4d;--mid:#8a5800;--high:#b32d1c;--link:#000;--accent:#000}
 body{font-size:12pt}main{padding:0}
@@ -521,6 +523,24 @@ def band_edges(bands: dict | None) -> tuple[int, int]:
     return int(b.get("low_below", 15)), int(b.get("high_from", 30))
 
 
+FILES_LINKED = ("data.json", "data.csv", "history.json", "status.json", "quality.json")
+
+
+def footer(data: dict, commit: str | None) -> str:
+    """Where the numbers come from, the files behind the page (links that stay on this site), and the code."""
+    files = "".join(f'<li><a href="{n}">{n}</a></li>' for n in FILES_LINKED)
+    hubs = "".join(f'<li><a href="hubs/{escape(h["hub"])}.json">{escape(h["hub"])}</a></li>'
+                   for h in data.get("hubs") or [])
+    per_hub = f'<h3>One file per hub</h3><ul>{hubs}</ul>' if hubs else ""
+    return ('<footer><div><h3>Where the numbers come from</h3>'
+            '<p>BTS on-time data and Iowa Environmental Mesonet weather history trained the model. '
+            'Live NOAA METAR reports and FAA airport status feed it every 30 minutes.</p></div>'
+            f'<div><h3>The files behind this page</h3><ul>{files}</ul></div>'
+            f'<div>{per_hub}<h3 style="margin-top:12px">Code</h3>'
+            f'<p><a href="{REPO}">github.com/Amir-Mirkazemi/delay-radar</a>: code, tests and method.{build_note(commit)}</p></div>'
+            '</footer>')
+
+
 def build_note(commit: str | None) -> str:
     """' Build 0983a09.' linking to that commit, or nothing when the build id is unknown or not a hex id."""
     if not commit or not all(c in "0123456789abcdef" for c in commit):
@@ -574,6 +594,6 @@ def render(data: dict, commit: str | None = None) -> str:
 {_calibration(data["calibration"])}
 <p class="note">The predictions line up with reality{gap_words(data.get("calibration_gap"))}, so a 40% reading means about 4 in 10 such flights ran late. As a yes-or-no call, though, this weather-only model is only modestly better than guessing: {lm["accuracy"]}% correct against {lm["always_on_time"]}% for always guessing &ldquo;on time&rdquo; (AUC {lm["auc"]}). Use it as a risk gauge, not a verdict.</p>
 {_per_flight(data["per_flight"])}
-<footer>Built from BTS on-time data, Iowa Environmental Mesonet weather history, and live NOAA METAR and FAA airport status. Code, tests and method: <a href="{REPO}">github.com/Amir-Mirkazemi/delay-radar</a>.{build_note(commit)}</footer>
+{footer(data, commit)}
 </main></body></html>
 """

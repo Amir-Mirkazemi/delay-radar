@@ -548,3 +548,14 @@ def test_usual_line_names_each_hub_and_marks_only_the_high_ones():
 
 def test_usual_line_is_left_out_while_the_log_is_young():
     assert sr.usual_line([]) == "" and sr.usual_line(None) == ""
+
+
+def test_footer_links_each_published_file_and_each_hub_file_on_this_site():
+    html = sr.footer({"hubs": [{"hub": "ATL"}, {"hub": "SEA"}]}, None)
+    for name in ("data.json", "data.csv", "history.json", "status.json", "quality.json", "hubs/ATL.json", "hubs/SEA.json"):
+        assert f'href="{name}"' in html
+    assert "github.com/Amir-Mirkazemi/delay-radar" in html
+
+
+def test_footer_without_hubs_has_no_per_hub_list():
+    assert "One file per hub" not in sr.footer({"hubs": []}, "abc1234")

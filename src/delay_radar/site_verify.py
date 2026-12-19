@@ -23,6 +23,7 @@ class _Page(HTMLParser):
     def __init__(self):
         super().__init__()
         self.ids, self.dup, self.hrefs, self.levels, self.outside = [], [], [], [], []
+        self.files = []
         self.lang, self.title = None, False
 
     def handle_starttag(self, tag, attrs):
@@ -33,8 +34,11 @@ class _Page(HTMLParser):
             self.title = True
         if a.get("id"):
             (self.dup if a["id"] in self.ids else self.ids).append(a["id"])
-        if tag == "a" and (a.get("href") or "").startswith("#"):
-            self.hrefs.append(a["href"][1:])
+        href = a.get("href") or ""
+        if tag == "a" and href.startswith("#"):
+            self.hrefs.append(href[1:])
+        elif tag == "a" and href and not href.startswith(("http://", "https://", "//", "mailto:")):
+            self.files.append(href.split("#")[0].split("?")[0])
         if tag in ("h1", "h2", "h3", "h4"):
             self.levels.append(int(tag[1]))
         want = FETCHING.get(tag)
@@ -45,7 +49,8 @@ class _Page(HTMLParser):
             self.outside.append("<script> found; the page is meant to have no scripts")
 
 
-def check_page(html: str) -> list[str]:
+def check_page(html: str, folder: Path | None = None) -> list[str]:
+    """Problems with the page. With `folder`, links to files on this site must point at files that exist."""
     p = _Page()
     p.feed(html)
     out = []
@@ -62,6 +67,9 @@ def check_page(html: str) -> list[str]:
     out += [f"index.html: id used more than once: {i}" for i in sorted(set(p.dup))]
     out += [f"index.html: link to #{h} but nothing has that id" for h in sorted(set(p.hrefs) - set(p.ids + p.dup))]
     out += [f"index.html: {x}" for x in p.outside]
+    if folder is not None:
+        out += [f"index.html: links to {f} but that file is not in the folder"
+                for f in sorted(set(p.files)) if f and not (folder / f).is_file()]
     return out
 
 
@@ -80,7 +88,7 @@ def problems(folder: Path = OUT) -> list[str]:
         if f.is_file() and f.stat().st_size == 0:
             out.append(f"{name} is empty")
     if (folder / "index.html").is_file():
-        out += check_page((folder / "index.html").read_text())
+        out += check_page((folder / "index.html").read_text(), folder)
     return out
 
 
