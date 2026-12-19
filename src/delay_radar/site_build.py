@@ -94,20 +94,25 @@ def build(scored: pd.DataFrame, cfg: dict, live_metrics: dict, pipeline_metrics:
                               now.strftime("%Y-%m-%d %H:%M"), history, cfg.get("airports"), what_if, sensitivity, usual)
     history_doc = site_data.history_doc(history, data["generated_at_utc"])
     status = site_data.status(data, skipped, commit)
+    hubs = site_data.hub_docs(data, history_doc)
     # Check every JSON file before writing any of them, so a bad build leaves the old site alone.
     contracts.require({"data.json": json.loads(json.dumps(data)),
                        "history.json": json.loads(json.dumps(history_doc)),
-                       "status.json": json.loads(json.dumps(status))})
+                       "status.json": json.loads(json.dumps(status)),
+                       **{n: json.loads(json.dumps(d)) for n, d in hubs.items()}})
     # Render everything first, then write: a failure while rendering must not leave a half-new site.
     files = {"data.json": json.dumps(data, indent=2),
              "history.json": json.dumps(history_doc, separators=(",", ":")),
              "data.csv": site_data.board_csv(data),
              "badge.json": json.dumps(site_data.badge(data)),
              "status.json": json.dumps(status, indent=1),
+             **{n: json.dumps(d, separators=(",", ":")) for n, d in hubs.items()},
              "index.html": site_render.render(data, commit),
              "404.html": site_render.render_404(),
              "robots.txt": site_render.ROBOTS,
              "sitemap.xml": site_render.render_sitemap(now.strftime("%Y-%m-%d"))}
+    if hubs:
+        (out_dir / "hubs").mkdir(exist_ok=True)
     for name, text in files.items():
         write_atomic(out_dir / name, text)
     page = out_dir / "index.html"

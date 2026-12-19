@@ -531,3 +531,25 @@ def test_assemble_includes_the_calibration_gap():
     d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t")
     assert d["calibration_gap"] in (0.6, 0.7)      # 0.65, rounded to one place
     assert sd.assemble(scored(), AIRLINES, {**LIVE, "reliability": []}, PIPE, "t")["calibration_gap"] is None
+
+
+def test_hub_docs_one_file_per_hub_with_only_that_hubs_rows():
+    from delay_radar import contracts
+    data = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08T18:00:00Z",
+                       airports={"ATL": {"city": "Atlanta", "lat": 33.6, "lon": -84.4},
+                                 "SEA": {"city": "Seattle", "lat": 47.4, "lon": -122.3}},
+                       usual=[{"hub": "ATL", "now_pct": 20, "usual_pct": 12, "days": 4, "change": 8,
+                               "word": "higher than usual"}])
+    docs = sd.hub_docs(data, {"series": [{"hub": "ATL", "airline": "Delta", "direction": "departure",
+                                          "readings": [{"time_utc": "2026-12-08T17:00:00Z", "risk_pct": 20}]}]})
+    assert set(docs) <= {"hubs/ATL.json", "hubs/SEA.json"} and docs
+    for name, doc in docs.items():
+        assert contracts.check_hub(doc) == [], name
+        assert {r["hub"] for r in doc["airlines"]} == {doc["hub"]}
+    atl = docs["hubs/ATL.json"]
+    assert atl["usual"]["usual_pct"] == 12 and atl["series"][0]["airline"] == "Delta"
+    assert "hub" not in atl["series"][0]
+
+
+def test_hub_docs_without_hubs_is_empty():
+    assert sd.hub_docs({"generated_at_utc": "x", "board": [], "hubs": []}, {}) == {}

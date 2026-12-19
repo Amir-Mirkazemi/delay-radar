@@ -281,3 +281,12 @@ def test_a_build_leaves_only_the_published_files(tmp_path):
     assert sorted(p.name for p in tmp_path.iterdir()) == [
         "404.html", "badge.json", "data.csv", "data.json", "history.json", "index.html",
         "robots.txt", "sitemap.xml", "status.json"]
+
+
+def test_a_build_writes_one_small_file_per_hub(tmp_path):
+    import json as _json
+    cfg = {"airlines": [{"name": "Delta", "hub": "ATL"}],
+           "airports": {"ATL": {"city": "Atlanta", "lat": 33.6, "lon": -84.4}}}
+    sb.build(scored(), cfg, LIVE, PIPE, tmp_path)
+    doc = _json.loads((tmp_path / "hubs" / "ATL.json").read_text())
+    assert doc["hub"] == "ATL" and doc["airlines"][0]["airline"] == "Delta"

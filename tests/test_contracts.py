@@ -125,3 +125,9 @@ def test_the_per_flight_simple_rule_may_be_null_because_the_page_already_allows_
     assert c.check("data.json", d) == []
     d["per_flight"]["departures_before_departure"]["accuracy"] = None
     assert c.check("data.json", d) != []
+
+
+def test_a_bad_hub_file_is_refused_by_require():
+    import pytest
+    with pytest.raises(c.ContractError, match="hubs/"):
+        c.require({"hubs/ATL.json": {"hub": "ATL"}})

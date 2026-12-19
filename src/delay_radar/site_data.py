@@ -153,6 +153,25 @@ def history_doc(history: dict | None, generated_at_utc: str) -> dict:
             "hours": HISTORY_HOURS, "series": out}
 
 
+def hub_docs(data: dict, history_doc_: dict) -> dict[str, dict]:
+    """One small document per hub, keyed by file name ("hubs/ATL.json"), for people who want one
+    airport without parsing the whole of data.json. Built only from the data already assembled."""
+    out = {}
+    for h in data.get("hubs") or []:
+        hub = h["hub"]
+        what_if = next((e["cases"] for e in data.get("scenarios") or [] if e["hub"] == hub), None)
+        usual = next(({k: e[k] for k in ("usual_pct", "days", "change", "word")}
+                      for e in data.get("usual") or [] if e["hub"] == hub), None)
+        out[f"hubs/{hub}.json"] = {
+            "schema_version": SCHEMA_VERSION, "generated_at_utc": data["generated_at_utc"],
+            "hub": hub, "city": h["city"], "pct": h["pct"], "level": h["level"],
+            "airlines": [r for r in data["board"] if r["hub"] == hub],
+            "what_if": what_if, "usual": usual,
+            "series": [{k: v for k, v in s.items() if k != "hub"}
+                       for s in history_doc_.get("series", []) if s["hub"] == hub]}
+    return out
+
+
 def highest(rows: list[dict]) -> dict | None:
     """The single riskiest hub and direction right now (first one wins a tie)."""
     best = None

@@ -67,7 +67,8 @@ def check_page(html: str) -> list[str]:
 
 def problems(folder: Path = OUT) -> list[str]:
     out = [f"{n} is missing" for n in REQUIRED if not (folder / n).is_file()]
-    for name in JSON_FILES:
+    hubs = sorted((folder / "hubs").glob("*.json")) if (folder / "hubs").is_dir() else []
+    for name in JSON_FILES + tuple(f"hubs/{h.name}" for h in hubs):
         f = folder / name
         if f.is_file():
             try:

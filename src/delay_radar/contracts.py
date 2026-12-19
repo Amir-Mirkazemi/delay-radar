@@ -90,6 +90,16 @@ STATUS = {
     "build": {"commit": Maybe(STR)},
 }
 
+# One small file per hub (hubs/ATL.json). Not in FILES: it is a family of files, checked by check_hub.
+HUB = {
+    "schema_version": OneOf((1,)), "generated_at_utc": STR, "hub": STR, "city": STR, "pct": PCT, "level": LEVEL,
+    "airlines": ListOf(DATA["board"].item),
+    "what_if": Maybe(ListOf({"key": STR, "label": STR, "pct": PCT, "level": LEVEL, "change": INT})),
+    "usual": Maybe({"usual_pct": PCT, "days": INT, "change": INT, "word": STR}),
+    "series": ListOf({"airline": STR, "direction": DIRECTION,
+                      "readings": ListOf({"time_utc": STR, "risk_pct": PCT})}),
+}
+
 FILES = {"data.json": DATA, "history.json": HISTORY, "status.json": STATUS}
 
 
@@ -146,13 +156,19 @@ def check(name: str, value) -> list[str]:
     return problems(value, FILES[name], name)
 
 
+def check_hub(value) -> list[str]:
+    """Problems with one hub file."""
+    return problems(value, HUB, "hubs/*.json")
+
+
 class ContractError(ValueError):
     """A file the build was about to publish does not meet its contract."""
 
 
 def require(files: dict) -> None:
     """Raise ContractError listing every problem in `files` (name -> parsed JSON), or return quietly."""
-    found = [p for name, value in files.items() for p in check(name, value)]
+    found = [p for name, value in files.items()
+             for p in (check_hub(value) if name.startswith("hubs/") else check(name, value))]
     if found:
         shown = "; ".join(found[:8]) + (f"; and {len(found) - 8} more" if len(found) > 8 else "")
         raise ContractError(f"Refusing to publish: {shown}")
