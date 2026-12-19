@@ -44,3 +44,18 @@ def test_empty_or_unsuitable_tables_give_no_curves(bundle):
 def test_a_single_input_can_be_asked_for(bundle):
     out = sn.curves(bundle, scored(), inputs=[("wind_kt", "Wind", "kt", [0, 40])])
     assert len(out) == 1 and len(out[0]["points"]) == 2
+
+
+def test_every_input_it_sweeps_and_every_what_if_override_is_a_real_model_feature():
+    from delay_radar import scenarios
+    swept = {key for key, *_ in sn.INPUTS}
+    changed = {column for _, _, overrides in scenarios.CASES for column in overrides}
+    assert swept <= set(lm.WEATHER) and changed <= set(lm.WEATHER)
+
+
+def test_each_grid_is_increasing_and_inside_what_a_report_can_say():
+    for key, _, _, grid in sn.INPUTS:
+        assert grid == sorted(set(grid)) and len(grid) >= 5, key
+    limits = {"vis_mi": (0, 10), "wind_kt": (0, 100), "gust_kt": (0, 100), "ceiling_ft": (0, 100000), "temp_f": (-60, 130)}
+    for key, _, _, grid in sn.INPUTS:
+        assert limits[key][0] <= grid[0] and grid[-1] <= limits[key][1], key
