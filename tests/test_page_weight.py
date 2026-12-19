@@ -13,7 +13,7 @@ from delay_radar.scenarios import CASES
 from tests.test_properties import HUBS, NOW
 from tests.test_site_data import LIVE, PIPE, scored
 
-PAGE_BUDGET = 72_000       # bytes: the full page with a day of history, weather notes, the map, the radar and the what-if table
+PAGE_BUDGET = 72_000       # bytes: the full page with a day of history, weather notes, the map, the radar, the what-if table, the reaction charts and the usual chips
 HISTORY_BUDGET = 30_000    # bytes: history.json for five hubs, both directions, 48 readings each
 
 
@@ -37,11 +37,23 @@ def full_what_if():
                        for key, label, _ in CASES]} for h, _ in HUBS]
 
 
+def full_sensitivity():
+    """The widest set of reaction charts: all five inputs, eight points each, long numbers."""
+    from delay_radar.sensitivity import INPUTS
+    return [{"key": k, "label": label, "unit": unit,
+             "points": [{"x": x, "pct": 88.8 - i} for i, x in enumerate(grid)]} for k, label, unit, grid in INPUTS]
+
+
+def full_usual():
+    return [{"hub": h, "now_pct": 88, "usual_pct": 11, "days": 14, "change": 77, "word": "higher than usual"}
+            for h, _ in HUBS]
+
+
 def build_all():
     df, airlines, readings = full_day()
     df["obs_utc"] = "2026-12-12T19:53:00Z"
     data = sd.assemble(df, airlines, LIVE, PIPE, "2026-12-12 20:07", readings, load_config()["airports"],
-                       full_what_if())
+                       full_what_if(), full_sensitivity(), full_usual())
     return data, sr.render(data), sd.history_doc(readings, data["generated_at_utc"])
 
 
