@@ -7,6 +7,7 @@ __pycache__/
 *.joblib
 !models/live.joblib
 site/public/
+site/demo/
 history/
 data/predictions/
 .pytest_cache/

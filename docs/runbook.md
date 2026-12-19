@@ -27,6 +27,7 @@ Reproduce locally with `make site`.
 
 - `make what-if` shows what the model says for each hub under calm, fog, gusty and storm weather. A hub whose answer does not move is a hint that its weather input is stuck.
 - `make site-check` builds the page and then checks the built files: every file present and valid, in-page links that land, no repeated ids, no scripts or outside requests. The workflow runs the same check (`python -m delay_radar.site_verify`) before publishing.
+- `make demo` builds a sample site into `site/demo` with invented weather and the real model, no network needed. The page carries a "Sample data" banner and the folder a `DEMO.txt`; never publish it.
 - `make log-compact` writes a cleaned copy of the log next to it (`log.cleaned.csv`): damaged and repeated rows dropped, oldest first, optionally only the last N days with `ARGS="path --keep-days 90"`. It never changes the original; compare, then swap it yourself on the `live-data` branch.
 - `make export-log` writes the prediction log as `exports/readings.parquet` (typed, compressed) and `exports/daily.csv` (one row per day and hub: runs, readings, mean, max and share of High readings) for notebooks or DuckDB. The `exports/` folder is not committed.
 - `make log-drift` flags a hub that gave the same number for twelve runs and compares recent outputs with earlier ones.
