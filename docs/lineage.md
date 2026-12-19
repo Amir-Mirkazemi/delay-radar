@@ -1,0 +1,36 @@
+# Where each number comes from
+
+Every key in `data.json` traces back to one source and one step. If a number on the page looks wrong,
+this says where to start looking. The shape of each file is in `docs/data-files.md`.
+
+| Key in `data.json` | Comes from | Computed in |
+|---|---|---|
+| `board`, `highest`, `network`, `hubs` | The current METAR report at each hub, run through the saved live model | `src/delay_radar/live_score.py`, then `src/delay_radar/site_data.py` |
+| `conditions` | The same METAR report, put into words | `src/delay_radar/weather_words.py` |
+| `missing` | Hubs with no usable report (garbled, impossible or older than three hours) | `src/delay_radar/live_checks.py` |
+| `day_strip`, and the trends inside `board` and `network` | The prediction log from the last 24 hours | `src/delay_radar/history.py` |
+| `scenarios` | The saved model, asked about made-up weather | `src/delay_radar/scenarios.py` |
+| `sensitivity` | The saved model, one weather input changed at a time | `src/delay_radar/sensitivity.py` |
+| `usual` | The whole prediction log, same UTC hour on earlier days | `src/delay_radar/usual.py` |
+| `live_model`, `calibration`, `calibration_gap` | `models/live.json`, saved when the model was last trained on past flights | `src/delay_radar/live_model.py` |
+| `per_flight` | `models/latest.json`, saved by the monthly retrain | `src/delay_radar/retrain.py` |
+| `bands` | Fixed lines at 15% and 30% | `src/delay_radar/site_data.py` |
+
+Two sources are not run on every build. The training flights (BTS on-time data) and weather history
+(Iowa Environmental Mesonet) are used only when the model is retrained; the live page reads their result
+from the saved files above.
+
+## The other published files
+
+| File | Comes from |
+|---|---|
+| `history.json` | The last 24 hours of the prediction log (`src/delay_radar/site_data.py`) |
+| `status.json` | The assembled data plus why any hub was skipped and the build's commit |
+| `quality.json` | The log check, the drift check and the model checksum (`src/delay_radar/health.py`) |
+| `hubs/<HUB>.json` | Pieces of `data.json` and `history.json` for one hub (`src/delay_radar/site_data.py`) |
+| `data.csv`, `badge.json` | The board in other shapes |
+
+## What is stored between runs
+
+Only the prediction log, `log.csv` on the `live-data` branch. Each run reads it, appends its readings
+and saves it back. Everything above can be rebuilt from the log, the saved model files and the live feeds.
