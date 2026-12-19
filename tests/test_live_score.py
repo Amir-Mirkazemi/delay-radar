@@ -77,9 +77,36 @@ def test_thunder_raises_risk(tmp_path):
 def test_log_appends_with_a_single_header(tmp_path):
     df = pd.DataFrame([{c: 0 for c in ls.LOG_COLS}])
     p = tmp_path / "sub" / "log.csv"
-    ls.append_log(df, p); ls.append_log(df, p)
+    ls.append_log(df, p)
+    ls.append_log(df.assign(logged_at_utc=1), p)
     lines = p.read_text().strip().splitlines()
     assert len(lines) == 3 and lines[0].startswith("logged_at_utc")
+
+
+def run_rows(stamp, hubs=("ATL", "SEA")):
+    return pd.DataFrame([{**{c: 0 for c in ls.LOG_COLS}, "logged_at_utc": stamp, "hub": h, "airline": "A",
+                          "direction": d} for h in hubs for d in ("departure", "arrival")])
+
+
+def test_running_the_same_step_twice_does_not_double_count(tmp_path):
+    p = tmp_path / "log.csv"
+    assert ls.append_log(run_rows("2026-12-18T10:00:00Z"), p) == 4
+    assert ls.append_log(run_rows("2026-12-18T10:00:00Z"), p) == 0
+    assert len(p.read_text().strip().splitlines()) == 5
+
+
+def test_only_the_rows_not_already_there_are_added(tmp_path):
+    p = tmp_path / "log.csv"
+    ls.append_log(run_rows("2026-12-18T10:00:00Z", ("ATL",)), p)
+    assert ls.append_log(run_rows("2026-12-18T10:00:00Z"), p) == 2      # SEA is new, ATL is a repeat
+    assert ls.append_log(run_rows("2026-12-18T10:30:00Z"), p) == 4      # a later run is never a repeat
+
+
+def test_a_damaged_log_does_not_stop_a_new_row_being_added(tmp_path):
+    p = tmp_path / "log.csv"
+    p.write_text("")                                   # exists but empty: no header to read
+    assert ls.append_log(run_rows("2026-12-18T10:00:00Z", ("ATL",)), p) == 2
+    assert p.read_text().startswith("logged_at_utc,")        # and the header was written
 
 
 def test_snapshot_writes_rows_and_timestamp_as_plain_json(tmp_path):

@@ -96,11 +96,31 @@ def score(bundle: dict, weather: dict, programs: dict, cfg: dict, now_utc: datet
     return df
 
 
+RECENT_ROWS = 500       # how far back to look for a repeat: far more than one run adds
+
+
+def _already_logged(scored: pd.DataFrame, path: Path) -> pd.Series:
+    """True for each scored row whose time, hub, airline and direction are already in the log's
+    last rows, so running the same step twice (a retried job) cannot double-count a reading."""
+    key = ["logged_at_utc", "hub", "airline", "direction"]
+    try:
+        recent = pd.read_csv(path, usecols=key, dtype=str).tail(RECENT_ROWS)
+    except (OSError, ValueError, pd.errors.EmptyDataError, pd.errors.ParserError):
+        return pd.Series(False, index=scored.index)
+    seen = set(map(tuple, recent.itertuples(index=False, name=None)))
+    mine = scored[key].astype(str)
+    return pd.Series([tuple(r) in seen for r in mine.itertuples(index=False, name=None)], index=scored.index)
+
+
 def append_log(scored: pd.DataFrame, path: Path | None = None) -> int:
+    """Add the scored rows to the log and return how many were added. A row already there is skipped."""
     path = path or log_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    scored[LOG_COLS].to_csv(path, mode="a", header=not path.exists(), index=False)
-    return len(scored)
+    fresh = scored[~_already_logged(scored, path)] if path.exists() else scored
+    if fresh.empty:
+        return 0
+    fresh[LOG_COLS].to_csv(path, mode="a", header=not path.exists() or path.stat().st_size == 0, index=False)
+    return len(fresh)
 
 
 def snapshot(scored: pd.DataFrame, path: Path) -> Path:
