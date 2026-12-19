@@ -45,6 +45,26 @@ CSS = """
 .hero .cloud-a,.hero .cloud-b,.hero .rain line,.hero .bolt,.hero .rays{animation:none}
 .hero .cloud-a{transform:translateX(90px)}.hero .cloud-b{transform:translateX(330px)}}
 @media print{.hero{display:none}}
+.radar{position:relative;width:min(100%,340px);aspect-ratio:1;margin:0 auto}
+.radar svg{position:absolute;inset:0;width:100%;height:100%}
+.radar .sweep{position:absolute;inset:3.3%;border-radius:50%;animation:spin 8s linear infinite;
+background:conic-gradient(from 0deg,transparent 0 280deg,color-mix(in srgb,var(--accent) 42%,transparent) 359deg,var(--accent) 360deg);
+-webkit-mask:radial-gradient(circle,black 0 99%,transparent 100%);mask:radial-gradient(circle,black 0 99%,transparent 100%)}
+.radar .disc{fill:var(--panel);stroke:var(--line);stroke-width:1.5}
+.radar .ring{fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:3 5}
+.radar .cross{stroke:var(--line);stroke-width:1}
+.radar .tick{fill:var(--muted);font:10px ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.radar .blip circle{stroke:var(--bg);stroke-width:2}
+.radar .blip.Low circle{fill:var(--low)}.radar .blip.Moderate circle{fill:var(--mid)}.radar .blip.High circle{fill:var(--high)}
+.radar .blip text{fill:var(--text);font:700 11px ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.radar .core{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}
+.radar .core b{font:700 2.2rem/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+background:var(--panel);border-radius:10px;padding:4px 10px}
+.radar .core span{color:var(--muted);font-size:.72rem;margin-top:4px}
+.radar.Low .core b{color:var(--low)}.radar.Moderate .core b{color:var(--mid)}.radar.High .core b{color:var(--high)}
+.radar-cap{color:var(--muted);font-size:.82rem;text-align:center;margin:8px auto 0;max-width:34ch}
+@media (prefers-reduced-motion:reduce){.radar .sweep{animation:none;display:none}}
+@media print{.radar .sweep{display:none}}
 .map{margin:22px 0 0}
 .map svg{display:block;width:100%;max-width:640px;height:auto;margin:0 auto}
 .map .land{fill:var(--panel);stroke:var(--muted);stroke-opacity:.45;stroke-width:1.5;stroke-linejoin:round}
@@ -97,6 +117,48 @@ def hub_map(hubs: list[dict] | None) -> str:
             f'aria-label="{escape(label)}"><path class="land" d="{us_map.outline_path()}"/>{pins}</svg>'
             f'<figcaption>Each pin shows the worst departure or arrival reading at that hub right now. A bar inside a pin means Moderate; an exclamation mark means High.</figcaption>'
             f'</figure>')
+
+
+RADAR_MID, RADAR_R0, RADAR_SPAN, RADAR_MAX = 160, 36, 114, 60      # centre, inner gap, usable radius, pct at the edge
+
+
+def radar_radius(pct: float) -> float:
+    """Distance from the centre for a risk: 0% sits just outside the number, 60% and above on the rim."""
+    return RADAR_R0 + RADAR_SPAN * min(max(pct, 0), RADAR_MAX) / RADAR_MAX
+
+
+def radar(hubs: list[dict] | None, network: dict | None, low_below: int = 15, high_from: int = 30) -> str:
+    """A polar chart of the hubs: one dot per hub, farther from the centre means a higher worst
+    reading, with rings at the band edges. A slow sweep turns over it. The network average sits in
+    the middle. Left out with no hubs."""
+    if not hubs:
+        return ""
+    import math
+    rings = "".join(f'<circle class="ring" cx="{RADAR_MID}" cy="{RADAR_MID}" r="{radar_radius(v):.1f}"/>'
+                    f'<text class="tick" x="{RADAR_MID + 3}" y="{RADAR_MID - radar_radius(v) - 3:.1f}">{label}</text>'
+                    for v, label in ((low_below, f"{low_below}%"), (high_from, f"{high_from}%"), (RADAR_MAX, f"{RADAR_MAX}%+")))
+    blips, said = "", []
+    for i, h in enumerate(sorted(hubs, key=lambda h: h["hub"])):
+        angle = math.radians(-90 + 360 * i / len(hubs) + 18)
+        r, pct = radar_radius(h["pct"]), int(h["pct"])
+        x, y = RADAR_MID + r * math.cos(angle), RADAR_MID + r * math.sin(angle)
+        dx = 12 if math.cos(angle) >= 0 else -12
+        anchor = "start" if dx > 0 else "end"
+        said.append(f'{h["hub"]} {pct}% {h["level"]}')
+        blips += (f'<g class="blip {escape(h["level"])}"><circle cx="{x:.1f}" cy="{y:.1f}" r="7"/>'
+                  f'<text x="{x + dx:.1f}" y="{y + 4:.1f}" text-anchor="{anchor}">{escape(h["hub"])}</text></g>')
+    n = network or {}
+    level = n.get("level")
+    cls = f"radar {level}" if level in ("Low", "Moderate", "High") else "radar"
+    core = (f'<div class="core"><b>{int(n["average_pct"])}%</b><span>network average</span></div>'
+            if n.get("average_pct") is not None else "")
+    label = ("Radar chart of the worst reading at each hub, farther from the centre is higher: "
+             + "; ".join(said))
+    return (f'<figure class="{cls}" role="img" aria-label="{escape(label)}">'
+            '<div class="sweep" aria-hidden="true"></div>'
+            f'<svg viewBox="0 0 320 320" focusable="false"><circle class="disc" cx="{RADAR_MID}" cy="{RADAR_MID}" r="{RADAR_R0 + RADAR_SPAN + 6}"/>'
+            f'<line class="cross" x1="{RADAR_MID}" y1="20" x2="{RADAR_MID}" y2="300"/>'
+            f'<line class="cross" x1="20" y1="{RADAR_MID}" x2="300" y2="{RADAR_MID}"/>{rings}{blips}</svg>{core}</figure>')
 
 
 # A side-on airliner facing right, about 75 units long, drawn around its own middle. Original art.

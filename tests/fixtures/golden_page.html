@@ -161,6 +161,26 @@ a[href^="http"]:after{content:" (" attr(href) ")";font-size:.85em}}
 .hero .cloud-a,.hero .cloud-b,.hero .rain line,.hero .bolt,.hero .rays{animation:none}
 .hero .cloud-a{transform:translateX(90px)}.hero .cloud-b{transform:translateX(330px)}}
 @media print{.hero{display:none}}
+.radar{position:relative;width:min(100%,340px);aspect-ratio:1;margin:0 auto}
+.radar svg{position:absolute;inset:0;width:100%;height:100%}
+.radar .sweep{position:absolute;inset:3.3%;border-radius:50%;animation:spin 8s linear infinite;
+background:conic-gradient(from 0deg,transparent 0 280deg,color-mix(in srgb,var(--accent) 42%,transparent) 359deg,var(--accent) 360deg);
+-webkit-mask:radial-gradient(circle,black 0 99%,transparent 100%);mask:radial-gradient(circle,black 0 99%,transparent 100%)}
+.radar .disc{fill:var(--panel);stroke:var(--line);stroke-width:1.5}
+.radar .ring{fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:3 5}
+.radar .cross{stroke:var(--line);stroke-width:1}
+.radar .tick{fill:var(--muted);font:10px ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.radar .blip circle{stroke:var(--bg);stroke-width:2}
+.radar .blip.Low circle{fill:var(--low)}.radar .blip.Moderate circle{fill:var(--mid)}.radar .blip.High circle{fill:var(--high)}
+.radar .blip text{fill:var(--text);font:700 11px ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.radar .core{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}
+.radar .core b{font:700 2.2rem/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+background:var(--panel);border-radius:10px;padding:4px 10px}
+.radar .core span{color:var(--muted);font-size:.72rem;margin-top:4px}
+.radar.Low .core b{color:var(--low)}.radar.Moderate .core b{color:var(--mid)}.radar.High .core b{color:var(--high)}
+.radar-cap{color:var(--muted);font-size:.82rem;text-align:center;margin:8px auto 0;max-width:34ch}
+@media (prefers-reduced-motion:reduce){.radar .sweep{animation:none;display:none}}
+@media print{.radar .sweep{display:none}}
 .map{margin:22px 0 0}
 .map svg{display:block;width:100%;max-width:640px;height:auto;margin:0 auto}
 .map .land{fill:var(--panel);stroke:var(--muted);stroke-opacity:.45;stroke-width:1.5;stroke-linejoin:round}

@@ -13,7 +13,7 @@ from delay_radar.scenarios import CASES
 from tests.test_properties import HUBS, NOW
 from tests.test_site_data import LIVE, PIPE, scored
 
-PAGE_BUDGET = 48_000       # bytes: the full page with a day of history, weather notes, the map and the hero
+PAGE_BUDGET = 72_000       # bytes: the full page with a day of history, weather notes, the map, the radar and the what-if table
 HISTORY_BUDGET = 30_000    # bytes: history.json for five hubs, both directions, 48 readings each
 
 
@@ -96,10 +96,10 @@ def test_published_history_file_is_compact_json(tmp_path):
 def test_page_is_small_on_the_wire_too():
     import gzip
     _, html, _ = build_all()
-    assert len(gzip.compress(html.encode())) < 14_000       # GitHub Pages serves it gzipped
+    assert len(gzip.compress(html.encode())) < 20_000       # GitHub Pages serves it gzipped
 
 
 def test_the_new_visual_parts_account_for_the_growth_and_none_is_huge():
     from delay_radar import site_visuals as sv
     from delay_radar import us_map
-    assert len(sv.hero("High")) < 6_000 and len(us_map.outline_path()) < 3_000 and len(sv.CSS) < 7_000
+    assert len(sv.hero("High")) < 6_000 and len(us_map.outline_path()) < 3_000 and len(sv.CSS) < 14_000

@@ -231,3 +231,34 @@ def test_the_map_draws_a_mark_only_inside_the_pins_that_need_one():
     low, high = svg.split('<g class="pin ')[1:]
     assert 'class="mark"' not in low and 'class="mark"' in high
     assert "exclamation mark means High" in svg
+
+
+def test_radar_radius_grows_with_risk_and_stops_at_the_rim():
+    assert sv.radar_radius(0) == sv.RADAR_R0 and sv.radar_radius(60) == sv.radar_radius(99) == sv.RADAR_R0 + sv.RADAR_SPAN
+    assert sv.radar_radius(15) < sv.radar_radius(30) < sv.radar_radius(45) and sv.radar_radius(-5) == sv.RADAR_R0
+
+
+def test_radar_has_a_dot_per_hub_rings_at_the_band_edges_and_the_average_in_the_middle():
+    hubs = [{"hub": "ATL", "pct": 19, "level": "Moderate"}, {"hub": "SEA", "pct": 55, "level": "High"},
+            {"hub": "DFW", "pct": 8, "level": "Low"}]
+    svg = sv.radar(hubs, {"average_pct": 27, "level": "Moderate"})
+    assert svg.count('class="blip ') == 3 and svg.count('class="ring"') == 3
+    assert ">15%<" in svg and ">30%<" in svg and ">60%+<" in svg
+    assert '<figure class="radar Moderate" role="img"' in svg and "<b>27%</b>" in svg
+    assert "ATL 19% Moderate" in svg and "<script" not in svg and "<img" not in svg and "http" not in svg.replace("http://www.w3.org", "")
+
+
+def test_radar_leaves_out_what_it_cannot_draw():
+    assert sv.radar(None, None) == "" and sv.radar([], {"average_pct": 5}) == ""
+    one = sv.radar([{"hub": "ATL", "pct": 5, "level": "Low"}], None)
+    assert 'class="core"' not in one and one.startswith('<figure class="radar"')
+
+
+def test_radar_sweep_stops_for_reduced_motion_and_print_and_uses_only_theme_colors():
+    assert ".radar .sweep{animation:none;display:none}" in sv.CSS and "@media print{.radar .sweep{display:none}}" in sv.CSS
+    rules = re.findall(r"\.radar[^{]*\{([^}]*)\}", sv.CSS)
+    assert rules and all("#" not in r for r in rules)
+
+
+def test_radar_escapes_hub_names():
+    assert "<b>" not in sv.radar([{"hub": "<b>", "pct": 5, "level": "Low"}], None)
