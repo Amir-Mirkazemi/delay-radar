@@ -26,7 +26,11 @@ background:var(--panel);border-radius:10px;padding:4px 10px}
 .radar .core span{color:var(--muted);font-size:.72rem;margin-top:4px}
 .radar.Low .core b{color:var(--low)}.radar.Moderate .core b{color:var(--mid)}.radar.High .core b{color:var(--high)}
 .radar-cap{color:var(--muted);font-size:.82rem;text-align:center;margin:8px auto 0;max-width:34ch}
-@media (prefers-reduced-motion:reduce){.radar .sweep{animation:none;display:none}}
+@keyframes blipin{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}
+.radar .blip{transform-box:fill-box;transform-origin:center;animation:blipin .6s cubic-bezier(.2,1.4,.4,1) both}
+.radar .blip:nth-of-type(2){animation-delay:.12s}.radar .blip:nth-of-type(3){animation-delay:.24s}
+.radar .blip:nth-of-type(4){animation-delay:.36s}.radar .blip:nth-of-type(5){animation-delay:.48s}
+@media (prefers-reduced-motion:reduce){.radar .sweep{animation:none;display:none}.radar .blip{animation:none}}
 @media print{.radar .sweep{display:none}}
 .map{margin:28px 0 0;padding:22px 18px 14px;border:1px solid var(--line);border-radius:16px;background-color:var(--panel);background-image:linear-gradient(color-mix(in srgb,var(--line) 45%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--line) 45%,transparent) 1px,transparent 1px);background-size:36px 36px;background-position:-1px -1px}
 .map svg{display:block;width:100%;max-width:560px;height:auto;margin:0 auto}
