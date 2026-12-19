@@ -2,7 +2,7 @@
 PY ?= python
 export PYTHONPATH := src
 
-.PHONY: help install test lint check live-model live-compare what-if log-check log-drift site serve freshness clean
+.PHONY: help install test lint check live-model live-compare what-if log-check log-drift site site-check serve freshness clean
 
 help:
 	@grep -E "^[a-z-]+:.*##" $(MAKEFILE_LIST) | awk -F":.*## " "{printf \"  %-12s %s\\n\", \$$1, \$$2}"
@@ -35,6 +35,9 @@ log-drift:  ## Check whether the model's recent outputs shifted or froze (ARGS=p
 
 site:  ## Score now and build site/public/index.html
 	$(PY) -m delay_radar.site_build
+
+site-check: site  ## Build the page, then check the built files (links, ids, no outside requests)
+	$(PY) -m delay_radar.site_verify
 
 serve: site  ## Build the page and serve it at http://localhost:8000
 	$(PY) -m http.server 8000 --directory site/public

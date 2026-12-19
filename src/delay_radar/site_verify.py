@@ -1,0 +1,94 @@
+"""Check a built site folder before it is published.
+
+The tests check the page the code *would* build. This checks the files that *were* built: that every
+expected file is there and parses, that the page's in-page links land somewhere, that no id repeats,
+that headings do not skip a level, and that nothing on the page fetches from another site.
+
+    python -m delay_radar.site_verify [folder]      # exit 1 and list the problems, or print OK
+"""
+import json
+import sys
+from html.parser import HTMLParser
+from pathlib import Path
+
+from delay_radar.site_build import OUT
+
+JSON_FILES = ("data.json", "history.json", "status.json", "badge.json")
+REQUIRED = JSON_FILES + ("index.html", "404.html", "data.csv", "robots.txt", "sitemap.xml")
+FETCHING = {"script": "src", "img": "src", "link": "href", "iframe": "src", "source": "src",
+            "video": "src", "audio": "src", "embed": "src", "object": "data"}
+
+
+class _Page(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.ids, self.dup, self.hrefs, self.levels, self.outside = [], [], [], [], []
+        self.lang, self.title = None, False
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "html":
+            self.lang = a.get("lang")
+        if tag == "title":
+            self.title = True
+        if a.get("id"):
+            (self.dup if a["id"] in self.ids else self.ids).append(a["id"])
+        if tag == "a" and (a.get("href") or "").startswith("#"):
+            self.hrefs.append(a["href"][1:])
+        if tag in ("h1", "h2", "h3", "h4"):
+            self.levels.append(int(tag[1]))
+        want = FETCHING.get(tag)
+        url = a.get(want) if want else None
+        if url and url.startswith(("http://", "https://", "//")):
+            self.outside.append(f"<{tag}> loads {url}")
+        if tag == "script":
+            self.outside.append("<script> found; the page is meant to have no scripts")
+
+
+def check_page(html: str) -> list[str]:
+    p = _Page()
+    p.feed(html)
+    out = []
+    if not p.lang:
+        out.append("index.html: <html> has no lang attribute")
+    if not p.title:
+        out.append("index.html: no <title>")
+    if p.levels.count(1) != 1:
+        out.append(f"index.html: expected one <h1>, found {p.levels.count(1)}")
+    for before, after in zip(p.levels, p.levels[1:]):
+        if after > before + 1:
+            out.append(f"index.html: heading jumps from h{before} to h{after}")
+            break
+    out += [f"index.html: id used more than once: {i}" for i in sorted(set(p.dup))]
+    out += [f"index.html: link to #{h} but nothing has that id" for h in sorted(set(p.hrefs) - set(p.ids + p.dup))]
+    out += [f"index.html: {x}" for x in p.outside]
+    return out
+
+
+def problems(folder: Path = OUT) -> list[str]:
+    out = [f"{n} is missing" for n in REQUIRED if not (folder / n).is_file()]
+    for name in JSON_FILES:
+        f = folder / name
+        if f.is_file():
+            try:
+                json.loads(f.read_text())
+            except ValueError as e:
+                out.append(f"{name} is not valid JSON: {e}")
+    for name in REQUIRED:
+        f = folder / name
+        if f.is_file() and f.stat().st_size == 0:
+            out.append(f"{name} is empty")
+    if (folder / "index.html").is_file():
+        out += check_page((folder / "index.html").read_text())
+    return out
+
+
+def main(argv: list[str]) -> int:
+    folder = Path(argv[0]) if argv else OUT
+    found = problems(folder)
+    print("\n".join(found) if found else f"OK: {folder} looks right.")
+    return 1 if found else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

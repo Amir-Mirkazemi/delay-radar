@@ -40,6 +40,8 @@ jobs:
         env:
           DELAY_RADAR_LOG: ${{ github.workspace }}/history/log.csv
         run: PYTHONPATH=src python -m delay_radar.site_build
+      - name: Check the built site
+        run: PYTHONPATH=src python -m delay_radar.site_verify site/public
       - name: Save prediction history to the live-data branch
         run: |
           rm -rf /tmp/hist && mkdir /tmp/hist && cd /tmp/hist

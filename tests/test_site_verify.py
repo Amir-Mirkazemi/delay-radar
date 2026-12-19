@@ -1,0 +1,65 @@
+
+import pytest
+
+from delay_radar import site_verify as v
+
+GOOD = ('<html lang="en"><head><title>t</title></head><body><nav><a href="#a">A</a></nav>'
+        '<h1>x</h1><h2 id="a">a</h2><h3>b</h3><a href="https://example.com">out</a></body></html>')
+
+
+def site(tmp_path, html=GOOD):
+    for n in v.REQUIRED:
+        (tmp_path / n).write_text("{}" if n.endswith(".json") else "x")
+    (tmp_path / "index.html").write_text(html)
+    return tmp_path
+
+
+def test_a_good_folder_has_no_problems(tmp_path):
+    assert v.problems(site(tmp_path)) == []
+
+
+def test_a_missing_empty_or_broken_file_is_named(tmp_path):
+    folder = site(tmp_path)
+    (folder / "sitemap.xml").unlink()
+    (folder / "badge.json").write_text("{nope")
+    (folder / "robots.txt").write_text("")
+    out = v.problems(folder)
+    assert "sitemap.xml is missing" in out and "robots.txt is empty" in out
+    assert any(p.startswith("badge.json is not valid JSON") for p in out)
+
+
+@pytest.mark.parametrize("html, text", [
+    (GOOD.replace('<html lang="en">', "<html>"), "no lang"),
+    (GOOD.replace("<title>t</title>", ""), "no <title>"),
+    (GOOD.replace("<h1>x</h1>", "<h1>x</h1><h1>y</h1>"), "expected one <h1>, found 2"),
+    (GOOD.replace("<h3>b</h3>", "<h4>b</h4>"), "jumps from h2 to h4"),
+    (GOOD.replace('<h3>b</h3>', '<h3 id="a">b</h3>'), "id used more than once: a"),
+    (GOOD.replace('href="#a"', 'href="#zzz"'), "#zzz but nothing has that id"),
+    (GOOD.replace("<h1>", '<img src="https://cdn.example/x.png"><h1>'), "loads https://cdn.example/x.png"),
+    (GOOD.replace("<h1>", '<script>1</script><h1>'), "no scripts"),
+    (GOOD.replace("<title>", '<link rel="stylesheet" href="//cdn.example/a.css"><title>'), "loads //cdn.example/a.css"),
+])
+def test_each_page_problem_is_reported(html, text):
+    assert any(text in p for p in v.check_page(html)), v.check_page(html)
+
+
+def test_plain_outbound_links_are_fine():
+    assert v.check_page(GOOD) == []
+
+
+def test_the_command_line_reports_and_sets_the_exit_code(tmp_path, capsys):
+    folder = site(tmp_path)
+    assert v.main([str(folder)]) == 0 and "OK" in capsys.readouterr().out
+    (folder / "data.csv").unlink()
+    assert v.main([str(folder)]) == 1 and "data.csv is missing" in capsys.readouterr().out
+
+
+def test_a_page_the_real_build_makes_passes(tmp_path):
+    from datetime import datetime, timezone
+
+    from delay_radar import site_build as sb
+    from delay_radar.config import load_config
+    from tests.test_site_data import LIVE, PIPE, scored
+    cfg = load_config()
+    sb.build(scored(), cfg, LIVE, PIPE, tmp_path, datetime(2026, 12, 18, 12, tzinfo=timezone.utc))
+    assert v.problems(tmp_path) == []

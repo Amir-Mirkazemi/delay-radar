@@ -26,6 +26,7 @@ Reproduce locally with `make site`.
 ## Numbers look odd
 
 - `make what-if` shows what the model says for each hub under calm, fog, gusty and storm weather. A hub whose answer does not move is a hint that its weather input is stuck.
+- `make site-check` builds the page and then checks the built files: every file present and valid, in-page links that land, no repeated ids, no scripts or outside requests. The workflow runs the same check (`python -m delay_radar.site_verify`) before publishing.
 - `make log-drift` flags a hub that gave the same number for twelve runs and compares recent outputs with earlier ones.
 - `make log-check` finds bad rows, gaps between runs and hubs missing from the newest run. Pass `ARGS=path/to/log.csv` to check a copy.
 
