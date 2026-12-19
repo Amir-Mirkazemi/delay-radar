@@ -160,14 +160,13 @@ a[href^="http"]:after{content:" (" attr(href) ")";font-size:.85em}}
 @keyframes spin{to{transform:rotate(360deg)}}
 .reacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:12px 0}
 .reacts figure{margin:0;padding:12px 12px 10px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
-.reacts figcaption{font-size:.85rem;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.reacts figcaption{font-size:.85rem;color:var(--muted);display:flex;flex-direction:column}
 .reacts figcaption b{color:var(--text)}
 .reacts svg{width:100%;height:auto;display:block;margin-bottom:6px}
 .reacts .area{fill:color-mix(in srgb,var(--accent) 18%,transparent)}
 .reacts .line{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
 .reacts .base{stroke:var(--line);stroke-width:1}
 .reacts .end{fill:var(--accent)}
-@media (max-width:560px){.reacts figcaption{flex-direction:column;gap:0}}
 .radar{position:relative;width:min(100%,340px);aspect-ratio:1;margin:0 auto}
 .radar svg{position:absolute;inset:0;width:100%;height:100%}
 .radar .sweep{position:absolute;inset:3.3%;border-radius:50%;animation:spin 8s linear infinite;
