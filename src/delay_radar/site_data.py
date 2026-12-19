@@ -254,7 +254,7 @@ def per_flight(pipeline_metrics: dict | None) -> dict | None:
 def assemble(scored: pd.DataFrame, airlines: list[dict], live_metrics: dict,
              pipeline_metrics: dict | None, generated_at_utc: str, history: dict | None = None,
              airports: dict | None = None, scenarios: list | None = None,
-             sensitivity: list | None = None) -> dict:
+             sensitivity: list | None = None, usual: list | None = None) -> dict:
     rows = board(scored, airlines, history)
     shown = {r["airline"] for r in rows}
     return {"schema_version": SCHEMA_VERSION,
@@ -274,6 +274,7 @@ def assemble(scored: pd.DataFrame, airlines: list[dict], live_metrics: dict,
             "day_strip": day_strip(history, airlines),
             "scenarios": scenarios or [],
             "sensitivity": sensitivity or [],
+            "usual": usual or [],
             "calibration": calibration(live_metrics),
             "calibration_gap": calibration_gap(live_metrics.get("reliability", [])),
             "per_flight": per_flight(pipeline_metrics)}

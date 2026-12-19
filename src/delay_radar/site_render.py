@@ -94,6 +94,10 @@ border-radius:99px;background:var(--panel);color:var(--muted);font-size:.82rem}
 .summary .avg.Low b{color:var(--low)}.summary .avg.Moderate b{color:var(--mid)}.summary .avg.High b{color:var(--high)}
 .summary .counts{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0;font-size:.92rem}
 .summary .counts li{padding:4px 12px;border-radius:99px;background:var(--raised);border:1px solid var(--line)}
+.usual{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:-4px 0 18px;padding:0;font-size:.9rem}
+.usual li{padding:5px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
+.usual li.up{border-color:var(--high)}
+.usual small{display:block;color:var(--muted);font-size:.78rem}
 .summary .counts .Low b{color:var(--low)}.summary .counts .Moderate b{color:var(--mid)}.summary .counts .High b{color:var(--high)}
 .summary .calm{grid-column:1 / -1;margin:6px 0 0;color:var(--muted);font-size:.9rem}
 .summary .spark{grid-column:1 / -1;margin-top:4px}
@@ -377,6 +381,17 @@ def what_if(rows: list[dict] | None) -> str:
             f'<th scope="col">Now</th>{heads}</tr></thead><tbody>{body}</tbody></table></div>')
 
 
+def usual_line(rows: list[dict] | None) -> str:
+    """One chip per hub saying whether its reading is high for this time of day, from the page's own log.
+    Left out while the log is too young."""
+    if not rows:
+        return ""
+    chips = "".join(f'<li class="{"up" if r["change"] > 0 and r["word"] != "about usual" else ""}">'
+                    f'<b>{escape(r["hub"])}</b> {escape(r["word"])}<small>usually {int(r["usual_pct"])}% '
+                    f'at this hour, over {int(r["days"])} days</small></li>' for r in rows)
+    return f'<ul class="usual" aria-label="Compared with this hub\'s usual">{chips}</ul>'
+
+
 def reacts_section(curves: list[dict] | None) -> str:
     """How the model's average answer moves as one weather input changes. Left out when empty."""
     charts = sv.reacts(curves)
@@ -544,6 +559,7 @@ def render(data: dict, commit: str | None = None) -> str:
 {scope(data)}
 </header>
 {network_summary(data.get("network"))}
+{usual_line(data.get("usual"))}
 {sv.hub_map(data.get("hubs"))}
 {_board(data["board"], data.get("conditions"))}
 {_legend(data.get("bands"))}

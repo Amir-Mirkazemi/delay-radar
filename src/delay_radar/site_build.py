@@ -41,6 +41,15 @@ def read_history(now: datetime, path: Path | None = None) -> dict:
         return {}
 
 
+def read_usual(path: Path | None = None) -> list:
+    """Each hub's reading against its own usual for this hour. A bonus: any failure gives none."""
+    try:
+        from delay_radar import usual
+        return usual.compare(hist.load(path or log_path()))
+    except (OSError, ValueError, KeyError, pd.errors.ParserError):
+        return []
+
+
 def read_sensitivity(scored: pd.DataFrame) -> list:
     """The how-the-model-reacts curves. A bonus like the what-if table: any failure gives none."""
     try:
@@ -78,11 +87,11 @@ def commit_id(env=os.environ) -> str | None:
 def build(scored: pd.DataFrame, cfg: dict, live_metrics: dict, pipeline_metrics: dict | None,
           out_dir: Path = OUT, now: datetime | None = None, history: dict | None = None,
           what_if: list | None = None, skipped: dict | None = None,
-          commit: str | None = None, sensitivity: list | None = None) -> Path:
+          commit: str | None = None, sensitivity: list | None = None, usual: list | None = None) -> Path:
     now = now or datetime.now(timezone.utc)
     out_dir.mkdir(parents=True, exist_ok=True)
     data = site_data.assemble(scored, cfg["airlines"], live_metrics, pipeline_metrics,
-                              now.strftime("%Y-%m-%d %H:%M"), history, cfg.get("airports"), what_if, sensitivity)
+                              now.strftime("%Y-%m-%d %H:%M"), history, cfg.get("airports"), what_if, sensitivity, usual)
     history_doc = site_data.history_doc(history, data["generated_at_utc"])
     status = site_data.status(data, skipped, commit)
     # Check every JSON file before writing any of them, so a bad build leaves the old site alone.
@@ -118,7 +127,7 @@ def main() -> Path:
                          + (f" Left out: {why}." if why else ""))
     now = datetime.now(timezone.utc)
     return build(scored, load_config(), live_metrics, _read_json(PIPELINE_METRICS), OUT, now,
-                 read_history(now), read_what_if(scored), scored.attrs.get("skipped"), commit_id(), read_sensitivity(scored))
+                 read_history(now), read_what_if(scored), scored.attrs.get("skipped"), commit_id(), read_sensitivity(scored), read_usual())
 
 
 if __name__ == "__main__":

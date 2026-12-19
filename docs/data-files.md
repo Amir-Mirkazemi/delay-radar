@@ -95,6 +95,13 @@ you need and ignore the rest. Inside a list, a path such as `board.departure.pct
 | `sensitivity.points` | list of objects |
 | `sensitivity.points.x` | number from -1000 to 1e+06 |
 | `sensitivity.points.pct` | number from 0 to 100 |
+| `usual` | list of objects |
+| `usual.hub` | text |
+| `usual.now_pct` | number from 0 to 100 |
+| `usual.usual_pct` | number from 0 to 100 |
+| `usual.days` | whole number |
+| `usual.change` | whole number |
+| `usual.word` | text |
 | `calibration` | list of objects |
 | `calibration.predicted` | number from 0 to 100 |
 | `calibration.observed` | number from 0 to 100 |

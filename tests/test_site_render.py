@@ -536,3 +536,15 @@ def test_browser_chrome_and_favicon_match_the_page_palette():
     for scheme, v in schemes().items():
         assert f'<meta name="theme-color" content="{v["bg"]}" media="(prefers-color-scheme:{scheme})">' in html
     assert sr.FAVICON.count("%23") >= 4 and "%2314171c" not in sr.FAVICON   # no leftovers of the old palette
+
+
+def test_usual_line_names_each_hub_and_marks_only_the_high_ones():
+    rows = [{"hub": "ATL", "now_pct": 30, "usual_pct": 12, "days": 4, "change": 18, "word": "higher than usual"},
+            {"hub": "SEA", "now_pct": 20, "usual_pct": 21, "days": 5, "change": -1, "word": "about usual"}]
+    html = sr.usual_line(rows)
+    assert "<b>ATL</b> higher than usual" in html and "usually 12% at this hour, over 4 days" in html
+    assert html.count('class="up"') == 1
+
+
+def test_usual_line_is_left_out_while_the_log_is_young():
+    assert sr.usual_line([]) == "" and sr.usual_line(None) == ""

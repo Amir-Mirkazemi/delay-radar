@@ -69,6 +69,7 @@ DATA = {
                          "cases": ListOf({"key": STR, "label": STR, "pct": PCT, "level": LEVEL, "change": INT})}),
     "sensitivity": ListOf({"key": STR, "label": STR, "unit": STR,
                            "points": ListOf({"x": Range(-1000, 1000000), "pct": PCT})}),
+    "usual": ListOf({"hub": STR, "now_pct": PCT, "usual_pct": PCT, "days": INT, "change": INT, "word": STR}),
     "calibration": ListOf({"predicted": PCT, "observed": PCT, "n": INT}),
     "calibration_gap": Maybe(Range(0, 100)),
     "per_flight": Maybe({"data_to": STR, "rows": INT,
