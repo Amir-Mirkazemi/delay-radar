@@ -190,7 +190,7 @@ def test_every_random_page_is_well_formed_has_the_right_sky_and_pins_inside_the_
     html = sr.render(data)
     assert problems(html) == []
     level = (data["network"] or {}).get("level")
-    assert f'<figure class="hero{" " + level if level else ""}"' in html
+    assert f'<figure class="radar{" " + level if level else ""}"' in html
     for x, y in re.findall(r'class="dot" cx="([\d.]+)" cy="([\d.]+)"', html):
         assert 0 < float(x) < us_map.WIDTH and 0 < float(y) < us_map.HEIGHT
     assert html.count('class="pin ') == len(data["hubs"])

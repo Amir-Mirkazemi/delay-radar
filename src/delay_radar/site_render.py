@@ -24,11 +24,19 @@ CSS = """
 --low:#0f7a4d;--mid:#8a5800;--high:#b32d1c;--link:#1550c0;--accent:#1a5fd6}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:920px;margin:0 auto;padding:40px 20px 64px}
-h1{font-size:2rem;margin:0 0 6px;letter-spacing:-.01em}
+main{max-width:1040px;margin:0 auto;padding:40px 20px 64px}
+h1{font-size:clamp(2.2rem,5vw,3.2rem);line-height:1.05;margin:0 0 10px;letter-spacing:-.03em;font-weight:800}
 h2{font-size:1.15rem;margin:44px 0 6px}
 p{margin:0 0 12px;max-width:68ch}
 .lede{color:var(--muted);font-size:1.05rem}
+.top{display:grid;grid-template-columns:1.15fr .85fr;gap:24px 40px;align-items:center;margin-bottom:8px}
+.live{display:inline-flex;align-items:center;gap:8px;margin:0 0 14px;padding:5px 12px;border:1px solid var(--line);
+border-radius:99px;background:var(--panel);color:var(--muted);font-size:.82rem}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--low);animation:beat 2.4s ease-out infinite}
+@keyframes beat{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--low) 60%,transparent)}70%,100%{box-shadow:0 0 0 8px transparent}}
+@media (prefers-reduced-motion:reduce){.live i{animation:none}}
+.scope{min-width:0}
+@media (max-width:820px){.top{grid-template-columns:1fr}.scope{order:-1}}
 .board{margin-top:24px;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--panel)}
 .head,.row{display:grid;grid-template-columns:84px 1.2fr 1fr 1fr 64px;gap:16px;align-items:center;padding:14px 18px}
 .head{color:var(--muted);font-size:.85rem;border-bottom:1px solid var(--line)}
@@ -443,6 +451,21 @@ def gap_words(gap) -> str:
     return f", within {gap:g} {'point' if gap == 1 else 'points'} on average"
 
 
+def scope(data: dict) -> str:
+    """The radar and its caption, or nothing when there are no hubs to draw."""
+    radar = sv.radar(data.get("hubs"), data.get("network"), *band_edges(data.get("bands")))
+    if not radar:
+        return ""
+    return (f'<div class="scope">{radar}<p class="radar-cap">Each dot is a hub. '
+            'The farther from the centre, the higher its worst reading.</p></div>')
+
+
+def band_edges(bands: dict | None) -> tuple[int, int]:
+    """The 15 and 30 that the radar rings sit on, from the data so they follow any change of bands."""
+    b = bands or {}
+    return int(b.get("low_below", 15)), int(b.get("high_from", 30))
+
+
 def build_note(commit: str | None) -> str:
     """' Build 0983a09.' linking to that commit, or nothing when the build id is unknown or not a hex id."""
     if not commit or not all(c in "0123456789abcdef" for c in commit):
@@ -468,10 +491,15 @@ def render(data: dict, commit: str | None = None) -> str:
 <style>{CSS}</style></head>
 <body><a class="skip" href="#board">Skip to the delay board</a>
 <main>
+<header class="top">
+<div class="intro">
+<p class="live"><i aria-hidden="true"></i>Updated {escape(data["generated_at_utc"][11:16])} UTC, rebuilt every 30 minutes</p>
 <h1>Delay Radar</h1>
 <p class="lede">The chance that a typical flight is 15 or more minutes late right now, for five airlines at their main hubs.</p>
-{sv.hero((data.get("network") or {}).get("level"))}
 {_highest(data.get("highest"))}
+</div>
+{scope(data)}
+</header>
 {network_summary(data.get("network"))}
 {sv.hub_map(data.get("hubs"))}
 {_board(data["board"], data.get("conditions"))}

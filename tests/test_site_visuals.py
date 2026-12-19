@@ -117,11 +117,12 @@ def test_print_hides_the_hero_and_it_uses_theme_variables_only():
     assert hero_rules and all("#" not in r for r in hero_rules)
 
 
-def test_the_page_shows_the_hero_before_the_headline_callout():
-    from tests.test_site_data import AIRLINES, LIVE, PIPE, scored
+def test_the_page_shows_the_headline_then_the_callout_and_the_radar_beside_them():
+    from tests.test_site_data import AIRLINES, AIRPORTS, LIVE, PIPE, scored
     from delay_radar import site_data as sd
-    html = sr.render(sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t"))
-    assert html.index("<h1>") < html.index('<figure class="hero') < html.index('class="callout')
+    html = sr.render(sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t", None, AIRPORTS))
+    assert html.index("<h1>") < html.index('class="callout') < html.index('<figure class="radar')
+    assert html.index('<figure class="radar') < html.index('class="summary"')
 
 
 def test_the_sky_matches_the_mood_and_is_empty_when_unknown():
@@ -153,13 +154,13 @@ def test_every_sky_animation_is_defined():
         assert f"@keyframes {name}" in sv.CSS, name
 
 
-def test_the_page_picks_the_sky_from_the_network_level():
-    from tests.test_site_data import AIRLINES, LIVE, PIPE, scored
+def test_the_radar_is_tagged_with_the_network_level_and_left_out_when_there_is_no_data():
+    from tests.test_site_data import AIRLINES, AIRPORTS, LIVE, PIPE, scored
     from delay_radar import site_data as sd
-    html = sr.render(sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t"))
-    assert '<figure class="hero Moderate"' in html and "cloud-a" in html
-    empty = sr.render(sd.assemble(scored().iloc[0:0], AIRLINES, LIVE, PIPE, "t"))
-    assert '<figure class="hero"' in empty and 'class="cloud-a"' not in empty
+    html = sr.render(sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t", None, AIRPORTS))
+    assert '<figure class="radar Moderate"' in html and ">15%<" in html
+    empty = sr.render(sd.assemble(scored().iloc[0:0], AIRLINES, LIVE, PIPE, "t", None, AIRPORTS))
+    assert 'class="radar' not in empty and "<h1>Delay Radar</h1>" in empty
 
 
 def _blocks(css: str, header: str):

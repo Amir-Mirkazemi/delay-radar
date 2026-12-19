@@ -71,5 +71,5 @@ def test_rendering_twice_gives_identical_bytes():
 def test_golden_file_is_a_complete_page_with_the_new_sections():
     text = GOLDEN.read_text()
     for needle in ("Delay Radar", 'class="spark', "The last 24 hours", 'class="reli"', 'class="acc"', "chg ",
-                   'class="hero', 'class="map"', 'class="summary"', "IFR", "Watch: Low clouds (800 ft)"):
+                   'class="radar', 'class="map"', 'class="summary"', "IFR", "Watch: Low clouds (800 ft)"):
         assert needle in text, needle
