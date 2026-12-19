@@ -33,3 +33,13 @@ def test_the_error_messages_it_quotes_are_the_ones_the_code_raises():
     src = (ROOT / "src" / "delay_radar" / "site_build.py").read_text() + (ROOT / "src" / "delay_radar" / "contracts.py").read_text()
     for quoted in ("No current weather for any hub", "Refusing to publish", "Left out:"):
         assert quoted in DOC.read_text() and quoted in src
+
+
+def test_every_problem_quality_json_can_report_is_explained_in_the_runbook():
+    health = (ROOT / "src" / "delay_radar" / "health.py").read_text()
+    section = DOC.read_text().split("## `quality.json` says `ok: false`")[1].split("\n## ")[0]
+    phrases = ["bad log rows", "repeated log rows", "gaps between runs", "silent hubs", "stuck readings",
+               "model outputs moved", "model file does not match its checksum"]
+    for phrase in phrases:
+        assert phrase in health, phrase          # still what the code says
+        assert f"**{phrase}**" in section or phrase in section, phrase

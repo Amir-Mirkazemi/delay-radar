@@ -35,6 +35,17 @@ Reproduce locally with `make site`.
 
 The log lives on the `live-data` branch as `log.csv`; copy it down to check it locally.
 
+## `quality.json` says `ok: false`
+
+`problems` lists what it found, in these words:
+
+- **bad log rows** or **repeated log rows**: some rows have a damaged time, hub, direction or risk, or repeat an earlier reading. The page ignores them. `make log-compact` writes a cleaned copy.
+- **gaps between runs**: a scheduled run was missed (more than 90 minutes with no reading). Look at the Actions history for failed runs; the log itself is fine.
+- **silent hubs**: a hub is missing from the newest run, usually a stale or garbled weather report. The run's output says why (`Not scoring ...`).
+- **stuck readings**: a hub gave the same number for twelve runs, which usually means a frozen feed rather than calm weather.
+- **model outputs moved**: recent risks look different from earlier ones (`make log-drift` has the detail). Weather really can change; it is a prompt to look, not proof the model is wrong.
+- **model file does not match its checksum**: `models/live.joblib` is not the file recorded in `models/registry.json`. Restore it from git. If you retrained on purpose, run `python -m delay_radar.registry`.
+
 ## The model needs retraining
 
 `make live-model` retrains the weather-only model from the training table and rewrites `models/live.json`.
