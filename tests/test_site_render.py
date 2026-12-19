@@ -526,3 +526,13 @@ def test_nav_links_only_to_sections_that_exist_and_every_target_id_is_on_the_pag
 def test_the_nav_is_sticky_hidden_in_print_and_smooth_scroll_respects_reduced_motion():
     assert ".nav{position:sticky;top:0" in sr.CSS and ".skip{display:none}\n.nav{display:none}" in sr.CSS
     assert "html{scroll-behavior:smooth" in sr.CSS and "html{scroll-behavior:auto}" in sr.CSS
+
+
+def test_browser_chrome_and_favicon_match_the_page_palette():
+    from tests.test_contrast import schemes
+    from tests.test_site_data import AIRLINES, LIVE, PIPE, scored
+    from delay_radar import site_data as sd
+    html = sr.render(sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t"))
+    for scheme, v in schemes().items():
+        assert f'<meta name="theme-color" content="{v["bg"]}" media="(prefers-color-scheme:{scheme})">' in html
+    assert sr.FAVICON.count("%23") >= 4 and "%2314171c" not in sr.FAVICON   # no leftovers of the old palette

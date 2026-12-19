@@ -11,10 +11,10 @@ TITLE = "Delay Radar: flight delay risk at five airline hubs"
 DESCRIPTION = "Current chance that a typical flight is 15+ minutes late, for five US airlines at their main hubs."
 # Inline SVG icon (a radar sweep) so the page still needs no extra file or request.
 FAVICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E"
-           "%3Crect width='32' height='32' rx='6' fill='%2314171c'/%3E"
-           "%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%236fc08f' stroke-width='2'/%3E"
-           "%3Cpath d='M16 16 L25 11' stroke='%23f0b429' stroke-width='2.5' stroke-linecap='round'/%3E"
-           "%3Ccircle cx='16' cy='16' r='2' fill='%23ece9e1'/%3E%3C/svg%3E")
+           "%3Crect width='32' height='32' rx='8' fill='%230a1220'/%3E"
+           "%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%2343d9a0' stroke-width='2'/%3E"
+           "%3Cpath d='M16 16 L25 11' stroke='%235aa9ff' stroke-width='2.5' stroke-linecap='round'/%3E"
+           "%3Ccircle cx='16' cy='16' r='2' fill='%23eaf0fa'/%3E%3C/svg%3E")
 
 CSS = """
 :root{--bg:#0a1220;--panel:#111c30;--raised:#172540;--line:#2a3d63;--text:#eaf0fa;--muted:#9fb0cc;
@@ -447,6 +447,8 @@ def render_404() -> str:
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a1220" media="(prefers-color-scheme:dark)">
+<meta name="theme-color" content="#eef2f9" media="(prefers-color-scheme:light)">
 <meta name="robots" content="noindex">
 <title>Page not found | Delay Radar</title>
 <link rel="icon" href="{FAVICON}">
@@ -505,6 +507,8 @@ def render(data: dict, commit: str | None = None) -> str:
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a1220" media="(prefers-color-scheme:dark)">
+<meta name="theme-color" content="#eef2f9" media="(prefers-color-scheme:light)">
 <meta http-equiv="refresh" content="{REFRESH_SECONDS}">
 <title>{TITLE}</title>
 <meta name="description" content="{escape(description(data))}">
