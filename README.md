@@ -148,6 +148,8 @@ The last 24 hours of readings are published too, for anyone who wants to draw th
 
 Each hub also has its own small file, for example https://amir-mirkazemi.github.io/delay-radar/hubs/ATL.json, so you can read one airport without parsing all of `data.json`. It has `hub`, `city`, `pct`, `level`, `airlines` (that hub's board rows), `what_if` (the made-up-weather answers, or null), `usual` (the comparison with its usual for this hour, or null) and `series` (its last 24 hours of readings). Each is checked against its own contract on every build.
 
+https://amir-mirkazemi.github.io/delay-radar/quality.json says whether the data behind the page looks healthy: `ok`, a list of `problems` in words, the log's size and span, the drift verdict and whether the model file matches its checksum. A monitor can alert on `ok` being false. `make log-check` and `make log-drift` give the long versions.
+
 The build also writes `status.json`, a tiny health summary (`ok` is false when no hub could be scored, plus the hubs and readings scored, how many history points the trend has, and `skipped`: why any hub was left off the board, such as a report older than three hours or an impossible value), and `build.commit`: the short id of the code that made the build (GitHub's `GITHUB_SHA`; `null` when built locally), and `badge.json`, a [shields.io endpoint](https://shields.io/badges/endpoint-badge) file that feeds the live "highest risk now" badge at the top of this README.
 
 Each scheduled run also prints the board on its GitHub Actions summary page, so you can read the latest scores without opening the site.

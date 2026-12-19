@@ -41,6 +41,21 @@ def read_history(now: datetime, path: Path | None = None) -> dict:
         return {}
 
 
+def read_quality(generated_at_utc: str, cfg: dict, path: Path | None = None) -> dict:
+    """The data-quality file. If the log cannot be read at all, say so in it instead of stopping the build."""
+    from delay_radar import health
+    from delay_radar.config import hubs as config_hubs
+    try:
+        return health.document(generated_at_utc, path or log_path(), config_hubs(cfg),
+                                live_model.MODELS / "live.joblib")
+    except (OSError, ValueError, KeyError, pd.errors.ParserError) as e:
+        return {"schema_version": 1, "generated_at_utc": generated_at_utc, "ok": False,
+                "problems": [f"quality check failed: {type(e).__name__}"],
+                "log": {"rows": 0, "usable_rows": 0, "runs": 0, "first_utc": None, "last_utc": None, "gaps": 0},
+                "drift": {"verdict": "not enough data", "psi": None, "stuck": []},
+                "model": {"checksum_ok": None}}
+
+
 def read_usual(path: Path | None = None) -> list:
     """Each hub's reading against its own usual for this hour. A bonus: any failure gives none."""
     try:
@@ -87,18 +102,21 @@ def commit_id(env=os.environ) -> str | None:
 def build(scored: pd.DataFrame, cfg: dict, live_metrics: dict, pipeline_metrics: dict | None,
           out_dir: Path = OUT, now: datetime | None = None, history: dict | None = None,
           what_if: list | None = None, skipped: dict | None = None,
-          commit: str | None = None, sensitivity: list | None = None, usual: list | None = None) -> Path:
+          commit: str | None = None, sensitivity: list | None = None, usual: list | None = None,
+          log: Path | None = None) -> Path:
     now = now or datetime.now(timezone.utc)
     out_dir.mkdir(parents=True, exist_ok=True)
     data = site_data.assemble(scored, cfg["airlines"], live_metrics, pipeline_metrics,
                               now.strftime("%Y-%m-%d %H:%M"), history, cfg.get("airports"), what_if, sensitivity, usual)
     history_doc = site_data.history_doc(history, data["generated_at_utc"])
     status = site_data.status(data, skipped, commit)
+    quality_doc = read_quality(data["generated_at_utc"], cfg, log)
     hubs = site_data.hub_docs(data, history_doc)
     # Check every JSON file before writing any of them, so a bad build leaves the old site alone.
     contracts.require({"data.json": json.loads(json.dumps(data)),
                        "history.json": json.loads(json.dumps(history_doc)),
                        "status.json": json.loads(json.dumps(status)),
+                       "quality.json": json.loads(json.dumps(quality_doc)),
                        **{n: json.loads(json.dumps(d)) for n, d in hubs.items()}})
     # Render everything first, then write: a failure while rendering must not leave a half-new site.
     files = {"data.json": json.dumps(data, indent=2),
@@ -106,6 +124,7 @@ def build(scored: pd.DataFrame, cfg: dict, live_metrics: dict, pipeline_metrics:
              "data.csv": site_data.board_csv(data),
              "badge.json": json.dumps(site_data.badge(data)),
              "status.json": json.dumps(status, indent=1),
+             "quality.json": json.dumps(quality_doc, indent=1),
              **{n: json.dumps(d, separators=(",", ":")) for n, d in hubs.items()},
              "index.html": site_render.render(data, commit),
              "404.html": site_render.render_404(),

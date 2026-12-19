@@ -100,7 +100,15 @@ HUB = {
                       "readings": ListOf({"time_utc": STR, "risk_pct": PCT})}),
 }
 
-FILES = {"data.json": DATA, "history.json": HISTORY, "status.json": STATUS}
+QUALITY = {
+    "schema_version": OneOf((1,)), "generated_at_utc": STR, "ok": BOOL, "problems": ListOf(STR),
+    "log": {"rows": INT, "usable_rows": INT, "runs": INT, "first_utc": Maybe(STR), "last_utc": Maybe(STR),
+            "gaps": INT},
+    "drift": {"verdict": STR, "psi": Maybe(NUM), "stuck": ListOf(STR)},
+    "model": {"checksum_ok": Maybe(BOOL)},
+}
+
+FILES = {"data.json": DATA, "history.json": HISTORY, "status.json": STATUS, "quality.json": QUALITY}
 
 
 def _type_name(value) -> str:

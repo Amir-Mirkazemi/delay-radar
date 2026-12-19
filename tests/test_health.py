@@ -1,0 +1,54 @@
+import json
+
+import pandas as pd
+
+from delay_radar import contracts, health
+from delay_radar import live_model as lm
+from tests.test_live_model import fake
+
+
+def write_log(path, rows):
+    path.write_text("logged_at_utc,hub,airline,direction,risk\n" + "\n".join(rows) + "\n")
+
+
+def runs(n, hubs=("ATL", "SEA"), start="2026-12-18 00:00"):
+    t0 = pd.Timestamp(start, tz="UTC")
+    out = []
+    for i in range(n):
+        for hub in hubs:
+            for d in ("departure", "arrival"):
+                out.append(f"{(t0 + pd.Timedelta(minutes=30 * i)).isoformat()},{hub},Delta,{d},{0.1 + 0.001 * i}")
+    return out
+
+
+def test_a_clean_log_is_ok_and_meets_the_contract(tmp_path):
+    write_log(tmp_path / "log.csv", runs(40))
+    doc = health.document("2026-12-18 12:00", tmp_path / "log.csv", ["ATL", "SEA"])
+    assert doc["ok"] and doc["problems"] == [] and doc["log"]["runs"] == 40
+    assert doc["model"]["checksum_ok"] is None
+    assert contracts.check("quality.json", json.loads(json.dumps(doc))) == []
+
+
+def test_every_kind_of_trouble_is_named(tmp_path):
+    rows = runs(10) + ["not-a-time,ATL,Delta,departure,0.2"] + runs(1, start="2026-12-18 09:00")
+    write_log(tmp_path / "log.csv", rows)
+    doc = health.document("t", tmp_path / "log.csv", ["ATL", "SEA", "LAS"])
+    text = "; ".join(doc["problems"])
+    assert not doc["ok"] and "bad log rows" in text and "gaps between runs" in text
+    assert "silent hubs: LAS" in text
+
+
+def test_a_missing_log_is_not_a_crash(tmp_path):
+    doc = health.document("t", tmp_path / "none.csv", ["ATL"])
+    assert doc["log"]["rows"] == 0 and doc["drift"]["verdict"] == "not enough data"
+
+
+def test_a_model_that_no_longer_matches_its_record_is_a_problem(tmp_path):
+    lm.train_and_save(fake(), tmp_path)
+    write_log(tmp_path / "log.csv", runs(5))
+    ok = health.document("t", tmp_path / "log.csv", model_path=tmp_path / "live.joblib")
+    assert ok["model"]["checksum_ok"] is True
+    with open(tmp_path / "live.joblib", "ab") as f:
+        f.write(b"x")
+    bad = health.document("t", tmp_path / "log.csv", model_path=tmp_path / "live.joblib")
+    assert bad["model"]["checksum_ok"] is False and "checksum" in "; ".join(bad["problems"])

@@ -47,6 +47,7 @@ flowchart LR
 - `src/delay_radar/live_score.py` turns the feeds into one risk per hub, airline and direction, and appends to the log.
 - `src/delay_radar/registry.py` records the saved model's checksum, size and headline metrics in `models/registry.json`, and `live_model.load_bundle` refuses a file that no longer matches.
 - `src/delay_radar/scenarios.py` asks the same model the same question under made-up weather.
+- `src/delay_radar/health.py` folds the log check, the drift check and the model checksum into the published `quality.json`.
 - `src/delay_radar/site_verify.py` checks the built site folder (files, JSON, in-page links, ids, no outside requests) before it is published.
 - `src/delay_radar/usual.py` compares each hub's reading with the median of the same hour on earlier days in the prediction log.
 - `src/delay_radar/sensitivity.py` sweeps one weather input at a time and records how the model's average risk moves (a partial-dependence curve).

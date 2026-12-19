@@ -48,4 +48,4 @@ On average the readings were 0.5 points away from what happened, weighted by fli
 
 Low is under 15%, Moderate is 15% to 29%, High is 30% and above, judged on the rounded number the page shows.
 
-The data files that carry these numbers are described in `docs/data-files.md` (data.json, history.json, status.json).
+The data files that carry these numbers are described in `docs/data-files.md` (data.json, history.json, status.json, quality.json).

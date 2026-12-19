@@ -73,7 +73,7 @@ def test_a_status_with_the_wrong_skipped_shape_fails():
 
 
 def test_every_published_file_with_a_contract_is_listed():
-    assert set(c.FILES) == {"data.json", "history.json", "status.json"}
+    assert set(c.FILES) == {"data.json", "history.json", "status.json", "quality.json"}
 
 
 def test_conditions_and_what_if_rows_are_checked_when_present():

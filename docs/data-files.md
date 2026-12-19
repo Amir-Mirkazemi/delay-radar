@@ -150,3 +150,25 @@ you need and ignore the rest. Inside a list, a path such as `board.departure.pct
 | `skipped` | object keyed by name, each list of text |
 | `build` | object |
 | `build.commit` | text or null |
+
+## quality.json
+
+| Key | Type |
+|---|---|
+| `schema_version` | one of 1 |
+| `generated_at_utc` | text |
+| `ok` | true or false |
+| `problems` | list of text |
+| `log` | object |
+| `log.rows` | whole number |
+| `log.usable_rows` | whole number |
+| `log.runs` | whole number |
+| `log.first_utc` | text or null |
+| `log.last_utc` | text or null |
+| `log.gaps` | whole number |
+| `drift` | object |
+| `drift.verdict` | text |
+| `drift.psi` | number or null |
+| `drift.stuck` | list of text |
+| `model` | object |
+| `model.checksum_ok` | true or false or null |
