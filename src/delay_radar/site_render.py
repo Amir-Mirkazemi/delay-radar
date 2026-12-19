@@ -29,6 +29,11 @@ h1{font-size:clamp(2.2rem,5vw,3.2rem);line-height:1.05;margin:0 0 10px;letter-sp
 h2{font-size:1.35rem;letter-spacing:-.015em;margin:56px 0 8px;padding-top:20px;border-top:1px solid var(--line)}
 p{margin:0 0 12px;max-width:68ch}
 .lede{color:var(--muted);font-size:1.05rem}
+.nav{position:sticky;top:0;z-index:2;display:flex;gap:6px 20px;align-items:center;flex-wrap:wrap;padding:10px max(20px,calc(50% - 500px));
+background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);font-size:.88rem}
+.nav b{margin-right:auto;letter-spacing:-.01em}.nav a{color:var(--muted);text-decoration:none}.nav a:hover,.nav a:focus-visible{color:var(--text);text-decoration:underline}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 .top{display:grid;grid-template-columns:1.15fr .85fr;gap:24px 40px;align-items:center;margin-bottom:8px}
 .live{display:inline-flex;align-items:center;gap:8px;margin:0 0 14px;padding:5px 12px;border:1px solid var(--line);
 border-radius:99px;background:var(--panel);color:var(--muted);font-size:.82rem}
@@ -130,6 +135,7 @@ footer{margin-top:48px;color:var(--muted);font-size:.85rem;border-top:1px solid 
 :root{--bg:#fff;--panel:#fff;--raised:#fff;--line:#bbb;--text:#000;--muted:#444;--low:#0f7a4d;--mid:#8a5800;--high:#b32d1c;--link:#000;--accent:#000}
 body{font-size:12pt}main{padding:0}
 .skip{display:none}
+.nav{display:none}
 .row,.bar i{animation:none}
 .bar,.bar i{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .board,.callout,table{break-inside:avoid}
@@ -300,7 +306,7 @@ def day_strips(strips: list[dict] | None) -> str:
         rows += (f'<div class="strip" role="img" aria-label="{escape(label)}"><span class="hub2">'
                  f'{escape(st["hub"])}</span><span class="cells">{cells}</span>'
                  f'<span class="peak">{day_peak(st["hours"])}</span></div>')
-    return ('<h2>The last 24 hours</h2><p>Each square is one hour, oldest on the left. The color is the '
+    return ('<h2 id="day">The last 24 hours</h2><p>Each square is one hour, oldest on the left. The color is the '
             'worst departure or arrival risk logged in that hour.</p>'
             f'<div class="strips">{rows}</div>')
 
@@ -358,7 +364,7 @@ def what_if(rows: list[dict] | None) -> str:
         body += (f'<tr><th scope="row">{escape(r["hub"])}</th>'
                  f'<td class="n {escape(r["now_level"])}">{int(r["now_pct"])}%'
                  f'<small>{escape(r["now_level"])}, right now</small></td>{cells}</tr>')
-    return ('<h2>What would change the number?</h2>'
+    return ('<h2 id="what-if">What would change the number?</h2>'
             '<p>The model&rsquo;s answer if the weather at each hub were different, with the airline, hour and '
             'day left as they are. These are made-up situations, not forecasts. They show what the model has '
             'learned about weather.</p>'
@@ -400,7 +406,7 @@ def _per_flight(p: dict | None) -> str:
         rule = f", a simple rule with no model gets {d['simple_rule']}%" if d["simple_rule"] is not None else ""
         return (f"<li><b>{name}:</b> {d['accuracy']}% correct (always guessing &ldquo;on time&rdquo; "
                 f"gets {d['always_on_time']}%{rule}).</li>")
-    return ("<h2>The sharper model, and why it isn&rsquo;t live</h2>"
+    return ("<h2 id=\"sharper\">The sharper model, and why it isn&rsquo;t live</h2>"
             "<p>With each flight&rsquo;s schedule and aircraft history, the model is much more accurate. "
             f"Tested on the last 61 days it had never seen (data through {escape(p['data_to'])}):</p><ul>"
             + line("Arrivals, forecast after takeoff", p["arrivals_after_takeoff"])
@@ -456,6 +462,17 @@ def gap_words(gap) -> str:
     return f", within {gap:g} {'point' if gap == 1 else 'points'} on average"
 
 
+NAV = (("board", "Board"), ("day", "Last 24 hours"), ("what-if", "What if"), ("trust", "Trust the numbers"))
+
+
+def nav(data: dict) -> str:
+    """A slim bar of links to the page's sections. Only links to sections that are on the page."""
+    keep = [(i, t) for i, t in NAV if i in ("board", "trust") or (i == "day" and data.get("day_strip"))
+            or (i == "what-if" and data.get("scenarios"))]
+    links = "".join(f'<a href="#{i}">{t}</a>' for i, t in keep)
+    return f'<nav class="nav" aria-label="Sections"><b>Delay Radar</b>{links}</nav>'
+
+
 def scope(data: dict) -> str:
     """The radar and its caption, or nothing when there are no hubs to draw."""
     radar = sv.radar(data.get("hubs"), data.get("network"), *band_edges(data.get("bands")))
@@ -495,6 +512,7 @@ def render(data: dict, commit: str | None = None) -> str:
 <link rel="icon" href="{FAVICON}">
 <style>{CSS}</style></head>
 <body><a class="skip" href="#board">Skip to the delay board</a>
+{nav(data)}
 <main>
 <header class="top">
 <div class="intro">
@@ -514,7 +532,7 @@ def render(data: dict, commit: str | None = None) -> str:
 
 {day_strips(data.get("day_strip"))}
 {what_if(data.get("scenarios"))}
-<h2>Can you trust these numbers?</h2>
+<h2 id="trust">Can you trust these numbers?</h2>
 <p>I checked the model on {lm["n_test"]:,} flights it had never seen. When it said a flight had a given chance of being late, here is how often flights actually were:</p>
 {_calibration(data["calibration"])}
 <p class="note">The predictions line up with reality{gap_words(data.get("calibration_gap"))}, so a 40% reading means about 4 in 10 such flights ran late. As a yes-or-no call, though, this weather-only model is only modestly better than guessing: {lm["accuracy"]}% correct against {lm["always_on_time"]}% for always guessing &ldquo;on time&rdquo; (AUC {lm["auc"]}). Use it as a risk gauge, not a verdict.</p>

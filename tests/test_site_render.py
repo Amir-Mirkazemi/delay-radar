@@ -262,7 +262,7 @@ def test_the_page_shows_the_day_strip_section_when_there_is_history():
     data = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08T18:00:00Z")
     data["day_strip"] = [_strip()]
     html = sr.render(data)
-    assert "<h2>The last 24 hours</h2>" in html and html.index("The last 24 hours") < html.index("Can you trust")
+    assert "<h2 id=\"day\">The last 24 hours</h2>" in html and html.index("The last 24 hours") < html.index("Can you trust")
 
 
 RELI = [{"predicted": 10, "observed": 12, "n": 37000}, {"predicted": 20, "observed": 19, "n": 20000},
@@ -508,3 +508,21 @@ def test_each_day_strip_shows_its_peak_in_words():
         {"start_utc": "2026-12-16T11:00Z", "pct": 27, "level": "Moderate"}]}
     html = sr.day_strips([strip])
     assert '<span class="peak">peak 27% at 11:00</span>' in html
+
+
+def test_nav_links_only_to_sections_that_exist_and_every_target_id_is_on_the_page():
+    from tests.test_site_data import AIRLINES, AIRPORTS, LIVE, PIPE, scored
+    from delay_radar import site_data as sd
+    html = sr.render(sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t", None, AIRPORTS))
+    targets = re.findall(r'<a href="#([\w-]+)">', html.split('<nav class="nav"')[1].split("</nav>")[0])
+    assert "board" in targets and "trust" in targets
+    for t in targets:
+        assert html.count(f'id="{t}"') == 1, t
+    empty = sd.assemble(scored().iloc[0:0], AIRLINES, LIVE, PIPE, "t")
+    bare = sr.nav(empty)
+    assert 'href="#day"' not in bare and 'href="#what-if"' not in bare and 'href="#trust"' in bare
+
+
+def test_the_nav_is_sticky_hidden_in_print_and_smooth_scroll_respects_reduced_motion():
+    assert ".nav{position:sticky;top:0" in sr.CSS and ".skip{display:none}\n.nav{display:none}" in sr.CSS
+    assert "html{scroll-behavior:smooth" in sr.CSS and "html{scroll-behavior:auto}" in sr.CSS
