@@ -222,3 +222,10 @@ def test_reacts_share_one_scale_so_a_flat_curve_looks_flat():
 def test_reacts_is_empty_without_usable_curves():
     assert sv.reacts(None) == "" and sv.reacts([]) == ""
     assert sv.reacts([{"key": "x", "label": "X", "unit": "u", "points": [{"x": 1, "pct": 5.0}]}]) == ""
+
+
+def test_each_radar_dot_has_a_hover_title_with_its_reading():
+    hubs = [{"hub": "ATL", "pct": 18, "level": "Moderate"}, {"hub": "SEA", "pct": 41, "level": "High"}]
+    html = sv.radar(hubs, {"average_pct": 29, "level": "Moderate"})
+    assert "<title>ATL: worst reading 18% (Moderate)</title>" in html
+    assert "<title>SEA: worst reading 41% (High)</title>" in html

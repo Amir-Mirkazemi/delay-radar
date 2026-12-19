@@ -122,7 +122,7 @@ def radar(hubs: list[dict] | None, network: dict | None, low_below: int = 15, hi
         dx = 12 if math.cos(angle) >= 0 else -12
         anchor = "start" if dx > 0 else "end"
         said.append(f'{h["hub"]} {pct}% {h["level"]}')
-        blips += (f'<g class="blip {escape(h["level"])}"><circle cx="{x:.1f}" cy="{y:.1f}" r="7"/>'
+        blips += (f'<g class="blip {escape(h["level"])}"><title>{escape(h["hub"])}: worst reading {pct}% ({escape(h["level"])})</title><circle cx="{x:.1f}" cy="{y:.1f}" r="7"/>'
                   f'<text x="{x + dx:.1f}" y="{y + 4:.1f}" text-anchor="{anchor}">{escape(h["hub"])}</text></g>')
     n = network or {}
     level = n.get("level")
