@@ -33,6 +33,7 @@ p{margin:0 0 12px;max-width:68ch}
 background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);font-size:.88rem}
 .nav b{margin-right:auto;letter-spacing:-.01em}.nav a{color:var(--muted);text-decoration:none}.nav a:hover,.nav a:focus-visible{color:var(--text);text-decoration:underline}
 html{scroll-behavior:smooth;scroll-padding-top:64px}
+a:focus-visible,summary:focus-visible,.scroll:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 .top{display:grid;grid-template-columns:1.15fr .85fr;gap:24px 40px;align-items:center;margin-bottom:8px}
 .live{display:inline-flex;align-items:center;gap:8px;margin:0 0 14px;padding:5px 12px;border:1px solid var(--line);
@@ -379,7 +380,7 @@ def what_if(rows: list[dict] | None) -> str:
             '<p>The model&rsquo;s answer if the weather at each hub were different, with the airline, hour and '
             'day left as they are. These are made-up situations, not forecasts. They show what the model has '
             'learned about weather.</p>'
-            f'<div class="scroll"><table class="whatif"><thead><tr><th scope="col">Hub</th>'
+            f'<div class="scroll" role="region" aria-label="What-if table, scrolls sideways on small screens" tabindex="0"><table class="whatif"><thead><tr><th scope="col">Hub</th>'
             f'<th scope="col">Now</th>{heads}</tr></thead><tbody>{body}</tbody></table></div>')
 
 
