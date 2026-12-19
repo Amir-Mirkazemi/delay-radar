@@ -59,3 +59,11 @@ def test_the_live_compare_command_is_a_real_make_target_and_module():
     assert "live-compare:" in makefile and "delay_radar.live_compare" in makefile
     assert "make live-compare" in README and (ROOT / "src/delay_radar/live_compare.py").exists()
     assert "no accuracy gain is claimed" in README
+
+
+def test_every_make_target_is_listed_in_the_readme_shortcuts():
+    if not (ROOT / "Makefile").exists():
+        pytest.skip("Makefile is not in this layout")
+    targets = set(re.findall(r"^([a-z-]+):", (ROOT / "Makefile").read_text(), re.M)) - {"help", "install"}
+    line = next(ln for ln in README.splitlines() if ln.startswith("Shortcuts:"))
+    assert sorted(t for t in targets if f"`make {t}`" not in line) == []
