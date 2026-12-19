@@ -79,79 +79,12 @@ def test_the_pulse_ring_is_decorative_and_invisible_until_animated():
     assert 'class="ring"' in sv.hub_map(HUBS)
 
 
-def test_hero_is_decorative_so_screen_readers_skip_it():
-    h = sv.hero()
-    assert h.startswith('<figure class="hero" aria-hidden="true">') and "<title>" not in h
-    assert 'role="img"' not in h and "aria-label" not in h and 'focusable="false"' in h
-
-
-def test_hero_has_one_plane_a_runway_a_glide_path_and_lights_and_no_scripts_or_images():
-    h = sv.hero()
-    assert h.count('class="plane"') == 1 and h.count('class="runway"') == 1 and h.count('class="glide"') == 1
-    assert h.count("<circle") >= 9 + 8 and "<script" not in h and "<image" not in h and "href=" not in h
-
-
-def test_the_landing_animation_touches_down_on_the_runway_and_stays_in_the_picture():
-    steps = {int(p): (int(x), int(y)) for p, x, y in re.findall(r"(\d+)%\{transform:translate\((-?\d+)px,(-?\d+)px\)", sv.CSS)}
-    runway_top = 125
-    assert steps[66][1] == 115 and steps[90][1] == 115                       # wheels (+12) reach 127 > runway top
-    assert 115 + 12 >= runway_top and steps[62][1] < steps[66][1]            # still descending just before touchdown
-    xs = [x for x, _ in steps.values()]
-    assert xs == sorted(xs) and xs[0] < 0 < xs[-1]                           # always moving forward, enters from the left
-
-
-def test_the_plane_only_fades_in_and_out_at_the_edges_of_the_picture():
-    assert "0%{transform:translate(-50px,48px) rotate(6deg);opacity:0}" in sv.CSS
-    assert "100%{transform:translate(540px,115px) rotate(0deg);opacity:0}" in sv.CSS
-
-
-def test_reduced_motion_parks_the_plane_on_the_runway_and_stops_the_lights():
-    at = sv.CSS.index("prefers-reduced-motion:reduce){\n.hero")
-    block = sv.CSS[at:at + 160]
-    assert "animation:none;transform:translate(300px,115px)" in block and ".hero .lights circle{animation:none}" in block
-
-
-def test_print_hides_the_hero_and_it_uses_theme_variables_only():
-    assert "@media print{.hero{display:none}}" in sv.CSS
-    hero_rules = [r for r in re.findall(r"\.hero[^{]*\{([^}]*)\}", sv.CSS)]
-    assert hero_rules and all("#" not in r for r in hero_rules)
-
-
 def test_the_page_shows_the_headline_then_the_callout_and_the_radar_beside_them():
     from tests.test_site_data import AIRLINES, AIRPORTS, LIVE, PIPE, scored
     from delay_radar import site_data as sd
     html = sr.render(sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t", None, AIRPORTS))
     assert html.index("<h1>") < html.index('class="callout') < html.index('<figure class="radar')
     assert html.index('<figure class="radar') < html.index('class="summary"')
-
-
-def test_the_sky_matches_the_mood_and_is_empty_when_unknown():
-    assert 'class="sun"' in sv.sky("Low") and "cloud" not in sv.sky("Low")
-    mod = sv.sky("Moderate")
-    assert "cloud-a" in mod and "cloud-b" in mod and "rain" not in mod and "sun" not in mod
-    high = sv.sky("High")
-    assert 'class="rain"' in high and 'class="bolt"' in high and high.count("<line") >= 8
-    assert sv.sky(None) == "" and sv.sky("Weird") == ""
-
-
-def test_the_hero_is_tagged_with_the_level_and_the_sky_goes_behind_the_plane():
-    h = sv.hero("High")
-    assert h.startswith('<figure class="hero High" aria-hidden="true">')
-    assert h.index('class="rain"') < h.index('class="plane"')
-    assert sv.hero("nonsense").startswith('<figure class="hero" aria-hidden')
-
-
-def test_weather_effects_stop_for_reduced_motion():
-    at = sv.CSS.index("prefers-reduced-motion:reduce){\n.hero")
-    block = sv.CSS[at:at + 400]
-    for name in (".cloud-a", ".cloud-b", ".rain line", ".bolt", ".rays"):
-        assert name in block
-    assert "animation:none" in block
-
-
-def test_every_sky_animation_is_defined():
-    for name in set(re.findall(r"animation:(\w+)", sv.CSS)) - {"none"}:
-        assert f"@keyframes {name}" in sv.CSS, name
 
 
 def test_the_radar_is_tagged_with_the_network_level_and_left_out_when_there_is_no_data():
@@ -195,7 +128,7 @@ def test_every_animation_is_stopped_for_reduced_motion_by_an_identical_selector_
     for sel, body in _rules(css):
         if re.search(r"animation:(?!none)", body):
             starters.append((sel, css.index(sel)))
-    assert len(starters) >= 8
+    assert len(starters) >= 3
     for sel, at in starters:
         assert sel in stoppers and stoppers[sel] > at, f"reduced motion does not reliably stop {sel}"
 

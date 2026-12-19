@@ -102,4 +102,4 @@ def test_page_is_small_on_the_wire_too():
 def test_the_new_visual_parts_account_for_the_growth_and_none_is_huge():
     from delay_radar import site_visuals as sv
     from delay_radar import us_map
-    assert len(sv.hero("High")) < 6_000 and len(us_map.outline_path()) < 3_000 and len(sv.CSS) < 14_000
+    assert len(sv.radar([{"hub": "ATL", "pct": 50, "level": "High"}], {"average_pct": 50, "level": "High"})) < 6_000 and len(us_map.outline_path()) < 3_000 and len(sv.CSS) < 14_000
