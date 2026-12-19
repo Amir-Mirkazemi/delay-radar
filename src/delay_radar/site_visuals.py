@@ -111,7 +111,7 @@ def radar(hubs: list[dict] | None, network: dict | None, low_below: int = 15, hi
         return ""
     import math
     rings = "".join(f'<circle class="ring" cx="{RADAR_MID}" cy="{RADAR_MID}" r="{radar_radius(v):.1f}"/>'
-                    f'<text class="tick" x="{RADAR_MID + 3}" y="{RADAR_MID - radar_radius(v) - 3:.1f}">{label}</text>'
+                    f'<text class="tick" x="{RADAR_MID + 3}" y="{RADAR_MID + radar_radius(v) + 11:.1f}">{label}</text>'
                     for v, label in ((low_below, f"{low_below}%"), (high_from, f"{high_from}%"), (RADAR_MAX, f"{RADAR_MAX}%+")))
     blips, said = "", []
     for i, h in enumerate(sorted(hubs, key=lambda h: h["hub"])):
