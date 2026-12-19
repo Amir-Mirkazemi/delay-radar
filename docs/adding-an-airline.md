@@ -18,6 +18,8 @@ number on the page that the model never learned, so do all four steps.
 `tests/test_config.py` checks that every entry has these fields, that names, carrier codes and prefixes
 are unique, and that every hub has a time zone.
 
+The file is checked every time it loads (`python -c "from delay_radar.config import load_config; load_config()"`). A missing field, a code that is not the right shape, a repeated name or code, or a hub without a city and coordinates stops with one message that lists every problem.
+
 ## 2. Get the weather and flights for the new hub
 
     PYTHONPATH=src python -m delay_radar.fetch_weather        # weather for any new hub
