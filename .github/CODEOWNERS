@@ -1,0 +1,6 @@
+# Every change is reviewed by the project owner. The workflows and the model files are called out
+# because a mistake there changes what is published or what the model says.
+*                       @Amir-Mirkazemi
+/.github/workflows/     @Amir-Mirkazemi
+/models/                @Amir-Mirkazemi
+/src/delay_radar/contracts.py @Amir-Mirkazemi

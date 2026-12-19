@@ -37,3 +37,30 @@ def test_pull_request_template_has_a_checklist_that_names_real_commands():
     makefile = (ROOT / "Makefile").read_text()
     for target in ("test", "lint"):
         assert f"`make {target}`" in text and f"\n{target}:" in makefile
+
+
+def test_feature_request_form_has_the_keys_github_requires():
+    form = yaml.safe_load((TEMPLATES / "feature_request.yml").read_text())
+    assert form["name"] and form["description"]
+    ids = [b["id"] for b in form["body"] if "id" in b]
+    assert len(ids) == len(set(ids))
+    for b in form["body"]:
+        assert b["type"] in {"markdown", "textarea", "input", "dropdown", "checkboxes"}
+        if b["type"] == "dropdown":
+            assert len(b["attributes"]["options"]) >= 2
+    assert any(b.get("validations", {}).get("required") for b in form["body"])
+
+
+def test_codeowners_patterns_point_at_real_places():
+    lines = [ln.split()[0] for ln in (ROOT / ".github" / "CODEOWNERS").read_text().splitlines()
+             if ln.strip() and not ln.startswith("#")]
+    assert "*" in lines
+    for pattern in lines[1:]:
+        assert (ROOT / pattern.lstrip("/")).exists(), pattern
+
+
+def test_security_policy_names_the_checks_it_claims_exist():
+    text = (ROOT / "SECURITY.md").read_text()
+    assert "Report a vulnerability" in text
+    assert (ROOT / "src" / "delay_radar" / "site_verify.py").exists() and "site_verify" in text
+    assert "SHA-256" in text and (ROOT / "src" / "delay_radar" / "registry.py").exists()
