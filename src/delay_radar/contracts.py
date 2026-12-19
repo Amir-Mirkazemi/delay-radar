@@ -67,6 +67,8 @@ DATA = {
                          "hours": ListOf({"start_utc": STR, "pct": Maybe(PCT), "level": Maybe(LEVEL)})}),
     "scenarios": ListOf({"hub": STR, "now_pct": PCT, "now_level": LEVEL,
                          "cases": ListOf({"key": STR, "label": STR, "pct": PCT, "level": LEVEL, "change": INT})}),
+    "sensitivity": ListOf({"key": STR, "label": STR, "unit": STR,
+                           "points": ListOf({"x": Range(-1000, 1000000), "pct": PCT})}),
     "calibration": ListOf({"predicted": PCT, "observed": PCT, "n": INT}),
     "calibration_gap": Maybe(Range(0, 100)),
     "per_flight": Maybe({"data_to": STR, "rows": INT,

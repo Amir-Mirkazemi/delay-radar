@@ -59,7 +59,7 @@ def test_per_flight_numbers_and_missing_baseline():
 def test_assemble_has_every_section():
     d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08T18:00:00Z")
     assert set(d) == {"schema_version", "generated_at_utc", "board", "highest", "bands", "missing", "live_model", "network", "hubs", "conditions", "day_strip",
-                    "scenarios", "calibration", "calibration_gap", "per_flight"}
+                    "scenarios", "sensitivity", "calibration", "calibration_gap", "per_flight"}
     assert d["live_model"]["auc"] == 0.725
 
 

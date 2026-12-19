@@ -13,6 +13,7 @@ flowchart LR
     G[live_checks: drop garbled or stale reports]
     S[live_score: score each hub, airline and direction]
     W[scenarios: what-if weather]
+    N[sensitivity: how the model reacts]
     B[site_build: assemble, check the contract, write files]
   end
   subgraph out[Published to GitHub Pages]
@@ -43,6 +44,7 @@ flowchart LR
 - `src/delay_radar/live_model.py` trains and loads the weather-only model; `live_compare.py` tests candidate features on a future test set.
 - `src/delay_radar/live_score.py` turns the feeds into one risk per hub, airline and direction, and appends to the log.
 - `src/delay_radar/scenarios.py` asks the same model the same question under made-up weather.
+- `src/delay_radar/sensitivity.py` sweeps one weather input at a time and records how the model's average risk moves (a partial-dependence curve).
 - `src/delay_radar/train_baseline.py` and `build_dataset.py` the offline per-flight model and its training table; `retrain.py` retrains it and records how good it is; `improve.py` and `tune.py` compare ideas on a strict future test.
 - `src/delay_radar/pipeline.py` the monthly refresh as plain functions that the Airflow DAG wires together.
 - `src/delay_radar/fetch_weather.py` downloads a year of hourly weather per hub; `hub_traffic.py` builds hub-wide congestion from all airlines; `quality.py` runs data checks before any model is trained.

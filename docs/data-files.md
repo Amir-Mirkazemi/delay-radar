@@ -88,6 +88,13 @@ you need and ignore the rest. Inside a list, a path such as `board.departure.pct
 | `scenarios.cases.pct` | number from 0 to 100 |
 | `scenarios.cases.level` | one of Low, Moderate, High |
 | `scenarios.cases.change` | whole number |
+| `sensitivity` | list of objects |
+| `sensitivity.key` | text |
+| `sensitivity.label` | text |
+| `sensitivity.unit` | text |
+| `sensitivity.points` | list of objects |
+| `sensitivity.points.x` | number from -1000 to 1e+06 |
+| `sensitivity.points.pct` | number from 0 to 100 |
 | `calibration` | list of objects |
 | `calibration.predicted` | number from 0 to 100 |
 | `calibration.observed` | number from 0 to 100 |
