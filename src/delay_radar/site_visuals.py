@@ -17,6 +17,7 @@ CSS = """
 .reacts .line{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
 .reacts .base{stroke:var(--line);stroke-width:1}
 .reacts .end{fill:var(--accent)}
+@media (max-width:560px){.reacts figcaption{flex-direction:column;gap:0}}
 .radar{position:relative;width:min(100%,340px);aspect-ratio:1;margin:0 auto}
 .radar svg{position:absolute;inset:0;width:100%;height:100%}
 .radar .sweep{position:absolute;inset:3.3%;border-radius:50%;animation:spin 8s linear infinite;
