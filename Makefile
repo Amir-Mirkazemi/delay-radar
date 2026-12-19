@@ -2,7 +2,7 @@
 PY ?= python
 export PYTHONPATH := src
 
-.PHONY: help install test lint check live-model live-compare what-if log-check log-drift site site-check serve freshness clean
+.PHONY: help install test lint check live-model live-compare what-if log-check log-drift export-log site site-check serve freshness clean
 
 help:
 	@grep -E "^[a-z-]+:.*##" $(MAKEFILE_LIST) | awk -F":.*## " "{printf \"  %-12s %s\\n\", \$$1, \$$2}"
@@ -32,6 +32,9 @@ log-check:  ## Check the prediction log for bad rows, gaps and silent hubs (ARGS
 
 log-drift:  ## Check whether the model's recent outputs shifted or froze (ARGS=path/to/log.csv)
 	$(PY) -m delay_radar.log_drift $(ARGS)
+
+export-log:  ## Write the log as Parquet plus a daily rollup into exports/ (ARGS=path/to/log.csv)
+	$(PY) -m delay_radar.log_export $(ARGS)
 
 site:  ## Score now and build site/public/index.html
 	$(PY) -m delay_radar.site_build
