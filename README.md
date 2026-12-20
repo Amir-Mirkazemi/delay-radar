@@ -117,6 +117,8 @@ It answers "how likely is a typical Delta departure at ATL this hour to be 15+ m
 
 **Which model file is it?** `models/registry.json` records the model file's SHA-256, size and headline metrics. `live_model.load_bundle` checks the file against it before loading, and `python -m delay_radar.registry --check` does the same by hand. After a deliberate retrain, `train_and_save` writes the new record itself.
 
+**Can I compare training runs?** `make runs` prints one row per past run from `models/runs/` (data size, feature count, accuracy against always-on-time, AUC, whether it was promoted and why). `make runs ARGS=changes` shows what changed between neighbours: features added or removed, settings and metric moves. `make runs ARGS="mlflow file:///path/to/mlruns"` copies the runs into an MLflow experiment (`pip install mlflow` first), skipping runs already there.
+
 **Is there a cloud setup?** Optional: `infra/gcp` is Terraform for Google Cloud (the API on Cloud Run, the daily pipeline as a Cloud Run job started by Cloud Scheduler, and a private versioned bucket that archives its Parquet files). Three service accounts with one job each, no stored keys, and a cap on how far the API can scale. The live page does not use it; see `infra/gcp/README.md` for the first-time steps and the cost.
 
 **Is there an API?** `make api` serves `src/delay_radar/api.py` (FastAPI) at http://localhost:8000/docs: `/v1/hubs` (every hub now), `/v1/hubs/ATL` (one hub's airlines, what-if answers and 24 hours), `/v1/hubs/ATL/daily` (daily history from the warehouse), `/v1/model` (the model's metrics and checksum) and `/health`. It never scores anything itself: it serves the files the live build already published, cached for a minute, and every response is checked by a response model, so the OpenAPI document is exactly what comes back. `docker/api.Dockerfile` makes it a small container for Cloud Run or similar.
@@ -204,7 +206,7 @@ Each scheduled run also prints the board on its GitHub Actions summary page, so 
     pip install -r requirements.txt
     pytest
 
-Shortcuts: `make check` (lint and tests, what CI runs), `make test`, `make lint`, `make site` (build the page), `make serve` (build it and open it at http://localhost:8000), `make live-model`, `make live-compare`, `make what-if`, `make log-check`, `make log-drift`, `make log-compact`, `make export-log`, `make site-check` (build, then check the built files), `make api` (a read-only HTTP API with OpenAPI docs), `make warehouse` (load the log into DuckDB and run the dbt models and tests), `make warehouse-freshness`, `make warehouse-docs`, `make demo` (a sample site with invented weather, no network needed), `make freshness`, `make clean`. `make help` lists them all.
+Shortcuts: `make check` (lint and tests, what CI runs), `make test`, `make lint`, `make site` (build the page), `make serve` (build it and open it at http://localhost:8000), `make live-model`, `make live-compare`, `make what-if`, `make log-check`, `make log-drift`, `make log-compact`, `make export-log`, `make site-check` (build, then check the built files), `make runs` (compare past training runs), `make api` (a read-only HTTP API with OpenAPI docs), `make warehouse` (load the log into DuckDB and run the dbt models and tests), `make warehouse-freshness`, `make warehouse-docs`, `make demo` (a sample site with invented weather, no network needed), `make freshness`, `make clean`. `make help` lists them all.
 
 Data downloads (BTS zips go in `data/raw/`; weather via `fetch_weather.py`), then:
 

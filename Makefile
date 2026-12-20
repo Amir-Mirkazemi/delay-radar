@@ -2,7 +2,7 @@
 PY ?= python
 export PYTHONPATH := src
 
-.PHONY: help install test lint check live-model live-compare what-if log-check log-drift log-compact export-log site site-check demo api warehouse warehouse-freshness warehouse-docs serve freshness clean
+.PHONY: help install test lint check live-model live-compare what-if log-check log-drift log-compact export-log site site-check demo runs api warehouse warehouse-freshness warehouse-docs serve freshness clean
 
 help:
 	@grep -E "^[a-z-]+:.*##" $(MAKEFILE_LIST) | awk -F":.*## " "{printf \"  %-12s %s\\n\", \$$1, \$$2}"
@@ -47,6 +47,9 @@ site-check: site  ## Build the page, then check the built files (links, ids, no 
 
 demo:  ## Build a SAMPLE site (invented weather, real model) into site/demo with no network
 	$(PY) -m delay_radar.demo
+
+runs:  ## Compare past training runs (ARGS=changes shows what changed; ARGS="mlflow [uri]" copies them to MLflow)
+	$(PY) -m delay_radar.tracking $(ARGS)
 
 api:  ## Run the read-only HTTP API on http://localhost:8000 (docs at /docs; needs requirements-api.txt)
 	$(PY) -m uvicorn delay_radar.api:app --port 8000 --reload
