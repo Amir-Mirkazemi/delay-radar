@@ -30,6 +30,17 @@ from the saved files above.
 | `hubs/<HUB>.json` | Pieces of `data.json` and `history.json` for one hub (`src/delay_radar/site_data.py`) |
 | `data.csv`, `badge.json` | The board in other shapes |
 
+## The warehouse
+
+`make warehouse` rebuilds everything below from the prediction log, `config.yaml` and nothing else.
+
+| Layer | Models | What it adds |
+|---|---|---|
+| `raw` | `prediction_log`, `airports`, `airlines` | Nothing: the log and config exactly as they are, all text |
+| staging | `stg_prediction_log`, `stg_airports`, `stg_airlines` | Types, trimmed text, damaged rows dropped, repeats keep the last copy |
+| intermediate | `int_hub_runs` | A hub's worst reading per run |
+| marts | `fct_hub_runs`, `mart_daily_hub`, `mart_hub_vs_usual` | Bands, daily rollup, comparison with usual for this hour |
+
 ## What is stored between runs
 
 Only the prediction log, `log.csv` on the `live-data` branch. Each run reads it, appends its readings

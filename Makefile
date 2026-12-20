@@ -2,7 +2,7 @@
 PY ?= python
 export PYTHONPATH := src
 
-.PHONY: help install test lint check live-model live-compare what-if log-check log-drift log-compact export-log site site-check demo serve freshness clean
+.PHONY: help install test lint check live-model live-compare what-if log-check log-drift log-compact export-log site site-check demo warehouse warehouse-docs serve freshness clean
 
 help:
 	@grep -E "^[a-z-]+:.*##" $(MAKEFILE_LIST) | awk -F":.*## " "{printf \"  %-12s %s\\n\", \$$1, \$$2}"
@@ -47,6 +47,12 @@ site-check: site  ## Build the page, then check the built files (links, ids, no 
 
 demo:  ## Build a SAMPLE site (invented weather, real model) into site/demo with no network
 	$(PY) -m delay_radar.demo
+
+warehouse:  ## Load the log into DuckDB and run every dbt model and test (needs requirements-warehouse.txt; ARGS=path/to/log.csv)
+	$(PY) -m delay_radar.warehouse build $(ARGS)
+
+warehouse-docs: warehouse  ## Build the dbt docs site (model descriptions, tests, lineage graph) into warehouse/target/docs
+	DELAY_RADAR_WAREHOUSE=warehouse/target/delay_radar.duckdb dbt docs generate --project-dir warehouse --profiles-dir warehouse --target-path warehouse/target/docs
 
 serve: site  ## Build the page and serve it at http://localhost:8000
 	$(PY) -m http.server 8000 --directory site/public

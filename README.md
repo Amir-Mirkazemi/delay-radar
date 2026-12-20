@@ -116,6 +116,8 @@ It answers "how likely is a typical Delta departure at ATL this hour to be 15+ m
 
 **Which model file is it?** `models/registry.json` records the model file's SHA-256, size and headline metrics. `live_model.load_bundle` checks the file against it before loading, and `python -m delay_radar.registry --check` does the same by hand. After a deliberate retrain, `train_and_save` writes the new record itself.
 
+**Is there a warehouse?** Yes, a small one. `make warehouse` loads the prediction log, airports and airlines into a local DuckDB file and runs the dbt project in `warehouse/`: staging views that clean and type the data, an intermediate view, and mart tables (`fct_hub_runs`, `mart_daily_hub`, `mart_hub_vs_usual`) with 25 tests. The tests include one that requires the SQL results to match the Python tools (`log_export`, `usual`), so the two implementations cannot drift apart. `make warehouse-docs` builds the dbt docs site with the lineage graph. Install `requirements-warehouse.txt` first; the page itself never needs it.
+
 **Is the built site sound?** `make site-check` builds the page and runs `src/delay_radar/site_verify.py` over the files it wrote: every file present and valid, in-page and on-site links that land, no repeated ids, one h1 with no skipped heading level, and no scripts or outside requests. The workflow runs the same check before publishing. Design decisions are written up in `docs/decisions/`.
 
 **Can the live model get better?** `live_features.py` has 13 extra weather features (flight category, low-visibility and low-ceiling flags, gust spread, a count of weather troubles, hour and month as cycles) that need no new feed. `make live-compare` (`src/delay_radar/live_compare.py`) trains the shipped model with and without them on the strict future test and bootstraps the AUC difference. It recommends them only if the gain is at least 0.003, its 95% range stays above zero and the probabilities are not worse; it saves its result next to the models and never replaces the shipped model. Until that has been run on the real training table, the live model is unchanged and no accuracy gain is claimed.
@@ -197,7 +199,7 @@ Each scheduled run also prints the board on its GitHub Actions summary page, so 
     pip install -r requirements.txt
     pytest
 
-Shortcuts: `make check` (lint and tests, what CI runs), `make test`, `make lint`, `make site` (build the page), `make serve` (build it and open it at http://localhost:8000), `make live-model`, `make live-compare`, `make what-if`, `make log-check`, `make log-drift`, `make log-compact`, `make export-log`, `make site-check` (build, then check the built files), `make demo` (a sample site with invented weather, no network needed), `make freshness`, `make clean`. `make help` lists them all.
+Shortcuts: `make check` (lint and tests, what CI runs), `make test`, `make lint`, `make site` (build the page), `make serve` (build it and open it at http://localhost:8000), `make live-model`, `make live-compare`, `make what-if`, `make log-check`, `make log-drift`, `make log-compact`, `make export-log`, `make site-check` (build, then check the built files), `make warehouse` (load the log into DuckDB and run the dbt models and tests), `make warehouse-docs`, `make demo` (a sample site with invented weather, no network needed), `make freshness`, `make clean`. `make help` lists them all.
 
 Data downloads (BTS zips go in `data/raw/`; weather via `fetch_weather.py`), then:
 
