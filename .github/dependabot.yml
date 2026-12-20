@@ -26,3 +26,8 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: scikit-learn
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+  # The optional warehouse and API requirements are pinned too; Docker base images are watched weekly.
+  - package-ecosystem: docker
+    directory: /docker
+    schedule:
+      interval: weekly
