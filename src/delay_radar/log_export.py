@@ -56,6 +56,22 @@ def export(path: Path, out_dir: Path = OUT) -> dict:
     return {"readings": len(rows), "days": len(roll)}
 
 
+def export_day(path: Path, day: str, out_dir: Path = OUT) -> dict:
+    """Write one UTC day's readings as out_dir/dt=<day>/readings.parquet (Hive-style partition).
+
+    Safe to run again for the same day: the partition is replaced, never appended to. Running it for each
+    day of a range (a backfill) gives the same files as running it once per day as they happen."""
+    log = history.load(path)
+    rows = readings(log)
+    rows = rows[rows["date_utc"] == day].drop(columns="date_utc") if len(rows) else rows
+    folder = out_dir / f"dt={day}"
+    folder.mkdir(parents=True, exist_ok=True)
+    target, tmp = folder / "readings.parquet", folder / "readings.parquet.tmp"
+    rows.reset_index(drop=True).to_parquet(tmp, index=False, compression="zstd")
+    tmp.replace(target)
+    return {"day": day, "readings": len(rows), "path": str(target)}
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("path", nargs="?", default=None, help="the log file (default: from config.yaml)")

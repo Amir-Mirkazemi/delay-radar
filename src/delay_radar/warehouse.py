@@ -67,7 +67,9 @@ def load(log: Path | None = None, db: Path = DB, cfg: dict | None = None) -> dic
 
 
 def dbt_command(*args: str) -> list[str]:
-    exe = shutil.which("dbt") or str(Path(sys.executable).with_name("dbt"))
+    # DELAY_RADAR_DBT lets dbt live in its own virtualenv (as in docker-compose.yaml), away from the
+    # scheduler's packages, which is how dbt is usually run next to Airflow.
+    exe = os.environ.get("DELAY_RADAR_DBT") or shutil.which("dbt") or str(Path(sys.executable).with_name("dbt"))
     return [exe, *args, "--project-dir", str(PROJECT), "--profiles-dir", str(PROJECT)]
 
 

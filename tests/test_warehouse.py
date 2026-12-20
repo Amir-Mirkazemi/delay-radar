@@ -99,3 +99,9 @@ def test_the_docs_target_writes_inside_the_warehouse_folder_and_never_sends_usag
     line = next(ln for ln in makefile.splitlines() if "dbt docs generate" in ln)
     assert "--target-path target/docs" in line and "DBT_SEND_ANONYMOUS_USAGE_STATS=False" in line
     assert wh.dbt("parse").returncode == 0
+
+
+def test_dbt_can_live_in_its_own_virtualenv(monkeypatch):
+    monkeypatch.setenv("DELAY_RADAR_DBT", "/opt/dbt-venv/bin/dbt")
+    cmd = wh.dbt_command("build")
+    assert cmd[0] == "/opt/dbt-venv/bin/dbt" and cmd[1] == "build" and "--profiles-dir" in cmd

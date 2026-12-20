@@ -49,3 +49,30 @@ def test_main_prints_what_it_wrote(tmp_path, capsys):
     write_log(tmp_path / "log.csv", ROWS)
     assert ex.main([str(tmp_path / "log.csv"), "--out", str(tmp_path / "o")]) == 0
     assert "Wrote 4 readings and 3 day-hub rows" in capsys.readouterr().out
+
+
+def test_one_days_partition_holds_only_that_day_and_can_be_rewritten(tmp_path):
+    write_log(tmp_path / "log.csv", ROWS)
+    first = ex.export_day(tmp_path / "log.csv", "2026-12-18", tmp_path / "out")
+    assert first["readings"] == 3 and first["path"].endswith("dt=2026-12-18/readings.parquet")
+    df = pd.read_parquet(first["path"])
+    assert len(df) == 3 and "date_utc" not in df.columns
+    again = ex.export_day(tmp_path / "log.csv", "2026-12-18", tmp_path / "out")
+    assert again["readings"] == 3 and len(pd.read_parquet(first["path"])) == 3          # replaced, not doubled
+    assert not list((tmp_path / "out").rglob("*.tmp"))
+
+
+def test_a_day_with_no_readings_gives_an_empty_partition_not_an_error(tmp_path):
+    write_log(tmp_path / "log.csv", ROWS)
+    out = ex.export_day(tmp_path / "log.csv", "2020-01-01", tmp_path / "out")
+    assert out["readings"] == 0 and pd.read_parquet(out["path"]).empty
+
+
+def test_a_backfill_of_every_day_equals_the_whole_export(tmp_path):
+    write_log(tmp_path / "log.csv", ROWS)
+    for day in ("2026-12-17", "2026-12-18"):
+        ex.export_day(tmp_path / "log.csv", day, tmp_path / "out")
+    parts = pd.concat(pd.read_parquet(p) for p in sorted((tmp_path / "out").glob("dt=*/readings.parquet")))
+    ex.export(tmp_path / "log.csv", tmp_path / "all")
+    whole = pd.read_parquet(tmp_path / "all" / "readings.parquet").drop(columns="date_utc")
+    assert len(parts) == len(whole) and sorted(parts["risk"]) == sorted(whole["risk"])
