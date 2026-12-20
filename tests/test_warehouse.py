@@ -105,3 +105,25 @@ def test_dbt_can_live_in_its_own_virtualenv(monkeypatch):
     monkeypatch.setenv("DELAY_RADAR_DBT", "/opt/dbt-venv/bin/dbt")
     cmd = wh.dbt_command("build")
     assert cmd[0] == "/opt/dbt-venv/bin/dbt" and cmd[1] == "build" and "--profiles-dir" in cmd
+
+
+def test_source_freshness_warns_on_an_old_log_and_passes_a_new_one(tmp_path):
+    from datetime import datetime, timedelta, timezone
+
+    def freshness(hours_old):
+        stamp = (datetime.now(timezone.utc) - timedelta(hours=hours_old)).strftime("%Y-%m-%dT%H:%M:%S+00:00")
+        p = tmp_path / f"log{hours_old}.csv"
+        p.write_text(f"logged_at_utc,hub,airline,direction,risk\n{stamp},ATL,Delta,departure,0.2\n")
+        db = tmp_path / f"w{hours_old}.duckdb"
+        wh.load(p, db)
+        return wh.dbt("source", "freshness", db=db)
+
+    assert freshness(1).returncode == 0
+    old = freshness(20)
+    assert old.returncode != 0 and "ERROR STALE" in old.stdout
+    warn = freshness(5)
+    assert warn.returncode == 0 and "WARN" in warn.stdout
+
+
+def test_the_freshness_target_exists_in_the_makefile():
+    assert "warehouse-freshness:" in (wh.ROOT / "Makefile").read_text()

@@ -8,6 +8,13 @@ sources:
     tables:
       - name: prediction_log
         description: The page's prediction log (log.csv on the live-data branch), every column as text.
+        config:
+          # The live run adds readings every 30 minutes. `dbt source freshness` (make warehouse-freshness)
+          # warns after 3 hours with no new reading and errors after 12.
+          loaded_at_field: "try_cast(logged_at_utc as timestamptz)"
+          freshness:
+            warn_after: {count: 3, period: hour}
+            error_after: {count: 12, period: hour}
         columns:
           - name: logged_at_utc
           - name: hub
