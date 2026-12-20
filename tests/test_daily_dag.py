@@ -40,3 +40,34 @@ def test_the_dag_loads_in_airflow_with_the_expected_shape():
 def test_the_export_and_report_tasks_use_the_runs_logical_date_so_a_backfill_works():
     src = FILE.read_text()
     assert "daily.export_day(path, ds)" in src and "daily.report(path, ds)" in src
+
+
+ROOT = DAGS.parent
+needs_repo = pytest.mark.skipif(not (ROOT / "docker-compose.yaml").exists(), reason="compose files are not in the Docker image")
+
+
+@needs_repo
+def test_compose_builds_an_image_with_dbt_in_its_own_environment_and_mounts_what_the_dags_need():
+    import yaml
+    svc = yaml.safe_load((ROOT / "docker-compose.yaml").read_text())["services"]["airflow"]
+    assert svc["build"]["dockerfile"] == "docker/airflow.Dockerfile" and (ROOT / svc["build"]["dockerfile"]).exists()
+    mounts = " ".join(svc["volumes"])
+    for needed in ("./dags:", "./src:", "./warehouse:", "./data:", "./models:", "./config.yaml:"):
+        assert needed in mounts, needed
+    assert svc["environment"]["DELAY_RADAR_WORK"].startswith("/opt/airflow/project/data/")
+
+
+@needs_repo
+def test_the_airflow_image_installs_the_pinned_warehouse_requirements_in_a_separate_venv():
+    text = (ROOT / "docker" / "airflow.Dockerfile").read_text()
+    assert "requirements-warehouse.txt" in text and (ROOT / "requirements-warehouse.txt").exists()
+    assert "python -m venv /opt/airflow/dbt-venv" in text and "DELAY_RADAR_DBT=/opt/airflow/dbt-venv/bin/dbt" in text
+    for line in (ROOT / "requirements-warehouse.txt").read_text().splitlines():
+        if line and not line.startswith("#"):
+            assert "==" in line, line
+
+
+@needs_repo
+def test_the_compose_comment_shows_a_backfill_command_for_a_dag_that_exists():
+    text = (ROOT / "docker-compose.yaml").read_text()
+    assert "airflow dags backfill delay_radar_daily" in text

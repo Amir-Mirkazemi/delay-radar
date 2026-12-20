@@ -37,6 +37,16 @@ Reproduce locally with `make site`.
 
 The log lives on the `live-data` branch as `log.csv`; copy it down to check it locally.
 
+## The daily pipeline (Airflow)
+
+`docker compose up --build` starts Airflow at http://localhost:8080 with both DAGs. `delay_radar_daily` runs at
+07:00 UTC: fetch the log from the `live-data` branch, validate it, rebuild the warehouse (a failing dbt test stops
+the day), write that day's readings as `data/daily/exports/dt=<day>/readings.parquet` and a `report-<day>.json`.
+
+- **A task failed:** open its log in the Airflow UI. A download problem retries by itself (3 times, growing waits). "does not look like the prediction log" means the URL returned something else; "damaged" means more than 1% of rows are bad, so run `make log-compact`; "dbt build failed" names the failing test.
+- **Rebuild old days:** `docker compose exec airflow airflow dags backfill delay_radar_daily -s 2026-12-15 -e 2026-12-17`. Every step replaces its own output for the day, so running a day twice is safe.
+- **Without Docker:** the same steps run from Python: `from delay_radar import daily` (see `tests/test_daily.py` for a complete run).
+
 ## `quality.json` says `ok: false`
 
 `problems` lists what it found, in these words:

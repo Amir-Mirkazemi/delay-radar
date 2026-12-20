@@ -1,19 +1,23 @@
-# Local Airflow for the monthly DAG:  docker compose up   ->  http://localhost:8080
-# `airflow standalone` prints the generated admin password in the container log.
+# Local Airflow for the two DAGs (monthly refresh and daily data pipeline):  docker compose up --build
+#   -> http://localhost:8080   (`airflow standalone` prints the generated admin password in the log)
+# Try the daily pipeline for a past day:
+#   docker compose exec airflow airflow dags backfill delay_radar_daily -s 2026-12-15 -e 2026-12-17
+# Files it writes land in ./data/daily (the log, one Parquet partition per day, a report per day) and
+# ./warehouse/target (the DuckDB file); both are git-ignored.
 services:
   airflow:
-    image: apache/airflow:2.10.5
+    build:
+      context: .
+      dockerfile: docker/airflow.Dockerfile
     command: standalone
     ports:
       - "8080:8080"
     environment:
-      PYTHONPATH: /opt/airflow/project/src
-      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
-      AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/project/dags
-      _PIP_ADDITIONAL_REQUIREMENTS: "requests pyyaml pandas pyarrow scikit-learn"
+      DELAY_RADAR_WORK: /opt/airflow/project/data/daily
     volumes:
       - ./dags:/opt/airflow/project/dags
       - ./src:/opt/airflow/project/src
       - ./config.yaml:/opt/airflow/project/config.yaml
+      - ./warehouse:/opt/airflow/project/warehouse
       - ./data:/opt/airflow/project/data
       - ./models:/opt/airflow/project/models

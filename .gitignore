@@ -17,3 +17,4 @@ warehouse/target/
 warehouse/logs/
 logs/
 warehouse/.user.yml
+data/daily/
