@@ -18,3 +18,7 @@ warehouse/logs/
 logs/
 warehouse/.user.yml
 data/daily/
+infra/gcp/.terraform/
+infra/gcp/*.tfstate*
+infra/gcp/terraform.tfvars
+infra/gcp/.terraform.lock.hcl.bak

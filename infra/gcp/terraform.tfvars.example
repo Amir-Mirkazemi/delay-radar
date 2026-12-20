@@ -1,0 +1,4 @@
+# Copy to terraform.tfvars and fill in. terraform.tfvars is git-ignored.
+project_id     = "your-project-id"
+api_image      = "us-central1-docker.pkg.dev/your-project-id/delay-radar/api:latest"
+pipeline_image = "us-central1-docker.pkg.dev/your-project-id/delay-radar/pipeline:latest"
