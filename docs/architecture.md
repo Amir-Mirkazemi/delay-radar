@@ -47,6 +47,7 @@ flowchart LR
 - `src/delay_radar/live_score.py` turns the feeds into one risk per hub, airline and direction, and appends to the log.
 - `src/delay_radar/registry.py` records the saved model's checksum, size and headline metrics in `models/registry.json`, and `live_model.load_bundle` refuses a file that no longer matches.
 - `src/delay_radar/scenarios.py` asks the same model the same question under made-up weather.
+- `src/delay_radar/daily.py` holds the steps of the daily pipeline (fetch the log, validate, build the warehouse, export the day, report) that `dags/delay_radar_daily.py` wires together.
 - `src/delay_radar/warehouse.py` loads the prediction log and config into a local DuckDB file and runs the dbt project in `warehouse/` (staging, intermediate and mart models with tests).
 - `src/delay_radar/demo.py` builds a clearly marked SAMPLE site from invented weather and the real saved model, with no network, for trying the page and the tools.
 - `src/delay_radar/log_compact.py` writes a cleaned copy of the prediction log (bad and repeated rows dropped, optionally only recent days) and leaves the original alone.
@@ -78,3 +79,4 @@ flowchart LR
 
 - `.github/workflows/live.yml` score and publish every 30 minutes; `freshness.yml` hourly staleness check; `ci.yml` lint, tests and Docker build.
 - `dags/delay_radar_monthly.py` the monthly refresh as an Airflow DAG (the 15th of each month).
+- `dags/delay_radar_daily.py` the daily data pipeline as an Airflow DAG (07:00 UTC): fetch the log, validate, rebuild the warehouse, export the day, write a report.

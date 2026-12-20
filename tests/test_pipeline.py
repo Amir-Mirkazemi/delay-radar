@@ -56,6 +56,6 @@ def test_dag_loads_in_airflow_if_installed():
     from airflow.models import DagBag
     bag = DagBag(str(ROOT / "dags"), include_examples=False)
     assert not bag.import_errors
-    dag = bag.get_dag("delay_radar_monthly")
+    dag = bag.dags["delay_radar_monthly"]
     assert [t.task_id for t in dag.topological_sort()] == [
         "download_new", "refresh_weather", "build_training", "validate", "retrain_model"]
