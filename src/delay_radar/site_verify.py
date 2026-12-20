@@ -13,7 +13,7 @@ from pathlib import Path
 
 from delay_radar.site_build import OUT
 
-JSON_FILES = ("data.json", "history.json", "status.json", "quality.json", "badge.json")
+JSON_FILES = ("data.json", "history.json", "status.json", "quality.json", "badge.json", "quality-badge.json")
 REQUIRED = JSON_FILES + ("index.html", "404.html", "data.csv", "robots.txt", "sitemap.xml")
 FETCHING = {"script": "src", "img": "src", "link": "href", "iframe": "src", "source": "src",
             "video": "src", "audio": "src", "embed": "src", "object": "data"}

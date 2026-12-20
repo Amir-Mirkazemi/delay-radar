@@ -1,6 +1,7 @@
 # Delay Radar
 
 [![CI](https://github.com/Amir-Mirkazemi/delay-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/Amir-Mirkazemi/delay-radar/actions/workflows/ci.yml)
+[![Data quality](https://img.shields.io/endpoint?url=https%3A%2F%2Famir-mirkazemi.github.io%2Fdelay-radar%2Fquality-badge.json)](https://amir-mirkazemi.github.io/delay-radar/quality.json)
 [![Highest risk now](https://img.shields.io/endpoint?url=https%3A%2F%2Famir-mirkazemi.github.io%2Fdelay-radar%2Fbadge.json)](https://amir-mirkazemi.github.io/delay-radar/)
 
 Predicts whether a flight at a major US hub will be 15+ minutes late. It covers 5 airlines at their main hubs and is trained on 3 years of BTS on-time data (3.6 million flights) joined with hourly hub weather.

@@ -29,6 +29,7 @@ from the saved files above.
 | `quality.json` | The log check, the drift check and the model checksum (`src/delay_radar/health.py`) |
 | `hubs/<HUB>.json` | Pieces of `data.json` and `history.json` for one hub (`src/delay_radar/site_data.py`) |
 | `data.csv`, `badge.json` | The board in other shapes |
+| `quality-badge.json` | `quality.json` as a shields.io badge (`src/delay_radar/health.py`) |
 
 ## The warehouse
 

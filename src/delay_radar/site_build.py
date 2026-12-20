@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from delay_radar import contracts
+from delay_radar import contracts, health
 from delay_radar import history as hist
 from delay_radar import live_model, live_score, scenarios, site_data, site_render
 from delay_radar.config import ROOT, load_config, log_path
@@ -43,7 +43,6 @@ def read_history(now: datetime, path: Path | None = None) -> dict:
 
 def read_quality(generated_at_utc: str, cfg: dict, path: Path | None = None) -> dict:
     """The data-quality file. If the log cannot be read at all, say so in it instead of stopping the build."""
-    from delay_radar import health
     from delay_radar.config import hubs as config_hubs
     try:
         return health.document(generated_at_utc, path or log_path(), config_hubs(cfg),
@@ -123,6 +122,7 @@ def build(scored: pd.DataFrame, cfg: dict, live_metrics: dict, pipeline_metrics:
              "history.json": json.dumps(history_doc, separators=(",", ":")),
              "data.csv": site_data.board_csv(data),
              "badge.json": json.dumps(site_data.badge(data)),
+             "quality-badge.json": json.dumps(health.badge(quality_doc)),
              "status.json": json.dumps(status, indent=1),
              "quality.json": json.dumps(quality_doc, indent=1),
              **{n: json.dumps(d, separators=(",", ":")) for n, d in hubs.items()},

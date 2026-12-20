@@ -52,3 +52,11 @@ def test_a_model_that_no_longer_matches_its_record_is_a_problem(tmp_path):
         f.write(b"x")
     bad = health.document("t", tmp_path / "log.csv", model_path=tmp_path / "live.joblib")
     assert bad["model"]["checksum_ok"] is False and "checksum" in "; ".join(bad["problems"])
+
+
+def test_the_badge_is_green_when_healthy_and_names_the_first_problem_when_not():
+    ok = health.badge({"ok": True, "problems": []})
+    assert ok == {"schemaVersion": 1, "label": "data quality", "message": "healthy", "color": "brightgreen"}
+    bad = health.badge({"ok": False, "problems": ["2 gaps between runs", "silent hubs: LAS"]})
+    assert bad["message"] == "2 gaps between runs (+1)" and bad["color"] == "orange"
+    assert health.badge({"ok": False, "problems": []})["message"] == "needs a look"

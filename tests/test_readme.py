@@ -67,3 +67,10 @@ def test_every_make_target_is_listed_in_the_readme_shortcuts():
     targets = set(re.findall(r"^([a-z-]+):", (ROOT / "Makefile").read_text(), re.M)) - {"help", "install"}
     line = next(ln for ln in README.splitlines() if ln.startswith("Shortcuts:"))
     assert sorted(t for t in targets if f"`make {t}`" not in line) == []
+
+
+def test_the_data_quality_badge_points_at_a_file_the_build_writes():
+    import inspect
+
+    from delay_radar import site_build
+    assert "quality-badge.json" in README and "quality-badge.json" in inspect.getsource(site_build.build)

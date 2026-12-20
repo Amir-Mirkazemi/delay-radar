@@ -37,3 +37,13 @@ def document(generated_at_utc: str, log_path: Path, hubs: list[str] | None = Non
                     "first_utc": facts["first"], "last_utc": facts["last"], "gaps": len(facts["gaps"])},
             "drift": {"verdict": drift["verdict"], "psi": drift["psi"], "stuck": stuck},
             "model": {"checksum_ok": None if model_path is None else model_problem is None}}
+
+
+def badge(doc: dict) -> dict:
+    """A shields.io 'endpoint' badge for the README: green when the data is healthy, amber with the first
+    problem when it is not."""
+    if doc["ok"]:
+        return {"schemaVersion": 1, "label": "data quality", "message": "healthy", "color": "brightgreen"}
+    first = doc["problems"][0] if doc["problems"] else "needs a look"
+    more = f" (+{len(doc['problems']) - 1})" if len(doc["problems"]) > 1 else ""
+    return {"schemaVersion": 1, "label": "data quality", "message": first + more, "color": "orange"}
