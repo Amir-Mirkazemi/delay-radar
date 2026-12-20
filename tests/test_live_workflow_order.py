@@ -32,3 +32,23 @@ def test_the_check_looks_at_the_folder_that_is_uploaded():
 
 def test_the_history_is_saved_only_after_the_build_and_check_passed():
     assert index_of("site_verify") < index_of("live-data branch")
+
+
+def raw_steps():
+    job = next(iter(yaml.safe_load(LIVE.read_text())["jobs"].values()))
+    return job["steps"]
+
+
+def test_alert_steps_can_never_stop_a_publish_and_take_the_webhook_from_a_secret():
+    alerts = [s for s in raw_steps() if "delay_radar.alert" in s.get("run", "")]
+    assert len(alerts) == 2
+    for step in alerts:
+        assert step["continue-on-error"] is True
+        assert step["env"]["DELAY_RADAR_ALERT_WEBHOOK"] == "${{ secrets.DELAY_RADAR_ALERT_WEBHOOK }}"
+    assert "hooks.slack.com" not in LIVE.read_text()
+
+
+def test_the_unhealthy_alert_runs_before_history_is_saved_and_the_failure_alert_comes_last():
+    assert index_of("alert site/public/quality.json") < index_of("live-data branch")
+    last = raw_steps()[-1]
+    assert last["if"] == "failure()" and "--failed" in last["run"]

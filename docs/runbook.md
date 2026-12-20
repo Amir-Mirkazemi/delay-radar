@@ -47,6 +47,14 @@ the day), write that day's readings as `data/daily/exports/dt=<day>/readings.par
 - **Rebuild old days:** `docker compose exec airflow airflow dags backfill delay_radar_daily -s 2026-12-15 -e 2026-12-17`. Every step replaces its own output for the day, so running a day twice is safe.
 - **Without Docker:** the same steps run from Python: `from delay_radar import daily` (see `tests/test_daily.py` for a complete run).
 
+## Getting alerts
+
+Optional, and free: create a Slack (or Discord, with `/slack` added to its webhook URL) incoming webhook, then add it
+as a repository secret named `DELAY_RADAR_ALERT_WEBHOOK` (Settings, Secrets and variables, Actions). The live run then
+posts once when the data turns unhealthy, once when it recovers and once when a run fails. A problem that lasts a day
+sends one message, because each run compares itself with the `quality.json` already published. Without the secret, the
+same problems still show as warnings on the run page. The README's "data quality" badge shows the current state.
+
 ## `quality.json` says `ok: false`
 
 `problems` lists what it found, in these words:

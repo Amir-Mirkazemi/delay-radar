@@ -42,6 +42,11 @@ jobs:
         run: PYTHONPATH=src python -m delay_radar.site_build
       - name: Check the built site
         run: PYTHONPATH=src python -m delay_radar.site_verify site/public
+      - name: Alert if the data looks unhealthy
+        continue-on-error: true      # an alert problem must never stop the page being published
+        env:
+          DELAY_RADAR_ALERT_WEBHOOK: ${{ secrets.DELAY_RADAR_ALERT_WEBHOOK }}
+        run: PYTHONPATH=src python -m delay_radar.alert site/public/quality.json
       - name: Save prediction history to the live-data branch
         run: |
           rm -rf /tmp/hist && mkdir /tmp/hist && cd /tmp/hist
@@ -62,3 +67,9 @@ jobs:
           path: site/public
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: Announce a failed run
+        if: failure()
+        continue-on-error: true
+        env:
+          DELAY_RADAR_ALERT_WEBHOOK: ${{ secrets.DELAY_RADAR_ALERT_WEBHOOK }}
+        run: PYTHONPATH=src python -m delay_radar.alert --failed "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
