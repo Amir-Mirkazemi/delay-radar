@@ -1,0 +1,20 @@
+version: 2
+
+sources:
+  - name: raw
+    description: >
+      Tables loaded as-is by `python -m delay_radar.warehouse load`. Nothing is cleaned on the way in.
+    schema: raw
+    tables:
+      - name: prediction_log
+        description: The page's prediction log (log.csv on the live-data branch), every column as text.
+        columns:
+          - name: logged_at_utc
+          - name: hub
+          - name: airline
+          - name: direction
+          - name: risk
+      - name: airports
+        description: Hubs with city and coordinates, from config.yaml.
+      - name: airlines
+        description: Airlines with their hub and carrier code, from config.yaml.

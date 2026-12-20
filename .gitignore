@@ -13,3 +13,6 @@ data/predictions/
 .pytest_cache/
 .DS_Store
 exports/
+warehouse/target/
+warehouse/logs/
+logs/

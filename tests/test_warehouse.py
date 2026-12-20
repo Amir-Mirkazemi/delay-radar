@@ -1,0 +1,94 @@
+"""The dbt models against the Python tools. dbt and DuckDB are optional, so these skip without them."""
+import random
+import shutil
+import sys
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+duckdb = pytest.importorskip("duckdb")
+from delay_radar import log_export, usual  # noqa: E402
+from delay_radar import warehouse as wh  # noqa: E402
+
+if not (shutil.which("dbt") or Path(sys.executable).with_name("dbt").exists()) or not wh.PROJECT.exists():
+    pytest.skip("dbt or the warehouse project is not available here", allow_module_level=True)
+
+from tests.test_properties_more import random_log  # noqa: E402
+
+
+def write_log(path, frame, extra=()):
+    out = frame.copy()
+    out["logged_at_utc"] = out["logged_at_utc"].dt.strftime("%Y-%m-%dT%H:%M:%S+00:00")
+    out.to_csv(path, index=False)
+    with open(path, "a") as f:
+        f.writelines(extra)
+
+
+@pytest.fixture(scope="module")
+def built(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("wh")
+    log = random_log(random.Random(11))
+    log = log[log["hub"].isin(["ATL", "DFW", "SEA"])]
+    # the same damage the Python tools drop: a bad time, a bad direction, a risk out of range and a repeat
+    damage = ["not-a-time,ATL,Delta,departure,0.2\n", "2026-12-02T00:00:00+00:00,ATL,Delta,sideways,0.2\n",
+              "2026-12-02T00:00:00+00:00,ATL,Delta,arrival,1.7\n"]
+    path = folder / "log.csv"
+    write_log(path, log, damage)
+    with open(path, "a") as f:
+        f.write(open(path).read().splitlines()[1] + "\n")         # a repeat of the first reading
+    db = folder / "w.duckdb"
+    wh.build(path, db)
+    return {"db": db, "log": path, "clean": pd.read_csv(path)}
+
+
+def test_load_keeps_everything_as_text_and_counts_the_rows(tmp_path):
+    p = tmp_path / "log.csv"
+    p.write_text("logged_at_utc,hub,airline,direction,risk,extra\n2026-12-02T00:00:00+00:00,ATL,Delta,departure,0.2,x\n")
+    counts = wh.load(p, tmp_path / "w.duckdb")
+    assert counts == {"prediction_log": 1, "airports": 5, "airlines": 5}
+    assert wh.query("select typeof(risk) t from raw.prediction_log", tmp_path / "w.duckdb")["t"][0] == "VARCHAR"
+
+
+def test_load_of_a_missing_log_is_an_empty_table(tmp_path):
+    assert wh.load(tmp_path / "none.csv", tmp_path / "w.duckdb")["prediction_log"] == 0
+
+
+def test_staging_drops_the_same_rows_the_python_tools_drop(built):
+    from delay_radar import history
+    py = history.load(built["log"])
+    stg = wh.query("select count(*) n from analytics.stg_prediction_log", built["db"])["n"][0]
+    assert stg == len(py.drop_duplicates(["logged_at_utc", "hub", "airline", "direction"]))
+
+
+def test_the_daily_mart_matches_log_export_daily(built):
+    from delay_radar import history
+    py = log_export.daily(history.load(built["log"]))
+    sql = wh.query("select * from analytics.mart_daily_hub order by date_utc, hub", built["db"])
+    assert len(sql) == len(py)
+    for col in ("runs", "readings", "mean_pct", "max_pct", "share_high_pct"):
+        assert sql[col].astype(float).round(1).tolist() == pytest.approx(py[col].astype(float).round(1).tolist(), abs=0.11), col
+    assert sql["hub"].tolist() == py["hub"].tolist()
+
+
+def test_the_usual_mart_matches_usual_compare(built):
+    from delay_radar import history
+    py = {r["hub"]: r for r in usual.compare(history.load(built["log"]))}
+    sql = wh.query("select * from analytics.mart_hub_vs_usual order by hub", built["db"])
+    assert set(sql["hub"]) == set(py) and py
+    for _, row in sql.iterrows():
+        want = py[row["hub"]]
+        assert (row["now_pct"], row["usual_pct"], row["days"], row["word"]) == (want["now_pct"], want["usual_pct"], want["days"], want["word"])
+
+
+def test_the_levels_in_the_warehouse_match_the_pages_bands(built):
+    from delay_radar.site_data import level_of_pct
+    rows = wh.query("select worst_pct, level from analytics.fct_hub_runs", built["db"])
+    assert rows["level"].tolist() == [level_of_pct(int(p)) for p in rows["worst_pct"]]
+
+
+def test_a_dbt_test_failure_stops_the_build(tmp_path):
+    p = tmp_path / "log.csv"
+    p.write_text("logged_at_utc,hub,airline,direction,risk\n2026-12-02T00:00:00+00:00,ZZZ,Nobody,departure,0.2\n")
+    with pytest.raises(RuntimeError, match="every_hub_has_an_airport"):
+        wh.build(p, tmp_path / "w.duckdb")

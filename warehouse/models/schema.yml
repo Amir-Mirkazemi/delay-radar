@@ -1,0 +1,85 @@
+version: 2
+
+models:
+  - name: stg_prediction_log
+    description: One clean row per reading; damaged rows dropped, repeated readings keep the last copy.
+    columns:
+      - name: hub
+        tests: [not_null]
+      - name: direction
+        tests:
+          - accepted_values:
+              arguments:
+                values: [departure, arrival]
+      - name: risk
+        tests:
+          - not_null
+          - value_between:
+              arguments:
+                min_value: 0
+                max_value: 1
+    tests:
+      - unique_combination:
+          arguments:
+            columns: [logged_at_utc, hub, airline, direction]
+
+  - name: stg_airports
+    columns:
+      - name: hub
+        tests: [unique, not_null]
+
+  - name: stg_airlines
+    columns:
+      - name: hub
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_airports')
+                field: hub
+
+  - name: fct_hub_runs
+    description: One row per hub and run with the worst reading and its band.
+    columns:
+      - name: level
+        tests:
+          - accepted_values:
+              arguments:
+                values: [Low, Moderate, High]
+      - name: worst_pct
+        tests:
+          - value_between:
+              arguments:
+                min_value: 0
+                max_value: 100
+      - name: hour_utc
+        tests:
+          - value_between:
+              arguments:
+                min_value: 0
+                max_value: 23
+    tests:
+      - unique_combination:
+          arguments:
+            columns: [hub, logged_at_utc]
+
+  - name: mart_daily_hub
+    description: One row per UTC day and hub.
+    tests:
+      - unique_combination:
+          arguments:
+            columns: [date_utc, hub]
+
+  - name: mart_hub_vs_usual
+    columns:
+      - name: word
+        tests:
+          - accepted_values:
+              arguments:
+                values: [higher than usual, about usual, lower than usual]
+      - name: days
+        tests:
+          - value_between:
+              arguments:
+                min_value: 3
+                max_value: 100000

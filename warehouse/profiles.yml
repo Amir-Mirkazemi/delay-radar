@@ -1,0 +1,10 @@
+# dbt reads this file from here (--profiles-dir warehouse). The database file is a local DuckDB file,
+# so nothing to install or sign up for. Point it elsewhere with DELAY_RADAR_WAREHOUSE.
+delay_radar:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('DELAY_RADAR_WAREHOUSE', 'warehouse/target/delay_radar.duckdb') }}"
+      schema: analytics
+      threads: 2

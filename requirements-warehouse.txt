@@ -1,0 +1,4 @@
+# Only needed for the warehouse layer (`make warehouse`). The page and the monthly pipeline do not use it.
+duckdb==2.0.1
+dbt-core==1.12.8
+dbt-duckdb==1.12.0

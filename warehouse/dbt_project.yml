@@ -1,0 +1,23 @@
+name: delay_radar
+version: "1.0.0"
+config-version: 2
+profile: delay_radar
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+
+vars:
+  low_below_pct: 15       # same bands as the page: Low under 15, Moderate 15 to 29, High 30 and up
+  high_from_pct: 30
+  min_days_for_usual: 3   # same rule as src/delay_radar/usual.py
+  same_within_points: 5
+
+models:
+  delay_radar:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table
