@@ -16,3 +16,4 @@ exports/
 warehouse/target/
 warehouse/logs/
 logs/
+warehouse/.user.yml

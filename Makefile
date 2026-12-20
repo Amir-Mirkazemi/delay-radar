@@ -52,7 +52,7 @@ warehouse:  ## Load the log into DuckDB and run every dbt model and test (needs 
 	$(PY) -m delay_radar.warehouse build $(ARGS)
 
 warehouse-docs: warehouse  ## Build the dbt docs site (model descriptions, tests, lineage graph) into warehouse/target/docs
-	DELAY_RADAR_WAREHOUSE=warehouse/target/delay_radar.duckdb dbt docs generate --project-dir warehouse --profiles-dir warehouse --target-path warehouse/target/docs
+	DBT_SEND_ANONYMOUS_USAGE_STATS=False DELAY_RADAR_WAREHOUSE=warehouse/target/delay_radar.duckdb dbt docs generate --project-dir warehouse --profiles-dir warehouse --target-path target/docs
 
 serve: site  ## Build the page and serve it at http://localhost:8000
 	$(PY) -m http.server 8000 --directory site/public
