@@ -82,26 +82,47 @@ Each step is a plain function in `src/delay_radar/pipeline.py`, so it runs and i
 
 ```mermaid
 flowchart LR
-    subgraph Monthly["Monthly (Airflow)"]
+    subgraph Monthly["Monthly (Airflow): train"]
         A[BTS monthly zips] --> B[Quality checks]
         W[IEM weather archive] --> B
         B --> C[Training table]
         C --> D[Retrain + strict future test]
-        D --> E[(models/latest.json)]
+        D --> E[(models/latest.json + runs/)]
     end
-    subgraph Live["Every 30 minutes (GitHub Actions)"]
+    subgraph Live["Every 30 minutes (GitHub Actions): score and publish"]
         M[NOAA METAR] --> S[Live scorer]
         F[FAA status] --> S
-        S --> P[Static page on GitHub Pages]
+        S --> P[Static page + JSON on GitHub Pages]
         S --> L[(live-data branch: prediction log)]
+        S --> H{Healthy?}
+        H -- state changed --> AL[Alert webhook]
     end
+    subgraph Daily["Daily (Airflow): warehouse"]
+        L --> FE[Fetch + validate log]
+        FE --> DW[(DuckDB + dbt models and tests)]
+        FE --> PQ[Parquet partitions dt=day]
+    end
+    DW --> API[FastAPI: /v1/hubs, /v1/model]
+    P --> API
     C --> LM[Weather-only live model]
     LM --> S
     L --> MON[Monitor vs BTS actuals]
     C --> MON
 ```
 
-The monthly side trains on history. The live side only needs current weather, so it runs on a free schedule with no server. Its prediction log is kept on a separate `live-data` branch, which keeps the main branch history free of bot commits.
+The monthly side trains on history. The live side only needs current weather, so it runs on a free schedule with no server. Its prediction log is kept on a separate `live-data` branch, which keeps the main branch history free of bot commits. The daily side loads that log into a DuckDB warehouse, builds and tests the models with dbt, and writes one idempotent Parquet partition per day. The API reads the warehouse and the published files. Terraform for running the daily job and the API on Google Cloud is in `infra/gcp/`; it has not been applied.
+
+## How this would scale 100x
+
+Today it handles about 5 hubs, 48 readings a day each and a log in the tens of thousands of rows. These are the parts that would change at 100 times that, and why most would not:
+
+- **Scoring** stays a single process: one batch of weather rows per run, the model loads in memory. The first real limit is the 30-minute schedule and the upstream weather and FAA rate limits, not compute. More hubs mean more calls, so requests would be batched and cached with a per-source budget.
+- **The prediction log** is one CSV on a branch. That works to a few hundred thousand rows and then git becomes the wrong store. The move is to append Parquet partitions to object storage (the `dt=<day>` export already is that shape) and keep `log.csv` as a small recent window.
+- **The warehouse** is DuckDB on one machine, which handles hundreds of millions of rows from Parquet. Past that, the dbt models port to BigQuery or Snowflake by changing the adapter; the SQL is plain and the tests come with it.
+- **Orchestration** is already retried, idempotent per day and safe to backfill, which is what makes running more of it safe. Many hubs would become dynamic task mapping, one task per hub.
+- **The API** is stateless with a 60-second cache, so it scales by adding instances (`api_max_instances` in the Terraform), with the warehouse file or a managed database behind it.
+- **Training** is the part that needs real change: 3.6 million rows fit in memory on one machine today; 100 times that would need chunked or distributed feature building and a model that can train incrementally.
+- **Observability** would move from a quality badge and one webhook to per-source freshness, latency and failure-rate metrics with alert routing.
 
 ## Live scoring
 
@@ -217,6 +238,7 @@ Adding an airline needs a retrain, not just a config line: see [docs/adding-an-a
 
 ## Next
 
+- Apply the Terraform in `infra/gcp/` to a real project and publish the API
 - Run the monitor once the first logged month appears in BTS, and publish the live-versus-actual result on the page
 
 ## Data sources

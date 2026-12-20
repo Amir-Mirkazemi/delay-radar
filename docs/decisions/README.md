@@ -10,3 +10,6 @@ never rewritten, only marked as superseded by a later record.
 | [2](0002-static-page-built-by-actions.md) | One static page, rebuilt by GitHub Actions |
 | [3](0003-log-lives-on-a-branch.md) | The prediction log lives on a `live-data` branch |
 | [4](0004-check-contracts-before-writing.md) | Check every published file against a contract before writing any |
+| [5](0005-warehouse-in-duckdb-with-dbt.md) | Model the prediction log in DuckDB with dbt |
+| [6](0006-daily-pipeline-is-idempotent-per-day.md) | The daily pipeline is idempotent per day |
+| [7](0007-cloud-setup-is-code-but-not-applied.md) | The cloud setup is written as code but not applied |

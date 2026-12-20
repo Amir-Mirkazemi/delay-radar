@@ -2,6 +2,22 @@
 
 Notable changes, newest first. Dates are when the change was made.
 
+## 2026-12-19: a warehouse, a daily pipeline, an API and cloud code
+
+**Data engineering**
+- A dbt project on DuckDB (`warehouse/`) models the prediction log into daily and hub-versus-usual tables with 25 tests, plus a freshness check. `make warehouse` builds it; the SQL is checked against the Python code that computes the same numbers.
+- A daily Airflow DAG fetches and validates the log, rebuilds the warehouse and writes one Parquet partition per day; it is safe to retry and backfill. `python -m delay_radar.daily` runs the same steps without Airflow. Docker images for Airflow, the API and the pipeline are included.
+- `quality-badge.json` feeds a data-quality badge in the README, and a webhook alert (optional secret `DELAY_RADAR_ALERT_WEBHOOK`) fires once when health changes and when a run fails.
+- `make runs` compares past training runs and can copy them to MLflow.
+
+**API and cloud**
+- A small read-only FastAPI service (`make api`) serves hubs, daily history and the model summary.
+- Terraform in `infra/gcp/` describes a Cloud Run service and job, a private bucket and a scheduler. It has not been applied.
+
+**Docs**
+- The README has a fuller architecture diagram and a section on how this would scale 100x; three new decision records.
+- The model itself is unchanged. Nothing here claims it predicts better.
+
 ## 2026-12-18: a new look, a look inside the model and sturdier data files
 
 **Page**
