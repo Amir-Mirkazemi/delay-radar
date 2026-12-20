@@ -47,6 +47,7 @@ flowchart LR
 - `src/delay_radar/live_score.py` turns the feeds into one risk per hub, airline and direction, and appends to the log.
 - `src/delay_radar/registry.py` records the saved model's checksum, size and headline metrics in `models/registry.json`, and `live_model.load_bundle` refuses a file that no longer matches.
 - `src/delay_radar/scenarios.py` asks the same model the same question under made-up weather.
+- `src/delay_radar/api.py` is a read-only FastAPI service over the published files and the warehouse's daily history (OpenAPI docs at /docs).
 - `src/delay_radar/alert.py` sends a Slack-style message (and Actions warnings) when the data goes unhealthy, recovers or a run fails, once per incident.
 - `src/delay_radar/daily.py` holds the steps of the daily pipeline (fetch the log, validate, build the warehouse, export the day, report) that `dags/delay_radar_daily.py` wires together.
 - `src/delay_radar/warehouse.py` loads the prediction log and config into a local DuckDB file and runs the dbt project in `warehouse/` (staging, intermediate and mart models with tests).

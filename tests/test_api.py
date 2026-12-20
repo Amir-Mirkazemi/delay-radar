@@ -1,0 +1,107 @@
+import json
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("fastapi")
+pytest.importorskip("httpx")
+from fastapi.testclient import TestClient  # noqa: E402
+
+from delay_radar import api  # noqa: E402
+
+HUB_DOC = {"schema_version": 1, "generated_at_utc": "2026-12-19T10:00:00Z", "hub": "ATL", "city": "Atlanta", "pct": 21,
+           "level": "Moderate", "airlines": [], "what_if": None, "usual": None, "series": []}
+DATA = {"generated_at_utc": "2026-12-19T10:00:00Z",
+        "hubs": [{"hub": "ATL", "city": "Atlanta", "pct": 21, "level": "Moderate", "extra": 1},
+                 {"hub": "SEA", "city": "Seattle", "pct": 9, "level": "Low"}]}
+QUALITY = {"ok": False, "problems": ["silent hubs: LAS"], "generated_at_utc": "2026-12-19T10:00:00Z", "log": {"runs": 44}}
+
+
+@pytest.fixture()
+def client(tmp_path, monkeypatch):
+    (tmp_path / "hubs").mkdir()
+    (tmp_path / "hubs" / "ATL.json").write_text(json.dumps(HUB_DOC))
+    (tmp_path / "data.json").write_text(json.dumps(DATA))
+    (tmp_path / "quality.json").write_text(json.dumps(QUALITY))
+    monkeypatch.setattr(api, "SITE", str(tmp_path))
+    api._cache.clear()
+    return TestClient(api.app)
+
+
+def test_health_summarises_quality_json(client):
+    r = client.get("/health")
+    assert r.status_code == 200 and r.json() == {"ok": False, "problems": ["silent hubs: LAS"],
+                                                 "generated_at_utc": "2026-12-19T10:00:00Z", "log_runs": 44}
+
+
+def test_hub_list_only_returns_the_documented_fields(client):
+    body = client.get("/v1/hubs").json()
+    assert [h["hub"] for h in body["hubs"]] == ["ATL", "SEA"] and "extra" not in body["hubs"][0]
+
+
+def test_one_hub_is_case_insensitive_and_bad_codes_are_rejected(client):
+    assert client.get("/v1/hubs/atl").json()["city"] == "Atlanta"
+    assert client.get("/v1/hubs/ZZZ").status_code == 404
+    assert client.get("/v1/hubs/ATLANTA").status_code == 422
+    assert client.get("/v1/hubs/A1B").status_code == 422
+
+
+def test_responses_are_cached_for_a_minute(client, tmp_path):
+    assert client.get("/v1/hubs").status_code == 200
+    (tmp_path / "data.json").write_text("not json")          # would fail if it were read again
+    assert client.get("/v1/hubs").status_code == 200
+    api._cache.clear()
+    assert client.get("/v1/hubs").status_code == 503
+
+
+def test_daily_needs_a_built_warehouse_and_validates_the_range(client, monkeypatch, tmp_path):
+    monkeypatch.setenv("DELAY_RADAR_WAREHOUSE", str(tmp_path / "none.duckdb"))
+    assert client.get("/v1/hubs/ATL/daily").status_code == 503
+    assert client.get("/v1/hubs/ATL/daily?days=0").status_code == 422
+    assert client.get("/v1/hubs/ATL/daily?days=999").status_code == 422
+
+
+def test_daily_reads_the_warehouse_oldest_first_and_cannot_be_injected(client, monkeypatch, tmp_path):
+    pytest.importorskip("duckdb")
+    from delay_radar import warehouse as wh
+    db = tmp_path / "w.duckdb"
+    con = wh.connect(db)
+    con.execute("create schema analytics")
+    con.execute("create table analytics.mart_daily_hub as select * from (values "
+                "(date '2026-12-17','ATL',48,96,12.5,30.1,5.0),(date '2026-12-18','ATL',48,96,14.0,35.0,8.3)) "
+                "t(date_utc,hub,runs,readings,mean_pct,max_pct,share_high_pct)")
+    con.close()
+    monkeypatch.setenv("DELAY_RADAR_WAREHOUSE", str(db))
+    body = client.get("/v1/hubs/ATL/daily?days=7").json()
+    assert [d["date_utc"] for d in body["days"]] == ["2026-12-17", "2026-12-18"] and body["days"][1]["max_pct"] == 35.0
+    assert client.get("/v1/hubs/SEA/daily").status_code == 404
+    assert client.get("/v1/hubs/AT'L/daily").status_code == 422
+
+
+def test_model_endpoint_matches_the_saved_metrics():
+    if not (Path(api.ROOT) / "models" / "registry.json").exists():
+        pytest.skip("models are not in this layout")
+    body = TestClient(api.app).get("/v1/model").json()
+    saved = json.loads((api.ROOT / "models" / "live.json").read_text())
+    assert body["auc"] == saved["auc"] and len(body["sha256"]) == 64
+
+
+def test_the_openapi_document_describes_every_route(client):
+    spec = client.get("/openapi.json").json()
+    assert {"/health", "/v1/hubs", "/v1/hubs/{hub}", "/v1/hubs/{hub}/daily", "/v1/model"} <= set(spec["paths"])
+    assert all(op.get("summary") for p in spec["paths"].values() for op in p.values())
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_the_api_requirements_are_pinned_and_the_container_installs_them():
+    if not (ROOT / "docker" / "api.Dockerfile").exists():
+        pytest.skip("docker files are not in this layout")
+    for line in (ROOT / "requirements-api.txt").read_text().splitlines():
+        if line and not line.startswith("#"):
+            assert "==" in line, line
+    text = (ROOT / "docker" / "api.Dockerfile").read_text()
+    assert "requirements-api.txt" in text and "delay_radar.api:app" in text and "${PORT}" in text
+    assert "models/live.json" in text and "models/registry.json" in text
+    assert "live.joblib" not in text        # the API never loads the model, so the image does not carry it

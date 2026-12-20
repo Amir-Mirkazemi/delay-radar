@@ -1,0 +1,4 @@
+# Only needed to run the HTTP API (`make api`). Add requirements-warehouse.txt for the /daily route.
+fastapi==0.168.3
+uvicorn==0.58.0
+httpx==0.29.0

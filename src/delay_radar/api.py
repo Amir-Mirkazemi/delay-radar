@@ -1,0 +1,157 @@
+"""A small read-only HTTP API over what Delay Radar publishes.
+
+    uvicorn delay_radar.api:app --port 8000          # then open http://localhost:8000/docs
+
+It never scores anything itself. It serves the files the live build already wrote (`hubs/<HUB>.json`,
+`quality.json`, `data.json`), read from a folder (DELAY_RADAR_SITE) or, by default, from the public page,
+plus daily history from the warehouse when one has been built. Every response is checked by a response
+model, so the OpenAPI document at /docs is exactly what is returned."""
+import json
+import os
+import time
+from pathlib import Path
+
+import requests
+from fastapi import FastAPI, HTTPException, Query
+from pydantic import BaseModel
+
+from delay_radar import warehouse
+from delay_radar.config import ROOT
+
+SITE = os.environ.get("DELAY_RADAR_SITE", "https://amir-mirkazemi.github.io/delay-radar")
+TTL_SECONDS = 60
+_cache: dict[str, tuple[float, object]] = {}
+
+
+class Reading(BaseModel):
+    pct: int
+    level: str
+
+
+class HubSummary(BaseModel):
+    hub: str
+    city: str
+    pct: int
+    level: str
+
+
+class HubList(BaseModel):
+    generated_at_utc: str
+    hubs: list[HubSummary]
+
+
+class Health(BaseModel):
+    ok: bool
+    problems: list[str]
+    generated_at_utc: str
+    log_runs: int
+
+
+class DailyRow(BaseModel):
+    date_utc: str
+    runs: int
+    readings: int
+    mean_pct: float
+    max_pct: float
+    share_high_pct: float
+
+
+class Daily(BaseModel):
+    hub: str
+    days: list[DailyRow]
+
+
+class ModelInfo(BaseModel):
+    auc: float
+    accuracy: float
+    accuracy_always_on_time: float
+    brier: float
+    n_test: int
+    sha256: str | None
+
+
+app = FastAPI(
+    title="Delay Radar API",
+    version="1",
+    summary="Airline delay risk at five US hubs, read-only.",
+    description=("Risk means the chance a typical flight of an airline leaves or arrives 15 or more minutes late, "
+                 "from a weather-only model. It is a gauge, not a verdict for one flight. Numbers refresh every 30 minutes."),
+)
+
+
+def code(hub: str) -> str:
+    """A 3-letter airport code, upper-cased. Anything else is a 422, which also keeps odd characters
+    out of file names and queries."""
+    if not (len(hub) == 3 and hub.isascii() and hub.isalpha()):
+        raise HTTPException(422, "A hub is a 3-letter airport code, such as ATL.")
+    return hub.upper()
+
+
+def fetch(name: str):
+    """One published JSON file, from a folder or from the site, cached for TTL_SECONDS."""
+    now = time.monotonic()
+    hit = _cache.get(name)
+    if hit and now - hit[0] < TTL_SECONDS:
+        return hit[1]
+    try:
+        if "://" in SITE:
+            reply = requests.get(f"{SITE}/{name}", timeout=15)
+            if reply.status_code == 404:
+                raise HTTPException(404, f"{name} is not published")
+            reply.raise_for_status()
+            value = reply.json()
+        else:
+            path = Path(SITE) / name
+            if not path.is_file():
+                raise HTTPException(404, f"{name} is not published")
+            value = json.loads(path.read_text())
+    except (requests.RequestException, ValueError) as e:
+        raise HTTPException(503, f"Could not read {name}: {type(e).__name__}") from e
+    _cache[name] = (now, value)
+    return value
+
+
+@app.get("/health", response_model=Health, tags=["status"], summary="Is the data behind the numbers healthy?")
+def health():
+    doc = fetch("quality.json")
+    return {"ok": doc["ok"], "problems": doc["problems"], "generated_at_utc": doc["generated_at_utc"],
+            "log_runs": doc["log"]["runs"]}
+
+
+@app.get("/v1/hubs", response_model=HubList, tags=["risk"], summary="Every hub's worst reading right now")
+def hubs():
+    data = fetch("data.json")
+    return {"generated_at_utc": data["generated_at_utc"],
+            "hubs": [{k: h[k] for k in ("hub", "city", "pct", "level")} for h in data["hubs"]]}
+
+
+@app.get("/v1/hubs/{hub}", tags=["risk"], summary="One hub: its airlines, what-if answers, usual comparison and 24 hours")
+def hub_detail(hub: str):
+    return fetch(f"hubs/{code(hub)}.json")
+
+
+@app.get("/v1/hubs/{hub}/daily", response_model=Daily, tags=["history"],
+         summary="Daily summary for a hub from the warehouse")
+def hub_daily(hub: str, days: int = Query(14, ge=1, le=365, description="How many recent days")):
+    hub = code(hub)
+    db = Path(os.environ.get("DELAY_RADAR_WAREHOUSE", warehouse.DB))
+    if not db.exists():
+        raise HTTPException(503, "No warehouse has been built here. Run `make warehouse` first.")
+    con = warehouse.connect(db)
+    try:
+        rows = con.execute(
+            "select cast(date_utc as varchar) as date_utc, runs, readings, mean_pct, max_pct, share_high_pct "
+            "from analytics.mart_daily_hub where hub = ? order by date_utc desc limit ?", [hub, days]).df()
+    finally:
+        con.close()
+    if rows.empty:
+        raise HTTPException(404, f"No history for {hub}.")
+    return {"hub": hub, "days": json.loads(rows.sort_values("date_utc").to_json(orient="records"))}
+
+
+@app.get("/v1/model", response_model=ModelInfo, tags=["model"], summary="How good is the model, and which file is it?")
+def model():
+    metrics = json.loads((ROOT / "models" / "live.json").read_text())
+    registry = json.loads((ROOT / "models" / "registry.json").read_text())["models"][0]
+    return {**{k: metrics[k] for k in ("auc", "accuracy", "accuracy_always_on_time", "brier", "n_test")},
+            "sha256": registry["sha256"]}
