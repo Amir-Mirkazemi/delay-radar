@@ -7,7 +7,8 @@ for the same day, so Airflow can retry it or backfill old days without double-co
 here and only the wiring in the DAG means everything can be tested without Airflow."""
 import json
 import os
-from datetime import date
+import sys
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
@@ -83,3 +84,25 @@ def report(path: str, day: str, work: Path = WORK, db: Path = warehouse.DB) -> d
     out = work / f"report-{day}.json"
     out.write_text(json.dumps(doc, indent=1, default=str) + "\n")
     return {"path": str(out), "ok": doc["ok"], "problems": doc["problems"]}
+
+
+def run(day: str | None = None, url: str = LOG_URL, work: Path = WORK) -> dict:
+    """The whole pipeline once, for one UTC day (default: yesterday), without Airflow. This is what the
+    container job runs. Stops at the first failing step; every step is safe to run again."""
+    day = day or (datetime.now(timezone.utc).date() - timedelta(days=1)).isoformat()
+    path = fetch_log(url, work)
+    checks = validate(path)
+    counts = build_warehouse(path, work / "warehouse.duckdb")
+    exported = export_day(path, day, work / "exports")
+    summary = report(path, day, work, work / "warehouse.duckdb")
+    return {"day": day, "checks": checks, "loaded": counts, "exported": exported, "report": summary}
+
+
+def main(argv: list[str]) -> int:
+    result = run(argv[0] if argv else None)
+    print(json.dumps(result, indent=1, default=str))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

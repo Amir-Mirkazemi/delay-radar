@@ -78,3 +78,21 @@ def test_a_failing_dbt_test_stops_the_day(tmp_path):
     with pytest.raises(daily.DailyError, match="dbt build failed"):
         daily.build_warehouse(str(path), tmp_path / "w.duckdb")
     assert wh.PROJECT.exists()
+
+
+def test_the_whole_pipeline_runs_in_one_call_without_airflow(tmp_path, log):
+    out = daily.run("2026-12-03", str(log), tmp_path / "work")
+    assert out["day"] == "2026-12-03" and out["exported"]["readings"] > 0 and out["report"]["path"].endswith("report-2026-12-03.json")
+    assert (tmp_path / "work" / "warehouse.duckdb").exists()
+    again = daily.run("2026-12-03", str(log), tmp_path / "work")
+    assert again["exported"] == out["exported"]
+
+
+def test_the_default_day_is_yesterday_in_utc(tmp_path, log, monkeypatch):
+    seen = {}
+    monkeypatch.setattr(daily, "export_day", lambda path, day, out_dir=None: seen.setdefault("day", day) and {"readings": 0})
+    monkeypatch.setattr(daily, "report", lambda *a, **k: {"path": "x", "ok": True, "problems": []})
+    monkeypatch.setattr(daily, "build_warehouse", lambda *a, **k: {})
+    from datetime import datetime, timedelta, timezone
+    daily.run(None, str(log), tmp_path / "work")
+    assert seen["day"] == (datetime.now(timezone.utc).date() - timedelta(days=1)).isoformat()

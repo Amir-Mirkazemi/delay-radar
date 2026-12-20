@@ -71,3 +71,10 @@ def test_the_airflow_image_installs_the_pinned_warehouse_requirements_in_a_separ
 def test_the_compose_comment_shows_a_backfill_command_for_a_dag_that_exists():
     text = (ROOT / "docker-compose.yaml").read_text()
     assert "airflow dags backfill delay_radar_daily" in text
+
+
+@needs_repo
+def test_the_pipeline_image_runs_the_one_call_entry_point_with_dbt_and_the_project_files():
+    text = (ROOT / "docker" / "pipeline.Dockerfile").read_text()
+    assert "python -m delay_radar.daily" in text and "COPY warehouse ./warehouse" in text
+    assert "requirements-warehouse.txt" in text and "DELAY_RADAR_WORK=/data/daily" in text
