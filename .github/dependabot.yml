@@ -10,6 +10,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:                     # one pull request for all action bumps, so Pages actions move together
+      actions:
+        patterns: ["*"]
   - package-ecosystem: pip
     directory: /
     schedule:
@@ -31,3 +34,7 @@ updates:
     directory: /docker
     schedule:
       interval: weekly
+    ignore:
+      # Airflow 3 changes the DAG API; moving to it is a deliberate piece of work, not a bot bump.
+      - dependency-name: apache/airflow
+        update-types: ["version-update:semver-major"]

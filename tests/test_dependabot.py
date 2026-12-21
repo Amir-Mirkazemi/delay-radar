@@ -34,3 +34,15 @@ def test_every_ignored_package_is_actually_pinned_in_requirements():
 
 def test_github_actions_updates_stay_on():
     assert any(u["package-ecosystem"] == "github-actions" for u in CONFIG["updates"])
+
+
+def test_actions_bumps_arrive_as_one_pull_request():
+    (acts,) = [u for u in CONFIG["updates"] if u["package-ecosystem"] == "github-actions"]
+    assert acts["groups"]["actions"]["patterns"] == ["*"]
+
+
+def test_airflow_major_versions_are_left_for_a_deliberate_upgrade():
+    (docker,) = [u for u in CONFIG["updates"] if u["package-ecosystem"] == "docker"]
+    rules = {r["dependency-name"]: set(r["update-types"]) for r in docker["ignore"]}
+    assert "version-update:semver-major" in rules["apache/airflow"]
+    assert "apache/airflow:2." in (ROOT / "docker" / "airflow.Dockerfile").read_text()
