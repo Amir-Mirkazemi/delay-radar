@@ -105,3 +105,21 @@ def test_the_api_requirements_are_pinned_and_the_container_installs_them():
     assert "requirements-api.txt" in text and "delay_radar.api:app" in text and "${PORT}" in text
     assert "models/live.json" in text and "models/registry.json" in text
     assert "live.joblib" not in text        # the API never loads the model, so the image does not carry it
+
+
+def test_sources_and_incidents_come_from_quality_json(client, tmp_path):
+    doc = {**QUALITY, "sources": [{"source": "weather", "checks": 3, "ok": 2, "uptime_pct": 66.7,
+                                   "slowest_seconds": 1.5, "last_failure_utc": "2026-12-19T09:00:00Z"}],
+           "incidents": [{"opened_utc": "2026-12-19T08:00:00Z", "closed_utc": None, "minutes": None,
+                          "problems": ["silent hubs: LAS"]}]}
+    (tmp_path / "quality.json").write_text(json.dumps(doc))
+    api._cache.clear()
+    s = client.get("/v1/sources").json()
+    assert s["window_days"] == 7 and s["sources"][0]["uptime_pct"] == 66.7
+    i = client.get("/v1/incidents").json()["incidents"]
+    assert i[0]["closed_utc"] is None and i[0]["problems"] == ["silent hubs: LAS"]
+
+
+def test_an_older_quality_file_without_the_new_keys_gives_empty_lists(client):
+    assert client.get("/v1/sources").json()["sources"] == []
+    assert client.get("/v1/incidents").json()["incidents"] == []

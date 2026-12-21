@@ -61,6 +61,33 @@ class Daily(BaseModel):
     days: list[DailyRow]
 
 
+class SourceUptime(BaseModel):
+    source: str
+    checks: int
+    ok: int
+    uptime_pct: float
+    slowest_seconds: float
+    last_failure_utc: str | None
+
+
+class Sources(BaseModel):
+    generated_at_utc: str
+    window_days: int
+    sources: list[SourceUptime]
+
+
+class Incident(BaseModel):
+    opened_utc: str
+    closed_utc: str | None
+    minutes: float | None
+    problems: list[str]
+
+
+class Incidents(BaseModel):
+    generated_at_utc: str
+    incidents: list[Incident]
+
+
 class ModelInfo(BaseModel):
     auc: float
     accuracy: float
@@ -147,6 +174,20 @@ def hub_daily(hub: str, days: int = Query(14, ge=1, le=365, description="How man
     if rows.empty:
         raise HTTPException(404, f"No history for {hub}.")
     return {"hub": hub, "days": json.loads(rows.sort_values("date_utc").to_json(orient="records"))}
+
+
+@app.get("/v1/sources", response_model=Sources, tags=["status"],
+         summary="How reliable the weather and FAA feeds have been over the last 7 days")
+def sources():
+    doc = fetch("quality.json")
+    return {"generated_at_utc": doc["generated_at_utc"], "window_days": 7, "sources": doc.get("sources", [])}
+
+
+@app.get("/v1/incidents", response_model=Incidents, tags=["status"],
+         summary="The last ten times the data was unhealthy, newest first")
+def incidents():
+    doc = fetch("quality.json")
+    return {"generated_at_utc": doc["generated_at_utc"], "incidents": doc.get("incidents", [])}
 
 
 @app.get("/v1/model", response_model=ModelInfo, tags=["model"], summary="How good is the model, and which file is it?")
