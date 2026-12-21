@@ -13,3 +13,5 @@ never rewritten, only marked as superseded by a later record.
 | [5](0005-warehouse-in-duckdb-with-dbt.md) | Model the prediction log in DuckDB with dbt |
 | [6](0006-daily-pipeline-is-idempotent-per-day.md) | The daily pipeline is idempotent per day |
 | [7](0007-cloud-setup-is-code-but-not-applied.md) | The cloud setup is written as code but not applied |
+| [8](0008-measure-the-feeds-and-the-freshness-objective.md) | Measure the feeds and the freshness objective |
+| [9](0009-never-show-stale-weather-to-hide-an-outage.md) | Never show stale weather to hide an outage |
