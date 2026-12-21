@@ -2,6 +2,26 @@
 
 Notable changes, newest first. Dates are when the change was made.
 
+## 2026-12-20: a failed run, and the tools to see the next one coming
+
+**Reliability**
+- Two live runs failed because aviationweather.gov answered with a 504 and the old retries gave up after 6 seconds. The weather and FAA fetches now wait up to about 75 seconds over five tries, the build step is retried up to three times, and the job's time limit was raised to fit.
+- The page still never shows old weather to cover an outage (decision 9).
+
+**Observability**
+- Each feed call is timed and logged (`sources.csv`); runs of failures are kept as incidents (`incidents.csv`); `quality.json` gains `sources`, `incidents` and `slo` (95% of half-hour slots scored over 7 days, no gap over 3 hours). The run summary and the page footer say how the feeds are doing.
+- Failure alerts name the feed that broke; both Airflow DAGs alert on failure. `make status` and `make slo` check the live page and the objective from a terminal.
+- The API gains `/v1/sources`, `/v1/incidents`, `/v1/slo` and `/livez`, with cache headers; `docs/openapi.json` is generated.
+
+**Warehouse**
+- Feed checks and incidents load into the warehouse with two new staging views and two marts, a test that the counts add up, freshness on the feed log, three exposures, 4 dbt unit tests and a description for every column (`docs/warehouse.md` is generated).
+- Fixed: empty raw tables were loaded untyped, and a log with no readings wrote a Parquet file with a different schema from a full day.
+
+**Developer experience and tests**
+- `make setup` and `make doctor`, a `.python-version`, a pre-push hook, a coverage floor (`make coverage`, a CI job) and a weekly dependency audit. Dependabot groups its GitHub Actions updates and skips Airflow major versions.
+- More tests: seeded property tests, ingest and command-line edge cases.
+- The model itself is unchanged. Nothing here claims it predicts better. The coverage and audit workflows have not yet run on GitHub.
+
 ## 2026-12-19: a warehouse, a daily pipeline, an API and cloud code
 
 **Data engineering**
