@@ -9,6 +9,13 @@ repos:
         language: system
         pass_filenames: false
         types: [python]
+      - id: doctor
+        name: environment (Python version and pinned packages)
+        entry: env PYTHONPATH=src python -m delay_radar.doctor
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
       - id: tests
         name: pytest
         entry: env PYTHONPATH=src python -m pytest -q -x

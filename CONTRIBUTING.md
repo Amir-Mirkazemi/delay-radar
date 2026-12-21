@@ -4,8 +4,14 @@ Thanks for taking a look. This is a small project, so the process is short.
 
 ## Set up
 
-    python -m venv .venv && source .venv/bin/activate
-    make install
+    make setup                      # a Python 3.12 .venv with the pinned packages
+    source .venv/bin/activate
+    make doctor                     # says what to fix if anything is off
+
+Use Python 3.12 (see `.python-version`): the pinned pandas, numpy and pyarrow have no builds for newer
+Pythons yet. Use a virtual environment so installs never touch your global Python. If `make doctor`
+reports a problem, fix that first; it is faster than reading a pip traceback. `make install` alone installs the
+pinned packages into whichever environment is active.
 
 Run the checks before you push:
 

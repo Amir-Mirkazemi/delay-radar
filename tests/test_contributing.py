@@ -44,3 +44,8 @@ def test_the_guide_and_the_pull_request_template_name_commands_and_files_that_ex
         assert re.search(rf"^{target}:", (ROOT / "Makefile").read_text(), re.M), target
     for path in set(re.findall(r"\]\((docs/[\w./-]+)\)", text)):
         assert (ROOT / path).exists(), path
+
+
+def test_the_setup_steps_name_real_targets_and_the_pinned_python():
+    assert "make setup" in TEXT and "make doctor" in TEXT and "Python 3.12" in TEXT
+    assert (ROOT / ".python-version").read_text().strip() == "3.12"
