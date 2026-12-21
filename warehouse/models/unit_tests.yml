@@ -1,0 +1,69 @@
+version: 2
+
+# dbt unit tests: fixed rows in, fixed rows out, no database contents involved. They pin the rules that the
+# data tests (which run on real rows) cannot show on their own, such as exactly where a band starts.
+unit_tests:
+  - name: staging_drops_damaged_log_rows_and_keeps_the_last_copy_of_a_repeat
+    model: stg_prediction_log
+    given:
+      - input: source('raw', 'prediction_log')
+        rows:
+          - {logged_at_utc: "2026-12-20T10:00:00+00:00", hub: " atl ", airline: "Delta", direction: "Departure", risk: "0.20"}
+          - {logged_at_utc: "2026-12-20T10:00:00+00:00", hub: "ATL", airline: "Delta", direction: "departure", risk: "0.25"}
+          - {logged_at_utc: "not-a-time", hub: "ATL", airline: "Delta", direction: "departure", risk: "0.2"}
+          - {logged_at_utc: "2026-12-20T10:00:00+00:00", hub: "ATL", airline: "Delta", direction: "sideways", risk: "0.2"}
+          - {logged_at_utc: "2026-12-20T10:00:00+00:00", hub: "SEA", airline: "Alaska", direction: "arrival", risk: "1.7"}
+          - {logged_at_utc: "2026-12-20T10:30:00+00:00", hub: "SEA", airline: "Alaska", direction: "arrival", risk: "1"}
+    expect:
+      rows:
+        - {hub: "ATL", airline: "Delta", direction: "departure", risk: 0.25}
+        - {hub: "SEA", airline: "Alaska", direction: "arrival", risk: 1.0}
+
+  - name: staging_drops_feed_checks_with_an_unknown_flag_or_a_negative_time
+    model: stg_source_checks
+    given:
+      - input: source('raw', 'source_checks')
+        rows:
+          - {logged_at_utc: "2026-12-20T10:00:00Z", source: " Weather ", ok: "1", seconds: "1.5", error: ""}
+          - {logged_at_utc: "2026-12-20T10:30:00Z", source: "faa", ok: "0", seconds: "30", error: "504"}
+          - {logged_at_utc: "2026-12-20T11:00:00Z", source: "faa", ok: "2", seconds: "1", error: ""}
+          - {logged_at_utc: "2026-12-20T11:30:00Z", source: "faa", ok: "1", seconds: "-4", error: ""}
+          - {logged_at_utc: "garbage", source: "faa", ok: "1", seconds: "1", error: ""}
+          - {logged_at_utc: "2026-12-20T12:00:00Z", source: " ", ok: "1", seconds: "1", error: ""}
+    expect:
+      rows:
+        - {source: "weather", ok: true, seconds: 1.5, error: null}
+        - {source: "faa", ok: false, seconds: 30.0, error: "504"}
+
+  - name: bands_start_at_15_and_30_percent
+    model: fct_hub_runs
+    given:
+      - input: ref('int_hub_runs')
+        rows:
+          - {hub: "ATL", logged_at_utc: "2026-12-20 01:00:00+00:00", worst_risk: 0.14, worst_pct: 14, readings: 2}
+          - {hub: "ATL", logged_at_utc: "2026-12-20 02:00:00+00:00", worst_risk: 0.15, worst_pct: 15, readings: 2}
+          - {hub: "ATL", logged_at_utc: "2026-12-20 03:00:00+00:00", worst_risk: 0.29, worst_pct: 29, readings: 2}
+          - {hub: "ATL", logged_at_utc: "2026-12-20 04:00:00+00:00", worst_risk: 0.30, worst_pct: 30, readings: 2}
+      - input: ref('stg_airports')
+        rows:
+          - {hub: "ATL", city: "Atlanta"}
+    expect:
+      rows:
+        - {hub: "ATL", worst_pct: 14, level: "Low"}
+        - {hub: "ATL", worst_pct: 15, level: "Moderate"}
+        - {hub: "ATL", worst_pct: 29, level: "Moderate"}
+        - {hub: "ATL", worst_pct: 30, level: "High"}
+
+  - name: daily_uptime_is_the_share_of_calls_that_worked
+    model: mart_source_reliability
+    given:
+      - input: ref('stg_source_checks')
+        rows:
+          - {logged_at_utc: "2026-12-20 01:00:00+00:00", source: "weather", ok: true, seconds: 1.0}
+          - {logged_at_utc: "2026-12-20 02:00:00+00:00", source: "weather", ok: false, seconds: 31.0}
+          - {logged_at_utc: "2026-12-20 03:00:00+00:00", source: "weather", ok: true, seconds: 2.0}
+          - {logged_at_utc: "2026-12-21 03:00:00+00:00", source: "weather", ok: true, seconds: 2.0}
+    expect:
+      rows:
+        - {date_utc: "2026-12-20", source: "weather", checks: 3, ok_checks: 2, uptime_pct: 66.7, slowest_seconds: 31.0}
+        - {date_utc: "2026-12-21", source: "weather", checks: 1, ok_checks: 1, uptime_pct: 100.0, slowest_seconds: 2.0}

@@ -73,7 +73,9 @@ def load(log: Path | None = None, db: Path = DB, cfg: dict | None = None) -> dic
         for name, frame in (("prediction_log", raw), ("airports", airports), ("airlines", airlines),
                             ("source_checks", feeds), ("incidents", incidents)):
             con.register("frame", frame)
-            con.execute(f"create or replace table raw.{name} as select * from frame")
+            # Cast every column to text, so an empty table still has typed columns (a bare empty frame is NULL-typed).
+            text_cols = ", ".join(f'cast("{c}" as varchar) as "{c}"' for c in frame.columns)
+            con.execute(f"create or replace table raw.{name} as select {text_cols} from frame")
             con.unregister("frame")
         return {n: con.execute(f"select count(*) from raw.{n}").fetchone()[0]
                 for n in TABLES}

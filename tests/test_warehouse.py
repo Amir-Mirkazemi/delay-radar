@@ -189,3 +189,21 @@ def test_an_empty_feed_log_is_reported_rather_than_passed(tmp_path):
     wh.load(p, tmp_path / "w.duckdb")
     out = wh.dbt("source", "freshness", "--select", "source:raw.source_checks", db=tmp_path / "w.duckdb")
     assert out.returncode != 0
+
+
+def test_even_empty_raw_tables_have_text_columns(tmp_path):
+    """A bare empty frame gives NULL-typed columns, which breaks dbt unit tests and anything casting from them."""
+    log = tmp_path / "log.csv"
+    log.write_text("logged_at_utc,hub,airline,direction,risk\n")
+    db = tmp_path / "w.duckdb"
+    wh.load(log, db)
+    types = wh.query("select table_name, data_type from information_schema.columns where table_schema = 'raw'", db)
+    assert set(types["data_type"]) == {"VARCHAR"} and set(types["table_name"]) == set(wh.TABLES)
+
+
+def test_the_dbt_unit_tests_pass_and_cover_the_cleaning_rules_and_the_band_edges(built):
+    done = wh.dbt("test", "--select", "test_type:unit", db=built["db"])
+    assert done.returncode == 0 and "PASS=4" in done.stdout, done.stdout[-800:]
+    names = (wh.PROJECT / "models" / "unit_tests.yml").read_text()
+    for needle in ("bands_start_at_15_and_30_percent", "staging_drops_damaged_log_rows", "daily_uptime_is_the_share"):
+        assert needle in names
