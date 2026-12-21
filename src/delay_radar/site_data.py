@@ -315,6 +315,10 @@ def quality_markdown(doc: dict | None) -> str:
     for f in doc.get("sources", []):
         last = f', last failure {f["last_failure_utc"][:16]} UTC' if f["last_failure_utc"] else ""
         lines.append(f'- Feed {f["source"]}: {f["uptime_pct"]}% of {f["checks"]} calls worked in 7 days{last}')
+    objective = doc.get("slo")
+    if objective and objective["coverage_pct"] is not None:
+        lines.append(f'- Freshness objective: {objective["coverage_pct"]}% of half-hour slots in 7 days, longest gap '
+                     f'{objective["longest_gap_hours"]} h, ' + ("met" if objective["met"] else "NOT met"))
     open_now = [i for i in doc.get("incidents", []) if i["closed_utc"] is None]
     if open_now:
         lines.append(f'- Incident open since {open_now[0]["opened_utc"][:16]} UTC')

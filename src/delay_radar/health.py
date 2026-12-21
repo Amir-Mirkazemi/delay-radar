@@ -7,13 +7,15 @@ log and the saved model; it never changes either."""
 from pathlib import Path
 
 from delay_radar import history as hist
-from delay_radar import log_check, log_drift, registry, sources as src
+from delay_radar import log_check, log_drift, registry, slo
+from delay_radar import sources as src
 
 
 def document(generated_at_utc: str, log_path: Path, hubs: list[str] | None = None,
-             model_path: Path | None = None, sources_path: Path | None = None) -> dict:
+             model_path: Path | None = None, sources_path: Path | None = None, now=None) -> dict:
     facts = log_check.inspect(log_path, hubs=hubs)
-    drift = log_drift.inspect(hist.load(log_path))
+    frame = hist.load(log_path)
+    drift = log_drift.inspect(frame)
     stuck = [" ".join(k) for k in drift["stuck"]]
     model_problem = registry.problem(model_path) if model_path else None
     problems = []
@@ -39,7 +41,9 @@ def document(generated_at_utc: str, log_path: Path, hubs: list[str] | None = Non
             "model": {"checksum_ok": None if model_path is None else model_problem is None},
             # Informational: how the two outside feeds have answered over the last 7 days. Never a problem by itself.
             "sources": src.summary(src.read(sources_path)) if sources_path else [],
-            "incidents": []}      # filled in by the build, which knows where the incident history is kept
+            "incidents": [],     # filled in by the build, which knows where the incident history is kept
+            # Informational: the freshness objective over the last 7 days (see slo.py). Not a problem by itself.
+            "slo": slo.measure(frame, now)}
 
 
 def badge(doc: dict) -> dict:

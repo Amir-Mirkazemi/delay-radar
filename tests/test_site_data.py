@@ -587,3 +587,13 @@ def test_the_run_summary_lists_feed_reliability_and_an_open_incident():
     assert "- Feed faa: 100.0% of 336 calls worked in 7 days\n" in md
     assert "- Incident open since 2026-12-20T08:00 UTC" in md
     assert "Feed" not in sd.quality_markdown({**doc, "sources": [], "incidents": []})
+
+
+def test_the_run_summary_states_the_freshness_objective():
+    doc = {"ok": True, "problems": [], "log": {"usable_rows": 1, "runs": 1, "first_utc": None, "last_utc": None, "gaps": 0},
+           "drift": {"verdict": "ok", "psi": None, "stuck": []}, "model": {"checksum_ok": None},
+           "slo": {"window_days": 7, "expected_slots": 336, "covered_slots": 320, "coverage_pct": 95.2,
+                   "longest_gap_hours": 2.5, "met": True}}
+    assert "- Freshness objective: 95.2% of half-hour slots in 7 days, longest gap 2.5 h, met" in sd.quality_markdown(doc)
+    doc["slo"].update(coverage_pct=None)
+    assert "Freshness objective" not in sd.quality_markdown(doc)

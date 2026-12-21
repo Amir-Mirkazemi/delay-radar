@@ -74,3 +74,14 @@ def test_source_reliability_is_in_the_document_but_is_never_a_problem(tmp_path):
     assert doc["sources"][0]["source"] == "weather" and doc["sources"][0]["uptime_pct"] == 66.7
     assert contracts.check("quality.json", json.loads(json.dumps(doc))) == []
     assert health.document("t", tmp_path / "log.csv", ["ATL", "SEA"])["sources"] == []
+
+
+def test_the_freshness_objective_is_reported_and_never_a_problem(tmp_path):
+    from datetime import datetime, timezone
+    write_log(tmp_path / "log.csv", runs(40))               # 20 hours of runs ending 2026-12-18 19:30
+    doc = health.document("2026-12-18 20:00", tmp_path / "log.csv", ["ATL", "SEA"],
+                          now=datetime(2026, 12, 18, 20, 0, tzinfo=timezone.utc))
+    assert doc["slo"]["coverage_pct"] == 100.0 and doc["slo"]["met"] is True and doc["ok"]
+    assert contracts.check("quality.json", json.loads(json.dumps(doc))) == []
+    quiet = health.document("t", tmp_path / "none.csv", ["ATL"])
+    assert quiet["slo"]["coverage_pct"] is None and quiet["ok"] is not None

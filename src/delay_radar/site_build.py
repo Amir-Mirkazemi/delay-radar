@@ -53,7 +53,9 @@ def read_quality(generated_at_utc: str, cfg: dict, path: Path | None = None) -> 
                 "problems": [f"quality check failed: {type(e).__name__}"],
                 "log": {"rows": 0, "usable_rows": 0, "runs": 0, "first_utc": None, "last_utc": None, "gaps": 0},
                 "drift": {"verdict": "not enough data", "psi": None, "stuck": []},
-                "model": {"checksum_ok": None}, "sources": [], "incidents": []}
+                "model": {"checksum_ok": None}, "sources": [], "incidents": [],
+                "slo": {"window_days": 7, "expected_slots": 0, "covered_slots": 0, "coverage_pct": None,
+                        "longest_gap_hours": 0.0, "met": False}}
 
 
 def track_incidents(path: Path | None, quality_doc: dict, now: datetime) -> list:

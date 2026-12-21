@@ -184,3 +184,10 @@ you need and ignore the rest. Inside a list, a path such as `board.departure.pct
 | `incidents.closed_utc` | text or null |
 | `incidents.minutes` | number or null |
 | `incidents.problems` | list of text |
+| `slo` | object |
+| `slo.window_days` | whole number |
+| `slo.expected_slots` | whole number |
+| `slo.covered_slots` | whole number |
+| `slo.coverage_pct` | number from 0 to 100 or null |
+| `slo.longest_gap_hours` | number |
+| `slo.met` | true or false |

@@ -111,6 +111,10 @@ QUALITY = {
     # The last ten times the data was unhealthy, newest first. `closed_utc` and `minutes` are null while one is open.
     "incidents": ListOf({"opened_utc": STR, "closed_utc": Maybe(STR), "minutes": Maybe(NUM),
                          "problems": ListOf(STR)}),
+    # Freshness over the last 7 days: how many half-hour slots had a run, the longest gap, and whether the
+    # objective (95% of slots, no gap over 3 hours) was met. `coverage_pct` is null until there is enough log.
+    "slo": {"window_days": INT, "expected_slots": INT, "covered_slots": INT, "coverage_pct": Maybe(PCT),
+            "longest_gap_hours": NUM, "met": BOOL},
 }
 
 FILES = {"data.json": DATA, "history.json": HISTORY, "status.json": STATUS, "quality.json": QUALITY}
