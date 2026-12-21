@@ -312,6 +312,12 @@ def quality_markdown(doc: dict | None) -> str:
     if doc["model"]["checksum_ok"] is not None:
         lines.append("- Model file: " + ("matches its checksum" if doc["model"]["checksum_ok"] else "DOES NOT match its checksum"))
     lines += [f"- Problem: {p}" for p in doc["problems"]]
+    for f in doc.get("sources", []):
+        last = f', last failure {f["last_failure_utc"][:16]} UTC' if f["last_failure_utc"] else ""
+        lines.append(f'- Feed {f["source"]}: {f["uptime_pct"]}% of {f["checks"]} calls worked in 7 days{last}')
+    open_now = [i for i in doc.get("incidents", []) if i["closed_utc"] is None]
+    if open_now:
+        lines.append(f'- Incident open since {open_now[0]["opened_utc"][:16]} UTC')
     return "\n".join(lines) + "\n"
 
 

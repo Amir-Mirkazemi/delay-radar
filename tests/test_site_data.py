@@ -571,3 +571,19 @@ def test_run_summary_without_a_health_doc_is_just_the_board():
     assert sd.summary_markdown(data) == sd.summary_markdown(data, None) and "Data health" not in sd.summary_markdown(data)
     assert "Data health" in sd.summary_markdown(data, {"ok": True, "problems": [], "log": {"usable_rows": 0, "runs": 0, "first_utc": None, "last_utc": None, "gaps": 0},
                                                        "drift": {"verdict": "not enough data", "psi": None, "stuck": []}, "model": {"checksum_ok": None}})
+
+
+def test_the_run_summary_lists_feed_reliability_and_an_open_incident():
+    doc = {"ok": False, "problems": ["silent hubs: LAS"],
+           "log": {"usable_rows": 10, "runs": 2, "first_utc": None, "last_utc": None, "gaps": 0},
+           "drift": {"verdict": "ok", "psi": None, "stuck": []}, "model": {"checksum_ok": None},
+           "sources": [{"source": "weather", "checks": 336, "ok": 334, "uptime_pct": 99.4, "slowest_seconds": 31.0,
+                        "last_failure_utc": "2026-12-20T08:05:30Z"},
+                       {"source": "faa", "checks": 336, "ok": 336, "uptime_pct": 100.0, "slowest_seconds": 1.2,
+                        "last_failure_utc": None}],
+           "incidents": [{"opened_utc": "2026-12-20T08:00:00Z", "closed_utc": None, "minutes": None, "problems": ["x"]}]}
+    md = sd.quality_markdown(doc)
+    assert "- Feed weather: 99.4% of 336 calls worked in 7 days, last failure 2026-12-20T08:05 UTC" in md
+    assert "- Feed faa: 100.0% of 336 calls worked in 7 days\n" in md
+    assert "- Incident open since 2026-12-20T08:00 UTC" in md
+    assert "Feed" not in sd.quality_markdown({**doc, "sources": [], "incidents": []})
