@@ -38,7 +38,8 @@ def document(generated_at_utc: str, log_path: Path, hubs: list[str] | None = Non
             "drift": {"verdict": drift["verdict"], "psi": drift["psi"], "stuck": stuck},
             "model": {"checksum_ok": None if model_path is None else model_problem is None},
             # Informational: how the two outside feeds have answered over the last 7 days. Never a problem by itself.
-            "sources": src.summary(src.read(sources_path)) if sources_path else []}
+            "sources": src.summary(src.read(sources_path)) if sources_path else [],
+            "incidents": []}      # filled in by the build, which knows where the incident history is kept
 
 
 def badge(doc: dict) -> dict:

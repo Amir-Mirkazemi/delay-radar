@@ -108,6 +108,9 @@ QUALITY = {
     "model": {"checksum_ok": Maybe(BOOL)},
     "sources": ListOf({"source": STR, "checks": INT, "ok": INT, "uptime_pct": PCT,
                        "slowest_seconds": NUM, "last_failure_utc": Maybe(STR)}),
+    # The last ten times the data was unhealthy, newest first. `closed_utc` and `minutes` are null while one is open.
+    "incidents": ListOf({"opened_utc": STR, "closed_utc": Maybe(STR), "minutes": Maybe(NUM),
+                         "problems": ListOf(STR)}),
 }
 
 FILES = {"data.json": DATA, "history.json": HISTORY, "status.json": STATUS, "quality.json": QUALITY}

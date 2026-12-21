@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from delay_radar import contracts, health
+from delay_radar import contracts, health, incidents
 from delay_radar import history as hist
 from delay_radar import live_model, live_score, scenarios, site_data, site_render
 from delay_radar.config import ROOT, load_config, log_path
@@ -53,7 +53,19 @@ def read_quality(generated_at_utc: str, cfg: dict, path: Path | None = None) -> 
                 "problems": [f"quality check failed: {type(e).__name__}"],
                 "log": {"rows": 0, "usable_rows": 0, "runs": 0, "first_utc": None, "last_utc": None, "gaps": 0},
                 "drift": {"verdict": "not enough data", "psi": None, "stuck": []},
-                "model": {"checksum_ok": None}, "sources": []}
+                "model": {"checksum_ok": None}, "sources": [], "incidents": []}
+
+
+def track_incidents(path: Path | None, quality_doc: dict, now: datetime) -> list:
+    """Note whether the data is healthy in the incident history and return the recent incidents.
+    Without a file (tests, one-off builds) nothing is written. A history that cannot be kept never stops a build."""
+    if path is None:
+        return []
+    try:
+        incidents.update(path, quality_doc["ok"], quality_doc["problems"], now)
+        return incidents.recent(path)
+    except OSError:
+        return []
 
 
 def read_usual(path: Path | None = None) -> list:
@@ -103,7 +115,7 @@ def build(scored: pd.DataFrame, cfg: dict, live_metrics: dict, pipeline_metrics:
           out_dir: Path = OUT, now: datetime | None = None, history: dict | None = None,
           what_if: list | None = None, skipped: dict | None = None,
           commit: str | None = None, sensitivity: list | None = None, usual: list | None = None,
-          log: Path | None = None) -> Path:
+          log: Path | None = None, incident_log: Path | None = None) -> Path:
     now = now or datetime.now(timezone.utc)
     out_dir.mkdir(parents=True, exist_ok=True)
     data = site_data.assemble(scored, cfg["airlines"], live_metrics, pipeline_metrics,
@@ -111,6 +123,7 @@ def build(scored: pd.DataFrame, cfg: dict, live_metrics: dict, pipeline_metrics:
     history_doc = site_data.history_doc(history, data["generated_at_utc"])
     status = site_data.status(data, skipped, commit)
     quality_doc = read_quality(data["generated_at_utc"], cfg, log)
+    quality_doc["incidents"] = track_incidents(incident_log, quality_doc, now)
     hubs = site_data.hub_docs(data, history_doc)
     # Check every JSON file before writing any of them, so a bad build leaves the old site alone.
     contracts.require({"data.json": json.loads(json.dumps(data)),
@@ -152,7 +165,8 @@ def main() -> Path:
                          + (f" Left out: {why}." if why else ""))
     now = datetime.now(timezone.utc)
     return build(scored, load_config(), live_metrics, _read_json(PIPELINE_METRICS), OUT, now,
-                 read_history(now), read_what_if(scored), scored.attrs.get("skipped"), commit_id(), read_sensitivity(scored), read_usual())
+                 read_history(now), read_what_if(scored), scored.attrs.get("skipped"), commit_id(), read_sensitivity(scored), read_usual(),
+                 incident_log=incidents.incidents_path())
 
 
 if __name__ == "__main__":

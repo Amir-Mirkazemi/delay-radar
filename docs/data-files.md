@@ -179,3 +179,8 @@ you need and ignore the rest. Inside a list, a path such as `board.departure.pct
 | `sources.uptime_pct` | number from 0 to 100 |
 | `sources.slowest_seconds` | number |
 | `sources.last_failure_utc` | text or null |
+| `incidents` | list of objects |
+| `incidents.opened_utc` | text |
+| `incidents.closed_utc` | text or null |
+| `incidents.minutes` | number or null |
+| `incidents.problems` | list of text |

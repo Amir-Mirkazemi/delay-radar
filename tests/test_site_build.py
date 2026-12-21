@@ -290,3 +290,18 @@ def test_a_build_writes_one_small_file_per_hub(tmp_path):
     sb.build(scored(), cfg, LIVE, PIPE, tmp_path)
     doc = _json.loads((tmp_path / "hubs" / "ATL.json").read_text())
     assert doc["hub"] == "ATL" and doc["airlines"][0]["airline"] == "Delta"
+
+
+def test_the_build_keeps_an_incident_history_when_given_a_file(tmp_path):
+    from datetime import datetime, timezone
+
+    from delay_radar import incidents, site_build
+    path = tmp_path / "incidents.csv"
+    now = datetime(2026, 12, 20, 6, 0, tzinfo=timezone.utc)
+    sick = {"ok": False, "problems": ["silent hubs: LAS"]}
+    assert site_build.track_incidents(None, sick, now) == []
+    [one] = site_build.track_incidents(path, sick, now)
+    assert one["closed_utc"] is None and one["problems"] == ["silent hubs: LAS"]
+    well = site_build.track_incidents(path, {"ok": True, "problems": []}, now.replace(hour=7))
+    assert well[0]["minutes"] == 60.0 and incidents.read(path)[0]["closed_utc"]
+    assert site_build.track_incidents(tmp_path / "no" / "such" / "x" / "i.csv", {"ok": True, "problems": []}, now) is not None
