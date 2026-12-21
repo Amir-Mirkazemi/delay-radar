@@ -114,6 +114,7 @@ def test_source_freshness_warns_on_an_old_log_and_passes_a_new_one(tmp_path):
         stamp = (datetime.now(timezone.utc) - timedelta(hours=hours_old)).strftime("%Y-%m-%dT%H:%M:%S+00:00")
         p = tmp_path / f"log{hours_old}.csv"
         p.write_text(f"logged_at_utc,hub,airline,direction,risk\n{stamp},ATL,Delta,departure,0.2\n")
+        (tmp_path / "sources.csv").write_text(f"logged_at_utc,source,ok,seconds,error\n{stamp.replace('+00:00', 'Z')},weather,1,1.0,\n")
         db = tmp_path / f"w{hours_old}.duckdb"
         wh.load(p, db)
         return wh.dbt("source", "freshness", db=db)
@@ -179,3 +180,12 @@ def test_the_incident_mart_has_lengths_and_marks_open_ones(tmp_path):
     rows = wh.query("select minutes, is_open, problems from analytics.mart_incidents", db)
     assert rows["problems"].tolist() == ["b", "a"] and rows["is_open"].tolist() == [True, False]
     assert rows["minutes"].tolist()[1] == 60.0 and pd.isna(rows["minutes"][0])
+
+
+def test_an_empty_feed_log_is_reported_rather_than_passed(tmp_path):
+    """No feed checks at all cannot be called fresh. After the first live run the file exists."""
+    p = tmp_path / "log.csv"
+    p.write_text("logged_at_utc,hub,airline,direction,risk\n")
+    wh.load(p, tmp_path / "w.duckdb")
+    out = wh.dbt("source", "freshness", "--select", "source:raw.source_checks", db=tmp_path / "w.duckdb")
+    assert out.returncode != 0

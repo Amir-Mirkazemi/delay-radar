@@ -1,0 +1,40 @@
+version: 2
+
+# Who reads these tables. dbt draws them in the lineage graph (make warehouse-docs) and refuses to build if a
+# model named here does not exist, so the list cannot drift away from the project.
+exposures:
+  - name: delay_radar_api
+    label: Delay Radar API
+    type: application
+    maturity: low
+    url: https://github.com/Amir-Mirkazemi/delay-radar/blob/main/docs/openapi.json
+    description: >
+      The read-only HTTP API (`make api`). Its /v1/hubs/{hub}/daily endpoint reads mart_daily_hub.
+    depends_on:
+      - ref('mart_daily_hub')
+    owner:
+      name: Amir Mirkazemi
+
+  - name: data_health_reports
+    label: Data health and incident review
+    type: analysis
+    maturity: low
+    description: >
+      Questions such as "how often was the weather feed down this week" and "how long did the last incident
+      last", answered from the reliability and incident tables.
+    depends_on:
+      - ref('mart_source_reliability')
+      - ref('mart_incidents')
+    owner:
+      name: Amir Mirkazemi
+
+  - name: usual_for_this_hour
+    label: Higher or lower than usual
+    type: analysis
+    maturity: low
+    description: Each hub's newest reading against its usual for the same hour, as on the page.
+    depends_on:
+      - ref('mart_hub_vs_usual')
+      - ref('fct_hub_runs')
+    owner:
+      name: Amir Mirkazemi

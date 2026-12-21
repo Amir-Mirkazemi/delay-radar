@@ -42,3 +42,16 @@ def test_the_render_is_plain_text_and_stable():
 def test_the_saved_doc_is_what_a_fresh_build_produces():
     pytest.importorskip("duckdb")
     assert wd.OUT.read_text() == wd.build_text(), "run: python -m delay_radar.warehouse_docs"
+
+
+def test_every_exposure_depends_on_models_that_exist():
+    import re
+
+    import yaml
+    doc = yaml.safe_load((wd.warehouse.PROJECT / "models" / "exposures.yml").read_text())
+    models = {m for names in wd.models_by_layer().values() for m in names}
+    assert len(doc["exposures"]) >= 3
+    for e in doc["exposures"]:
+        refs = [re.fullmatch(r"ref\('([a-z_]+)'\)", d).group(1) for d in e["depends_on"]]
+        assert refs and set(refs) <= models, e["name"]
+        assert e["owner"]["name"] and e["description"].strip()

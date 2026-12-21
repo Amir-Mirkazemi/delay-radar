@@ -28,6 +28,12 @@ sources:
       - name: source_checks
         description: >
           One row per call to the weather or FAA feed (sources.csv on the live-data branch), every column as text.
+        config:
+          # Every live run (every 30 minutes) adds a row per feed, so no row for 3 hours means the job stopped.
+          loaded_at_field: "try_cast(logged_at_utc as timestamptz)"
+          freshness:
+            warn_after: {count: 3, period: hour}
+            error_after: {count: 12, period: hour}
       - name: incidents
         description: >
           One row per time the data was unhealthy (incidents.csv on the live-data branch), every column as text.

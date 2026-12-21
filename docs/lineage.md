@@ -42,6 +42,8 @@ from the saved files above.
 | intermediate | `int_hub_runs` | A hub's worst reading per run |
 | marts | `fct_hub_runs`, `mart_daily_hub`, `mart_hub_vs_usual`, `mart_source_reliability`, `mart_incidents` | Bands, daily rollup, comparison with usual for this hour, daily feed uptime, incidents with their length |
 
+The people and programs that read the marts are declared as dbt exposures (`warehouse/models/exposures.yml`: the API, the data-health reports and the usual-for-this-hour chips), so they appear at the end of the lineage graph from `make warehouse-docs`.
+
 ## What is stored between runs
 
 The prediction log, `log.csv` on the `live-data` branch, plus two small files beside it: `sources.csv`
