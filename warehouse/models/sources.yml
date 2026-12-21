@@ -25,3 +25,10 @@ sources:
         description: Hubs with city and coordinates, from config.yaml.
       - name: airlines
         description: Airlines with their hub and carrier code, from config.yaml.
+      - name: source_checks
+        description: >
+          One row per call to the weather or FAA feed (sources.csv on the live-data branch), every column as text.
+      - name: incidents
+        description: >
+          One row per time the data was unhealthy (incidents.csv on the live-data branch), every column as text.
+          `closed_utc` is empty while an incident is open.

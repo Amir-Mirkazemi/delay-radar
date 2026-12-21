@@ -46,7 +46,7 @@ def test_load_keeps_everything_as_text_and_counts_the_rows(tmp_path):
     p = tmp_path / "log.csv"
     p.write_text("logged_at_utc,hub,airline,direction,risk,extra\n2026-12-02T00:00:00+00:00,ATL,Delta,departure,0.2,x\n")
     counts = wh.load(p, tmp_path / "w.duckdb")
-    assert counts == {"prediction_log": 1, "airports": 5, "airlines": 5}
+    assert counts == {"prediction_log": 1, "airports": 5, "airlines": 5, "source_checks": 0, "incidents": 0}
     assert wh.query("select typeof(risk) t from raw.prediction_log", tmp_path / "w.duckdb")["t"][0] == "VARCHAR"
 
 
@@ -127,3 +127,17 @@ def test_source_freshness_warns_on_an_old_log_and_passes_a_new_one(tmp_path):
 
 def test_the_freshness_target_exists_in_the_makefile():
     assert "warehouse-freshness:" in (wh.ROOT / "Makefile").read_text()
+
+
+def test_load_brings_in_the_source_checks_and_incidents_kept_next_to_the_log(tmp_path):
+    from datetime import datetime, timezone
+
+    from delay_radar import incidents, sources
+    log = tmp_path / "log.csv"
+    log.write_text("logged_at_utc,hub,airline,direction,risk\n")
+    sources.record(tmp_path / "sources.csv", "weather", True, 1.2, now=datetime(2026, 12, 20, 6, tzinfo=timezone.utc))
+    sources.record(tmp_path / "sources.csv", "weather", False, 31.0, "504", now=datetime(2026, 12, 20, 7, tzinfo=timezone.utc))
+    incidents.update(tmp_path / "incidents.csv", False, ["silent hubs: LAS"], datetime(2026, 12, 20, 7, tzinfo=timezone.utc))
+    counts = wh.load(log, tmp_path / "w.duckdb")
+    assert counts["source_checks"] == 2 and counts["incidents"] == 1
+    assert wh.query("select ok from raw.source_checks order by logged_at_utc", tmp_path / "w.duckdb")["ok"].tolist() == ["1", "0"]

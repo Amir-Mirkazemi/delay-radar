@@ -28,6 +28,18 @@ from delay_radar.config import ROOT, load_config, log_path
 PROJECT = ROOT / "warehouse"
 DB = PROJECT / "target" / "delay_radar.duckdb"
 LOG_TEXT_COLUMNS = ["logged_at_utc", "hub", "airline", "direction", "risk"]
+SOURCE_COLUMNS = ["logged_at_utc", "source", "ok", "seconds", "error"]
+INCIDENT_COLUMNS = ["opened_utc", "closed_utc", "problems"]
+TABLES = ("prediction_log", "airports", "airlines", "source_checks", "incidents")
+
+
+def read_text_table(path: Path, columns: list[str]) -> pd.DataFrame:
+    """A small CSV kept next to the log, every column as text. Missing file or columns give empty text columns."""
+    frame = pd.read_csv(path, dtype=str, keep_default_na=False) if path.exists() else pd.DataFrame(columns=columns)
+    for c in columns:
+        if c not in frame.columns:
+            frame[c] = ""
+    return frame[columns]
 
 
 def connect(db: Path = DB):
@@ -56,12 +68,15 @@ def load(log: Path | None = None, db: Path = DB, cfg: dict | None = None) -> dic
     con = connect(db)
     try:
         con.execute("create schema if not exists raw")
-        for name, frame in (("prediction_log", raw), ("airports", airports), ("airlines", airlines)):
+        feeds = read_text_table(log.with_name("sources.csv"), SOURCE_COLUMNS)
+        incidents = read_text_table(log.with_name("incidents.csv"), INCIDENT_COLUMNS)
+        for name, frame in (("prediction_log", raw), ("airports", airports), ("airlines", airlines),
+                            ("source_checks", feeds), ("incidents", incidents)):
             con.register("frame", frame)
             con.execute(f"create or replace table raw.{name} as select * from frame")
             con.unregister("frame")
         return {n: con.execute(f"select count(*) from raw.{n}").fetchone()[0]
-                for n in ("prediction_log", "airports", "airlines")}
+                for n in TABLES}
     finally:
         con.close()
 
