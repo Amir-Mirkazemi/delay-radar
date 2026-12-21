@@ -65,3 +65,9 @@ def test_the_source_log_travels_with_the_prediction_log():
     save = dict(steps())["Save prediction history to the live-data branch"]
     assert "sources.csv" in load and "sources.csv" in save and "delay_radar.sources trim" in save
     assert "|| true" in load            # the very first run has no source log yet
+
+
+def test_the_incident_history_travels_with_the_prediction_log_too():
+    load = dict(steps())["Load prediction history"]
+    save = dict(steps())["Save prediction history to the live-data branch"]
+    assert "incidents.csv" in load and "incidents.csv" in save
