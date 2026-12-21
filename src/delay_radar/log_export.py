@@ -19,11 +19,18 @@ from delay_radar.config import ROOT, log_path
 OUT = ROOT / "exports"
 
 
+def empty_readings() -> pd.DataFrame:
+    """No rows, but the same columns and types as a full day, so every Parquet partition has one schema."""
+    text = pd.Categorical([], categories=pd.Index([], dtype="string"))
+    return pd.DataFrame({"logged_at_utc": pd.Series(dtype="datetime64[ns, UTC]"), "hub": text, "airline": text,
+                         "direction": text, "risk": pd.Series(dtype="float32"), "date_utc": pd.Series(dtype="object")})
+
+
 def readings(log: pd.DataFrame) -> pd.DataFrame:
     """The usable readings with proper types, plus the UTC date, newest last."""
     df = log.copy()
     if df.empty:
-        return df.assign(date_utc=pd.Series(dtype="object"))
+        return empty_readings()
     for c in ("hub", "airline", "direction"):
         df[c] = df[c].astype("category")
     df["risk"] = df["risk"].astype("float32")
@@ -63,7 +70,7 @@ def export_day(path: Path, day: str, out_dir: Path = OUT) -> dict:
     day of a range (a backfill) gives the same files as running it once per day as they happen."""
     log = history.load(path)
     rows = readings(log)
-    rows = rows[rows["date_utc"] == day].drop(columns="date_utc") if len(rows) else rows
+    rows = rows[rows["date_utc"] == day].drop(columns="date_utc")
     folder = out_dir / f"dt={day}"
     folder.mkdir(parents=True, exist_ok=True)
     target, tmp = folder / "readings.parquet", folder / "readings.parquet.tmp"

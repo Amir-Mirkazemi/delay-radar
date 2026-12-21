@@ -76,3 +76,23 @@ def test_a_backfill_of_every_day_equals_the_whole_export(tmp_path):
     ex.export(tmp_path / "log.csv", tmp_path / "all")
     whole = pd.read_parquet(tmp_path / "all" / "readings.parquet").drop(columns="date_utc")
     assert len(parts) == len(whole) and sorted(parts["risk"]) == sorted(whole["risk"])
+
+
+def test_every_partition_has_the_same_schema_even_for_an_empty_day_or_an_empty_log(tmp_path):
+    """Readers that open the whole dataset need every dt=<day> file to agree on column names and types."""
+    import pyarrow.parquet as pq
+    write_log(tmp_path / "full.csv", ROWS)
+    write_log(tmp_path / "empty.csv", [])
+    ex.export_day(tmp_path / "full.csv", "2026-12-18", tmp_path / "out")
+    ex.export_day(tmp_path / "full.csv", "2020-01-01", tmp_path / "out")                 # a day with no readings
+    ex.export_day(tmp_path / "empty.csv", "2026-12-19", tmp_path / "out")                # a log with no readings at all
+
+    def shape(day):
+        schema = pq.read_schema(tmp_path / "out" / f"dt={day}" / "readings.parquet")
+        return [(f.name, str(f.type)) for f in schema]
+    expected = [("logged_at_utc", "timestamp[ns, tz=UTC]"), ("hub", "dictionary<values=string, indices=int32, ordered=0>"),
+                ("airline", "dictionary<values=string, indices=int32, ordered=0>"),
+                ("direction", "dictionary<values=string, indices=int32, ordered=0>"), ("risk", "float")]
+    assert shape("2026-12-18") == expected
+    assert shape("2020-01-01") == expected
+    assert shape("2026-12-19") == expected, shape("2026-12-19")
