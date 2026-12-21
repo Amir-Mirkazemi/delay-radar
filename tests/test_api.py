@@ -123,3 +123,17 @@ def test_sources_and_incidents_come_from_quality_json(client, tmp_path):
 def test_an_older_quality_file_without_the_new_keys_gives_empty_lists(client):
     assert client.get("/v1/sources").json()["sources"] == []
     assert client.get("/v1/incidents").json()["incidents"] == []
+
+
+def test_good_answers_may_be_cached_for_a_minute_and_errors_never(client):
+    assert client.get("/v1/hubs").headers["cache-control"] == "public, max-age=60"
+    assert client.get("/v1/hubs/ATLANTA").headers["cache-control"] == "no-store"
+    assert client.get("/v1/hubs/ZZZ").headers["cache-control"] == "no-store"
+
+
+@pytest.mark.skipif(not (api.ROOT / "docs").exists(), reason="docs are not in the Docker image")
+def test_the_saved_openapi_description_is_current():
+    saved = json.loads((api.ROOT / "docs" / "openapi.json").read_text())
+    assert saved == json.loads(json.dumps(api.app.openapi())), "run: python -m delay_radar.api"
+    assert {"/health", "/v1/hubs", "/v1/hubs/{hub}", "/v1/hubs/{hub}/daily", "/v1/sources", "/v1/incidents",
+            "/v1/model"} <= set(saved["paths"])

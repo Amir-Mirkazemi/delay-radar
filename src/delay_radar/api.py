@@ -106,6 +106,18 @@ app = FastAPI(
 )
 
 
+@app.middleware("http")
+async def cache_header(request, call_next):
+    """Tell browsers and proxies a good answer is fine for a minute, matching the server-side cache.
+    Errors are never cached."""
+    response = await call_next(request)
+    if request.method == "GET" and response.status_code == 200 and request.url.path != "/docs":
+        response.headers["Cache-Control"] = f"public, max-age={TTL_SECONDS}"
+    elif response.status_code >= 400:
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 def code(hub: str) -> str:
     """A 3-letter airport code, upper-cased. Anything else is a 422, which also keeps odd characters
     out of file names and queries."""
@@ -196,3 +208,14 @@ def model():
     registry = json.loads((ROOT / "models" / "registry.json").read_text())["models"][0]
     return {**{k: metrics[k] for k in ("auc", "accuracy", "accuracy_always_on_time", "brier", "n_test")},
             "sha256": registry["sha256"]}
+
+
+def write_openapi(path: Path = ROOT / "docs" / "openapi.json") -> Path:
+    """Write the API description to a file, so a change to it shows up in review.
+    Run: python -m delay_radar.api"""
+    path.write_text(json.dumps(app.openapi(), indent=2, sort_keys=True) + "\n")
+    return path
+
+
+if __name__ == "__main__":
+    print(f"Wrote {write_openapi()}")

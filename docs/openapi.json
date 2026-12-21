@@ -1,0 +1,590 @@
+{
+  "components": {
+    "schemas": {
+      "Daily": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/DailyRow"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "hub": {
+            "title": "Hub",
+            "type": "string"
+          }
+        },
+        "required": [
+          "hub",
+          "days"
+        ],
+        "title": "Daily",
+        "type": "object"
+      },
+      "DailyRow": {
+        "properties": {
+          "date_utc": {
+            "title": "Date Utc",
+            "type": "string"
+          },
+          "max_pct": {
+            "title": "Max Pct",
+            "type": "number"
+          },
+          "mean_pct": {
+            "title": "Mean Pct",
+            "type": "number"
+          },
+          "readings": {
+            "title": "Readings",
+            "type": "integer"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "share_high_pct": {
+            "title": "Share High Pct",
+            "type": "number"
+          }
+        },
+        "required": [
+          "date_utc",
+          "runs",
+          "readings",
+          "mean_pct",
+          "max_pct",
+          "share_high_pct"
+        ],
+        "title": "DailyRow",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "Health": {
+        "properties": {
+          "generated_at_utc": {
+            "title": "Generated At Utc",
+            "type": "string"
+          },
+          "log_runs": {
+            "title": "Log Runs",
+            "type": "integer"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ok",
+          "problems",
+          "generated_at_utc",
+          "log_runs"
+        ],
+        "title": "Health",
+        "type": "object"
+      },
+      "HubList": {
+        "properties": {
+          "generated_at_utc": {
+            "title": "Generated At Utc",
+            "type": "string"
+          },
+          "hubs": {
+            "items": {
+              "$ref": "#/components/schemas/HubSummary"
+            },
+            "title": "Hubs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "generated_at_utc",
+          "hubs"
+        ],
+        "title": "HubList",
+        "type": "object"
+      },
+      "HubSummary": {
+        "properties": {
+          "city": {
+            "title": "City",
+            "type": "string"
+          },
+          "hub": {
+            "title": "Hub",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "string"
+          },
+          "pct": {
+            "title": "Pct",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "hub",
+          "city",
+          "pct",
+          "level"
+        ],
+        "title": "HubSummary",
+        "type": "object"
+      },
+      "Incident": {
+        "properties": {
+          "closed_utc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed Utc"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes"
+          },
+          "opened_utc": {
+            "title": "Opened Utc",
+            "type": "string"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          }
+        },
+        "required": [
+          "opened_utc",
+          "closed_utc",
+          "minutes",
+          "problems"
+        ],
+        "title": "Incident",
+        "type": "object"
+      },
+      "Incidents": {
+        "properties": {
+          "generated_at_utc": {
+            "title": "Generated At Utc",
+            "type": "string"
+          },
+          "incidents": {
+            "items": {
+              "$ref": "#/components/schemas/Incident"
+            },
+            "title": "Incidents",
+            "type": "array"
+          }
+        },
+        "required": [
+          "generated_at_utc",
+          "incidents"
+        ],
+        "title": "Incidents",
+        "type": "object"
+      },
+      "ModelInfo": {
+        "properties": {
+          "accuracy": {
+            "title": "Accuracy",
+            "type": "number"
+          },
+          "accuracy_always_on_time": {
+            "title": "Accuracy Always On Time",
+            "type": "number"
+          },
+          "auc": {
+            "title": "Auc",
+            "type": "number"
+          },
+          "brier": {
+            "title": "Brier",
+            "type": "number"
+          },
+          "n_test": {
+            "title": "N Test",
+            "type": "integer"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
+          }
+        },
+        "required": [
+          "auc",
+          "accuracy",
+          "accuracy_always_on_time",
+          "brier",
+          "n_test",
+          "sha256"
+        ],
+        "title": "ModelInfo",
+        "type": "object"
+      },
+      "SourceUptime": {
+        "properties": {
+          "checks": {
+            "title": "Checks",
+            "type": "integer"
+          },
+          "last_failure_utc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Failure Utc"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "integer"
+          },
+          "slowest_seconds": {
+            "title": "Slowest Seconds",
+            "type": "number"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "uptime_pct": {
+            "title": "Uptime Pct",
+            "type": "number"
+          }
+        },
+        "required": [
+          "source",
+          "checks",
+          "ok",
+          "uptime_pct",
+          "slowest_seconds",
+          "last_failure_utc"
+        ],
+        "title": "SourceUptime",
+        "type": "object"
+      },
+      "Sources": {
+        "properties": {
+          "generated_at_utc": {
+            "title": "Generated At Utc",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceUptime"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "window_days": {
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "generated_at_utc",
+          "window_days",
+          "sources"
+        ],
+        "title": "Sources",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Risk means the chance a typical flight of an airline leaves or arrives 15 or more minutes late, from a weather-only model. It is a gauge, not a verdict for one flight. Numbers refresh every 30 minutes.",
+    "summary": "Airline delay risk at five US hubs, read-only.",
+    "title": "Delay Radar API",
+    "version": "1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Is the data behind the numbers healthy?",
+        "tags": [
+          "status"
+        ]
+      }
+    },
+    "/v1/hubs": {
+      "get": {
+        "operationId": "hubs_v1_hubs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Every hub's worst reading right now",
+        "tags": [
+          "risk"
+        ]
+      }
+    },
+    "/v1/hubs/{hub}": {
+      "get": {
+        "operationId": "hub_detail_v1_hubs__hub__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "hub",
+            "required": true,
+            "schema": {
+              "title": "Hub",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "One hub: its airlines, what-if answers, usual comparison and 24 hours",
+        "tags": [
+          "risk"
+        ]
+      }
+    },
+    "/v1/hubs/{hub}/daily": {
+      "get": {
+        "operationId": "hub_daily_v1_hubs__hub__daily_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "hub",
+            "required": true,
+            "schema": {
+              "title": "Hub",
+              "type": "string"
+            }
+          },
+          {
+            "description": "How many recent days",
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 14,
+              "description": "How many recent days",
+              "maximum": 365,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Daily"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Daily summary for a hub from the warehouse",
+        "tags": [
+          "history"
+        ]
+      }
+    },
+    "/v1/incidents": {
+      "get": {
+        "operationId": "incidents_v1_incidents_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Incidents"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "The last ten times the data was unhealthy, newest first",
+        "tags": [
+          "status"
+        ]
+      }
+    },
+    "/v1/model": {
+      "get": {
+        "operationId": "model_v1_model_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "How good is the model, and which file is it?",
+        "tags": [
+          "model"
+        ]
+      }
+    },
+    "/v1/sources": {
+      "get": {
+        "operationId": "sources_v1_sources_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sources"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "How reliable the weather and FAA feeds have been over the last 7 days",
+        "tags": [
+          "status"
+        ]
+      }
+    }
+  }
+}
