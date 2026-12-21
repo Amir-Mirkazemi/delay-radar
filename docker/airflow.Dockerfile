@@ -1,7 +1,7 @@
 # Airflow for the two Delay Radar DAGs, with dbt in its own virtualenv.
 # dbt pins versions of its own dependencies that clash with Airflow's, so the usual practice is to
 # keep it apart and call it as a command: DELAY_RADAR_DBT points the pipeline at that copy.
-FROM apache/airflow:2.10.5
+FROM apache/airflow:2.11.2
 
 USER airflow
 COPY requirements-warehouse.txt /tmp/requirements-warehouse.txt
