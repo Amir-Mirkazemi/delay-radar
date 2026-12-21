@@ -152,3 +152,19 @@ def test_the_freshness_objective_is_served_with_its_targets(client, tmp_path):
 def test_the_objective_is_a_clear_404_on_a_page_published_before_it_existed(client):
     r = client.get("/v1/slo")
     assert r.status_code == 404 and "before the freshness objective" in r.json()["detail"]
+
+
+def test_livez_answers_without_reading_anything(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(api, "SITE", str(tmp_path / "no-such-folder"))          # the data is unreachable...
+    api._cache.clear()
+    assert client.get("/health").status_code == 404 or client.get("/health").status_code == 503
+    r = client.get("/livez")                                                      # ...but the process is fine
+    assert r.status_code == 200 and r.json() == {"status": "ok"}
+
+
+def test_the_container_and_the_terraform_probe_use_livez_not_health():
+    if not (ROOT / "docker" / "api.Dockerfile").exists() or not (ROOT / "infra").exists():
+        pytest.skip("docker and infra files are not in this layout")
+    assert "/livez" in (ROOT / "docker" / "api.Dockerfile").read_text()
+    tf = (ROOT / "infra" / "gcp" / "main.tf").read_text()
+    assert tf.count('path = "/livez"') == 2 and "/health" not in tf

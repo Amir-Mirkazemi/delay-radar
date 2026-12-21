@@ -162,6 +162,13 @@ def fetch(name: str):
     return value
 
 
+@app.get("/livez", tags=["status"], summary="Is this process up? (reads nothing, for container health checks)")
+def livez():
+    """A probe for the container platform. It answers without reading any file or site, so an outage of the
+    public page can never get a healthy API process restarted. Use /health for the state of the data."""
+    return {"status": "ok"}
+
+
 @app.get("/health", response_model=Health, tags=["status"], summary="Is the data behind the numbers healthy?")
 def health():
     doc = fetch("quality.json")

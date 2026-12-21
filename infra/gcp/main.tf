@@ -110,8 +110,15 @@ resource "google_cloud_run_v2_service" "api" {
 
       startup_probe {
         http_get {
-          path = "/openapi.json"
+          path = "/livez"
         }
+      }
+
+      liveness_probe {
+        http_get {
+          path = "/livez"
+        }
+        period_seconds = 30
       }
     }
   }

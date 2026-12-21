@@ -466,6 +466,26 @@
         ]
       }
     },
+    "/livez": {
+      "get": {
+        "description": "A probe for the container platform. It answers without reading any file or site, so an outage of the\npublic page can never get a healthy API process restarted. Use /health for the state of the data.",
+        "operationId": "livez_livez_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Is this process up? (reads nothing, for container health checks)",
+        "tags": [
+          "status"
+        ]
+      }
+    },
     "/v1/hubs": {
       "get": {
         "operationId": "hubs_v1_hubs_get",
