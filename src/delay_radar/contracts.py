@@ -106,6 +106,8 @@ QUALITY = {
             "gaps": INT},
     "drift": {"verdict": STR, "psi": Maybe(NUM), "stuck": ListOf(STR)},
     "model": {"checksum_ok": Maybe(BOOL)},
+    "sources": ListOf({"source": STR, "checks": INT, "ok": INT, "uptime_pct": PCT,
+                       "slowest_seconds": NUM, "last_failure_utc": Maybe(STR)}),
 }
 
 FILES = {"data.json": DATA, "history.json": HISTORY, "status.json": STATUS, "quality.json": QUALITY}

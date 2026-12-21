@@ -7,11 +7,11 @@ log and the saved model; it never changes either."""
 from pathlib import Path
 
 from delay_radar import history as hist
-from delay_radar import log_check, log_drift, registry
+from delay_radar import log_check, log_drift, registry, sources as src
 
 
 def document(generated_at_utc: str, log_path: Path, hubs: list[str] | None = None,
-             model_path: Path | None = None) -> dict:
+             model_path: Path | None = None, sources_path: Path | None = None) -> dict:
     facts = log_check.inspect(log_path, hubs=hubs)
     drift = log_drift.inspect(hist.load(log_path))
     stuck = [" ".join(k) for k in drift["stuck"]]
@@ -36,7 +36,9 @@ def document(generated_at_utc: str, log_path: Path, hubs: list[str] | None = Non
             "log": {"rows": facts["rows"], "usable_rows": facts["valid_rows"], "runs": facts["runs"],
                     "first_utc": facts["first"], "last_utc": facts["last"], "gaps": len(facts["gaps"])},
             "drift": {"verdict": drift["verdict"], "psi": drift["psi"], "stuck": stuck},
-            "model": {"checksum_ok": None if model_path is None else model_problem is None}}
+            "model": {"checksum_ok": None if model_path is None else model_problem is None},
+            # Informational: how the two outside feeds have answered over the last 7 days. Never a problem by itself.
+            "sources": src.summary(src.read(sources_path)) if sources_path else []}
 
 
 def badge(doc: dict) -> dict:

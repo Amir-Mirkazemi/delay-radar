@@ -172,3 +172,10 @@ you need and ignore the rest. Inside a list, a path such as `board.departure.pct
 | `drift.stuck` | list of text |
 | `model` | object |
 | `model.checksum_ok` | true or false or null |
+| `sources` | list of objects |
+| `sources.source` | text |
+| `sources.checks` | whole number |
+| `sources.ok` | whole number |
+| `sources.uptime_pct` | number from 0 to 100 |
+| `sources.slowest_seconds` | number |
+| `sources.last_failure_utc` | text or null |

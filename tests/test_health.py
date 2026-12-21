@@ -60,3 +60,17 @@ def test_the_badge_is_green_when_healthy_and_names_the_first_problem_when_not():
     bad = health.badge({"ok": False, "problems": ["2 gaps between runs", "silent hubs: LAS"]})
     assert bad["message"] == "2 gaps between runs (+1)" and bad["color"] == "orange"
     assert health.badge({"ok": False, "problems": []})["message"] == "needs a look"
+
+
+def test_source_reliability_is_in_the_document_but_is_never_a_problem(tmp_path):
+    from datetime import datetime, timezone
+
+    from delay_radar import sources
+    write_log(tmp_path / "log.csv", runs(40))
+    for ok in (True, False, True):
+        sources.record(tmp_path / "sources.csv", "weather", ok, 1.2, "" if ok else "504", now=datetime.now(timezone.utc))
+    doc = health.document("2026-12-18 12:00", tmp_path / "log.csv", ["ATL", "SEA"], None, tmp_path / "sources.csv")
+    assert doc["ok"] and doc["problems"] == []
+    assert doc["sources"][0]["source"] == "weather" and doc["sources"][0]["uptime_pct"] == 66.7
+    assert contracts.check("quality.json", json.loads(json.dumps(doc))) == []
+    assert health.document("t", tmp_path / "log.csv", ["ATL", "SEA"])["sources"] == []

@@ -45,14 +45,15 @@ def read_quality(generated_at_utc: str, cfg: dict, path: Path | None = None) -> 
     """The data-quality file. If the log cannot be read at all, say so in it instead of stopping the build."""
     from delay_radar.config import hubs as config_hubs
     try:
-        return health.document(generated_at_utc, path or log_path(), config_hubs(cfg),
-                                live_model.MODELS / "live.joblib")
+        log = path or log_path()
+        return health.document(generated_at_utc, log, config_hubs(cfg),
+                                live_model.MODELS / "live.joblib", log.with_name("sources.csv"))
     except (OSError, ValueError, KeyError, pd.errors.ParserError) as e:
         return {"schema_version": 1, "generated_at_utc": generated_at_utc, "ok": False,
                 "problems": [f"quality check failed: {type(e).__name__}"],
                 "log": {"rows": 0, "usable_rows": 0, "runs": 0, "first_utc": None, "last_utc": None, "gaps": 0},
                 "drift": {"verdict": "not enough data", "psi": None, "stuck": []},
-                "model": {"checksum_ok": None}}
+                "model": {"checksum_ok": None}, "sources": []}
 
 
 def read_usual(path: Path | None = None) -> list:
