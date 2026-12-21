@@ -141,3 +141,41 @@ def test_load_brings_in_the_source_checks_and_incidents_kept_next_to_the_log(tmp
     counts = wh.load(log, tmp_path / "w.duckdb")
     assert counts["source_checks"] == 2 and counts["incidents"] == 1
     assert wh.query("select ok from raw.source_checks order by logged_at_utc", tmp_path / "w.duckdb")["ok"].tolist() == ["1", "0"]
+
+
+def test_the_reliability_mart_matches_the_python_summary(tmp_path):
+    from datetime import datetime, timedelta, timezone
+
+    from delay_radar import sources
+    log = tmp_path / "log.csv"
+    log.write_text("logged_at_utc,hub,airline,direction,risk\n")
+    now = datetime(2026, 12, 20, 12, tzinfo=timezone.utc)
+    rng = random.Random(5)
+    for i in range(60):
+        sources.record(tmp_path / "sources.csv", rng.choice(["weather", "faa"]), rng.random() > 0.2,
+                       rng.random() * 3, "504", now=now - timedelta(hours=i * 3))
+    with open(tmp_path / "sources.csv", "a") as f:
+        f.write("garbage,weather,1,1.0,\nnot-a-time,faa,1,1.0,\n2026-12-20T00:00:00Z,faa,2,1.0,\n")   # dropped
+    db = tmp_path / "w.duckdb"
+    wh.build(log, db)
+    py = {s["source"]: s for s in sources.summary(sources.read(tmp_path / "sources.csv"), now, days=60)}
+    sql = wh.query("select source, sum(checks) c, sum(ok_checks) o from analytics.mart_source_reliability group by 1", db)
+    for _, r in sql.iterrows():
+        assert (int(r["c"]), int(r["o"])) == (py[r["source"]]["checks"], py[r["source"]]["ok"])
+
+
+def test_the_incident_mart_has_lengths_and_marks_open_ones(tmp_path):
+    from datetime import datetime, timezone
+
+    from delay_radar import incidents
+    log = tmp_path / "log.csv"
+    log.write_text("logged_at_utc,hub,airline,direction,risk\n")
+    t = datetime(2026, 12, 20, 6, tzinfo=timezone.utc)
+    incidents.update(tmp_path / "incidents.csv", False, ["a"], t)
+    incidents.update(tmp_path / "incidents.csv", True, [], t.replace(hour=7))
+    incidents.update(tmp_path / "incidents.csv", False, ["b"], t.replace(hour=9))
+    db = tmp_path / "w.duckdb"
+    wh.build(log, db)
+    rows = wh.query("select minutes, is_open, problems from analytics.mart_incidents", db)
+    assert rows["problems"].tolist() == ["b", "a"] and rows["is_open"].tolist() == [True, False]
+    assert rows["minutes"].tolist()[1] == 60.0 and pd.isna(rows["minutes"][0])

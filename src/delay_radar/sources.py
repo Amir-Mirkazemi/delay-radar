@@ -66,9 +66,12 @@ def read(path: Path) -> list[dict]:
         for row in csv.DictReader(f):
             try:
                 datetime.strptime(row["logged_at_utc"], STAMP)
-                out.append({"logged_at_utc": row["logged_at_utc"], "source": row["source"],
-                            "ok": row["ok"] == "1", "seconds": float(row["seconds"]), "error": row.get("error") or ""})
-            except (KeyError, TypeError, ValueError):
+                seconds = float(row["seconds"])
+                if row["ok"] not in ("0", "1") or seconds < 0 or not row["source"].strip():
+                    continue                       # the warehouse drops the same rows (stg_source_checks)
+                out.append({"logged_at_utc": row["logged_at_utc"], "source": row["source"].strip().lower(),
+                            "ok": row["ok"] == "1", "seconds": seconds, "error": row.get("error") or ""})
+            except (KeyError, TypeError, ValueError, AttributeError):
                 continue
     return out
 

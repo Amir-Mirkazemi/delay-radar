@@ -37,12 +37,13 @@ from the saved files above.
 
 | Layer | Models | What it adds |
 |---|---|---|
-| `raw` | `prediction_log`, `airports`, `airlines` | Nothing: the log and config exactly as they are, all text |
-| staging | `stg_prediction_log`, `stg_airports`, `stg_airlines` | Types, trimmed text, damaged rows dropped, repeats keep the last copy |
+| `raw` | `prediction_log`, `source_checks`, `incidents`, `airports`, `airlines` | Nothing: the log, the feed-check log, the incident history and config exactly as they are, all text |
+| staging | `stg_prediction_log`, `stg_source_checks`, `stg_incidents`, `stg_airports`, `stg_airlines` | Types, trimmed text, damaged rows dropped, repeats keep the last copy |
 | intermediate | `int_hub_runs` | A hub's worst reading per run |
-| marts | `fct_hub_runs`, `mart_daily_hub`, `mart_hub_vs_usual` | Bands, daily rollup, comparison with usual for this hour |
+| marts | `fct_hub_runs`, `mart_daily_hub`, `mart_hub_vs_usual`, `mart_source_reliability`, `mart_incidents` | Bands, daily rollup, comparison with usual for this hour, daily feed uptime, incidents with their length |
 
 ## What is stored between runs
 
-Only the prediction log, `log.csv` on the `live-data` branch. Each run reads it, appends its readings
-and saves it back. Everything above can be rebuilt from the log, the saved model files and the live feeds.
+The prediction log, `log.csv` on the `live-data` branch, plus two small files beside it: `sources.csv`
+(one row per call to the weather and FAA feeds, kept 30 days) and `incidents.csv` (one row per time the
+data was unhealthy). Each run reads them, appends and saves them back. Everything above can be rebuilt from the log, the saved model files and the live feeds.

@@ -83,3 +83,51 @@ models:
               arguments:
                 min_value: 3
                 max_value: 100000
+
+  - name: stg_source_checks
+    description: One typed row per call to the weather or FAA feed.
+    columns:
+      - name: source
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [weather, faa]
+      - name: ok
+        tests: [not_null]
+      - name: seconds
+        tests:
+          - not_null
+          - value_between:
+              arguments:
+                min_value: 0
+                max_value: 100000
+
+  - name: stg_incidents
+    description: One typed row per time the data was unhealthy.
+    columns:
+      - name: opened_utc
+        tests: [not_null]
+    tests:
+      - unique_combination:
+          arguments:
+            columns: [opened_utc]
+
+  - name: mart_source_reliability
+    description: Per UTC day and feed, how many calls worked.
+    columns:
+      - name: uptime_pct
+        tests:
+          - not_null
+          - value_between:
+              arguments:
+                min_value: 0
+                max_value: 100
+    tests:
+      - unique_combination:
+          arguments:
+            columns: [date_utc, source]
+
+  - name: mart_incidents
+    description: Every incident, newest first, with its length in minutes (empty while open).
+

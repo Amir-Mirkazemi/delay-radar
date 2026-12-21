@@ -83,3 +83,11 @@ def test_the_command_line_summarises_and_trims(tmp_path, capsys):
     src.record(p, "weather", True, 1.0)
     assert src.main(["trim", str(p)]) == 0 and "Dropped 1 row" in capsys.readouterr().out
     assert src.main([str(p)]) == 0 and "weather" in capsys.readouterr().out
+
+
+def test_rows_with_an_unknown_flag_a_negative_time_or_no_source_are_skipped(tmp_path):
+    p = tmp_path / "s.csv"
+    p.write_text("logged_at_utc,source,ok,seconds,error\n"
+                 "2026-12-20T10:00:00Z,weather,2,1.0,\n2026-12-20T10:00:00Z,weather,1,-1,\n"
+                 "2026-12-20T10:00:00Z, ,1,1.0,\n2026-12-20T10:00:00Z, Weather ,0,1.0,x\n")
+    assert [(r["source"], r["ok"]) for r in src.read(p)] == [("weather", False)]
