@@ -264,6 +264,66 @@
         "title": "ModelInfo",
         "type": "object"
       },
+      "Objective": {
+        "properties": {
+          "coverage_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coverage Pct"
+          },
+          "covered_slots": {
+            "title": "Covered Slots",
+            "type": "integer"
+          },
+          "expected_slots": {
+            "title": "Expected Slots",
+            "type": "integer"
+          },
+          "generated_at_utc": {
+            "title": "Generated At Utc",
+            "type": "string"
+          },
+          "longest_gap_hours": {
+            "title": "Longest Gap Hours",
+            "type": "number"
+          },
+          "max_gap_hours": {
+            "title": "Max Gap Hours",
+            "type": "number"
+          },
+          "met": {
+            "title": "Met",
+            "type": "boolean"
+          },
+          "target_coverage_pct": {
+            "title": "Target Coverage Pct",
+            "type": "number"
+          },
+          "window_days": {
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "generated_at_utc",
+          "window_days",
+          "expected_slots",
+          "covered_slots",
+          "coverage_pct",
+          "longest_gap_hours",
+          "met",
+          "target_coverage_pct",
+          "max_gap_hours"
+        ],
+        "title": "Objective",
+        "type": "object"
+      },
       "SourceUptime": {
         "properties": {
           "checks": {
@@ -562,6 +622,27 @@
         "summary": "How good is the model, and which file is it?",
         "tags": [
           "model"
+        ]
+      }
+    },
+    "/v1/slo": {
+      "get": {
+        "operationId": "objective_v1_slo_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Objective"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Did the page stay fresh? The objective and how the last 7 days measured against it",
+        "tags": [
+          "status"
         ]
       }
     },

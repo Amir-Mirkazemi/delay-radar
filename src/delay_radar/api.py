@@ -15,7 +15,7 @@ import requests
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 
-from delay_radar import warehouse
+from delay_radar import slo, warehouse
 from delay_radar.config import ROOT
 
 SITE = os.environ.get("DELAY_RADAR_SITE", "https://amir-mirkazemi.github.io/delay-radar")
@@ -86,6 +86,18 @@ class Incident(BaseModel):
 class Incidents(BaseModel):
     generated_at_utc: str
     incidents: list[Incident]
+
+
+class Objective(BaseModel):
+    generated_at_utc: str
+    window_days: int
+    expected_slots: int
+    covered_slots: int
+    coverage_pct: float | None
+    longest_gap_hours: float
+    met: bool
+    target_coverage_pct: float
+    max_gap_hours: float
 
 
 class ModelInfo(BaseModel):
@@ -200,6 +212,16 @@ def sources():
 def incidents():
     doc = fetch("quality.json")
     return {"generated_at_utc": doc["generated_at_utc"], "incidents": doc.get("incidents", [])}
+
+
+@app.get("/v1/slo", response_model=Objective, tags=["status"],
+         summary="Did the page stay fresh? The objective and how the last 7 days measured against it")
+def objective():
+    doc = fetch("quality.json")
+    if "slo" not in doc:
+        raise HTTPException(404, "This page was published before the freshness objective existed")
+    return {"generated_at_utc": doc["generated_at_utc"], **doc["slo"],
+            "target_coverage_pct": slo.TARGET_COVERAGE_PCT, "max_gap_hours": slo.MAX_GAP_HOURS}
 
 
 @app.get("/v1/model", response_model=ModelInfo, tags=["model"], summary="How good is the model, and which file is it?")

@@ -137,3 +137,18 @@ def test_the_saved_openapi_description_is_current():
     assert saved == json.loads(json.dumps(api.app.openapi())), "run: python -m delay_radar.api"
     assert {"/health", "/v1/hubs", "/v1/hubs/{hub}", "/v1/hubs/{hub}/daily", "/v1/sources", "/v1/incidents",
             "/v1/model"} <= set(saved["paths"])
+
+
+def test_the_freshness_objective_is_served_with_its_targets(client, tmp_path):
+    doc = {**QUALITY, "slo": {"window_days": 7, "expected_slots": 336, "covered_slots": 330, "coverage_pct": 98.2,
+                              "longest_gap_hours": 1.5, "met": True}}
+    (tmp_path / "quality.json").write_text(json.dumps(doc))
+    api._cache.clear()
+    body = client.get("/v1/slo").json()
+    assert body["coverage_pct"] == 98.2 and body["met"] is True
+    assert body["target_coverage_pct"] == 95.0 and body["max_gap_hours"] == 3.0
+
+
+def test_the_objective_is_a_clear_404_on_a_page_published_before_it_existed(client):
+    r = client.get("/v1/slo")
+    assert r.status_code == 404 and "before the freshness objective" in r.json()["detail"]
