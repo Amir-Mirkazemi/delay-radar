@@ -102,3 +102,11 @@ def test_the_callback_is_loaded_by_airflow_and_calls_the_alert_module(monkeypatc
         callback = bag.dags[dag_id].default_args["on_failure_callback"]
         callback({"task_instance": None})
     assert len(seen) == 2 and os.environ is not None
+
+
+@needs_repo
+def test_compose_passes_the_alert_webhook_through_without_containing_it():
+    import yaml
+    svc = yaml.safe_load((ROOT / "docker-compose.yaml").read_text())["services"]["airflow"]
+    assert svc["environment"]["DELAY_RADAR_ALERT_WEBHOOK"] == "${DELAY_RADAR_ALERT_WEBHOOK:-}"
+    assert ".env" in (ROOT / ".gitignore").read_text().split()

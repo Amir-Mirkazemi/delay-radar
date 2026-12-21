@@ -14,6 +14,9 @@ services:
       - "8080:8080"
     environment:
       DELAY_RADAR_WORK: /opt/airflow/project/data/daily
+      # Optional: the same chat webhook the live workflow uses. Set it in your shell or an untracked .env file;
+      # nothing is written here. Empty means failures are only printed in the task log.
+      DELAY_RADAR_ALERT_WEBHOOK: ${DELAY_RADAR_ALERT_WEBHOOK:-}
     volumes:
       - ./dags:/opt/airflow/project/dags
       - ./src:/opt/airflow/project/src

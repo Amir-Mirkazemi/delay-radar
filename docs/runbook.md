@@ -71,7 +71,9 @@ Optional, and free: create a Slack (or Discord, with `/slack` added to its webho
 as a repository secret named `DELAY_RADAR_ALERT_WEBHOOK` (Settings, Secrets and variables, Actions). The live run then
 posts once when the data turns unhealthy, once when it recovers and once when a run fails. A problem that lasts a day
 sends one message, because each run compares itself with the `quality.json` already published. Without the secret, the
-same problems still show as warnings on the run page. The README's "data quality" badge shows the current state.
+same problems still show as warnings on the run page. A failed run names the feed that failed last (for example "weather: HTTPError: 504 ... looks like an outage at the source").
+
+The Airflow pipelines use the same webhook: when a task fails after its last retry, the message says which DAG and task and links its log. For the local Airflow in `docker-compose.yaml`, export `DELAY_RADAR_ALERT_WEBHOOK` in your shell before `docker compose up`; the file only passes the variable through and never contains it. The README's "data quality" badge shows the current state.
 
 ## `quality.json` says `ok: false`
 
