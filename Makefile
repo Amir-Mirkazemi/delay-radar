@@ -2,10 +2,20 @@
 PY ?= python
 export PYTHONPATH := src
 
-.PHONY: help install test lint check live-model live-compare what-if log-check log-drift log-compact export-log site site-check demo runs api warehouse warehouse-freshness warehouse-docs serve freshness clean
+PYTHON312 ?= python3.12
+
+.PHONY: help setup doctor install test lint check live-model live-compare what-if log-check log-drift log-compact export-log site site-check demo runs api warehouse warehouse-freshness warehouse-docs serve freshness clean
 
 help:
 	@grep -E "^[a-z-]+:.*##" $(MAKEFILE_LIST) | awk -F":.*## " "{printf \"  %-12s %s\\n\", \$$1, \$$2}"
+
+setup:  ## Create .venv with Python 3.12 and install the pinned dependencies
+	$(PYTHON312) -m venv .venv
+	.venv/bin/python -m pip install -r requirements.txt
+	@echo "Done. Next: source .venv/bin/activate && make doctor"
+
+doctor:  ## Check this machine can run the project (Python version, pinned packages, saved model)
+	$(PY) -m delay_radar.doctor
 
 install:  ## Install the pinned dependencies
 	$(PY) -m pip install -r requirements.txt

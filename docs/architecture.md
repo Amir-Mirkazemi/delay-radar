@@ -47,6 +47,7 @@ flowchart LR
 - `src/delay_radar/live_score.py` turns the feeds into one risk per hub, airline and direction, and appends to the log.
 - `src/delay_radar/registry.py` records the saved model's checksum, size and headline metrics in `models/registry.json`, and `live_model.load_bundle` refuses a file that no longer matches.
 - `src/delay_radar/scenarios.py` asks the same model the same question under made-up weather.
+- `src/delay_radar/doctor.py` checks the Python version, the pinned packages and the saved model, and says what to fix.
 - `src/delay_radar/incidents.py` remembers when the data was unhealthy: one row per incident, opened and closed.
 - `src/delay_radar/sources.py` logs every call to an outside data source and summarises how reliable each has been.
 - `src/delay_radar/tracking.py` reads the saved training-run records in `models/runs`, compares them and can copy them to MLflow.
