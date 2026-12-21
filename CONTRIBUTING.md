@@ -27,6 +27,9 @@ Docker image.
   to review and to revert.
 - **Add a test with every change.** If the page, `data.json` or `data.csv` changes shape, the test
   that pins it should change in the same commit.
+- **A red "Dependency audit" run is a reason to read, not to bump.** It runs weekly against the pinned
+  packages. Read the advisory, check whether it applies to how the project uses the package, and if a
+  bump is right, do it with the retrain-and-compare steps below.
 - **Do not bump the scientific stack on its own.** pandas, numpy, scipy, pyarrow and scikit-learn are
   pinned to the versions the saved model was trained with. Upgrade them together, retrain, and check
   the new model against the old one. Dependabot is set up to leave their major upgrades alone.

@@ -6,7 +6,7 @@ import yaml
 FLOWS = Path(__file__).resolve().parents[1] / ".github" / "workflows"
 pytestmark = pytest.mark.skipif(not FLOWS.exists(), reason="workflows are not in the Docker image")
 
-LIMITS = {"ci.yml": 30, "live.yml": 20, "freshness.yml": 10}
+LIMITS = {"ci.yml": 30, "live.yml": 20, "freshness.yml": 10, "audit.yml": 10}
 
 
 def jobs():
@@ -30,3 +30,13 @@ def test_the_live_job_times_out_well_before_the_next_30_minute_run():
 
 def test_no_new_workflow_is_added_without_a_limit_entry():
     assert {p.name for p in FLOWS.glob("*.yml")} <= set(LIMITS), "add the new workflow to LIMITS"
+
+
+def test_the_weekly_audit_covers_every_requirements_file_and_can_be_started_by_hand():
+    audit = yaml.safe_load((FLOWS / "audit.yml").read_text())
+    triggers = audit.get("on") or audit[True]               # YAML reads a bare `on` as the boolean True
+    assert "schedule" in triggers and "workflow_dispatch" in triggers
+    command = " ".join(s.get("run", "") for s in audit["jobs"]["audit"]["steps"])
+    for req in sorted(FLOWS.parents[1].glob("requirements*.txt")):
+        assert f"-r {req.name}" in command, f"{req.name} is not audited"
+    assert audit["permissions"] == {"contents": "read"}
