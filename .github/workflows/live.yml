@@ -35,6 +35,7 @@ jobs:
           if git ls-remote --exit-code --heads origin live-data >/dev/null 2>&1; then
             git fetch --depth=1 origin live-data
             git show FETCH_HEAD:log.csv > history/log.csv
+            git show FETCH_HEAD:sources.csv > history/sources.csv 2>/dev/null || true
           fi
       - name: Score now and build the page
         env:
@@ -64,6 +65,11 @@ jobs:
             git pull -q origin live-data
           fi
           cp "$GITHUB_WORKSPACE/history/log.csv" log.csv
+          if [ -f "$GITHUB_WORKSPACE/history/sources.csv" ]; then
+            (cd "$GITHUB_WORKSPACE" && PYTHONPATH=src python -m delay_radar.sources trim history/sources.csv) || true
+            cp "$GITHUB_WORKSPACE/history/sources.csv" sources.csv
+            git add sources.csv
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add log.csv

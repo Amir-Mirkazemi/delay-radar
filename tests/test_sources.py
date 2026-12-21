@@ -75,3 +75,11 @@ def test_the_default_path_sits_next_to_the_prediction_log(monkeypatch, tmp_path)
     monkeypatch.delenv("DELAY_RADAR_SOURCES", raising=False)
     monkeypatch.setenv("DELAY_RADAR_LOG", str(tmp_path / "history" / "log.csv"))
     assert src.sources_path() == tmp_path / "history" / "sources.csv"
+
+
+def test_the_command_line_summarises_and_trims(tmp_path, capsys):
+    p = tmp_path / "s.csv"
+    src.record(p, "weather", True, 1.0, now=at(days=45))
+    src.record(p, "weather", True, 1.0)
+    assert src.main(["trim", str(p)]) == 0 and "Dropped 1 row" in capsys.readouterr().out
+    assert src.main([str(p)]) == 0 and "weather" in capsys.readouterr().out

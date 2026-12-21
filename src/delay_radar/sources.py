@@ -4,7 +4,8 @@ The live job depends on two feeds (NOAA weather and FAA airport status). When on
 and afterwards nobody can say how often that happens. Each call is written here as one CSV row:
 when, which source, whether it worked, how long it took and, if it failed, a short reason.
 
-    python -m delay_radar.sources        # a one-line summary per source for the last 7 days
+    python -m delay_radar.sources [file]        # a one-line summary per source for the last 7 days
+    python -m delay_radar.sources trim [file]   # drop rows older than 30 days
 """
 import csv
 import sys
@@ -118,6 +119,14 @@ def format_summary(items: list[dict]) -> str:
     return "\n".join(lines)
 
 
+def main(argv: list[str]) -> int:
+    if argv[:1] == ["trim"]:
+        path = Path(argv[1]) if len(argv) > 1 else sources_path()
+        print(f"Dropped {trim(path)} row(s) older than {KEEP_DAYS} days from {path}")
+        return 0
+    print(format_summary(summary(read(Path(argv[0]) if argv else sources_path()))))
+    return 0
+
+
 if __name__ == "__main__":
-    print(format_summary(summary(read(sources_path()))))
-    sys.exit(0)
+    sys.exit(main(sys.argv[1:]))

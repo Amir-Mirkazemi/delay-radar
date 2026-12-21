@@ -58,3 +58,10 @@ def test_the_build_step_is_retried_before_the_run_is_given_up():
     build = dict(steps())["Score now and build the page"]
     assert "for attempt in 1 2 3" in build and "delay_radar.site_build && exit 0" in build
     assert "exit 1" in build            # still fails when all three tries fail, so the alert fires
+
+
+def test_the_source_log_travels_with_the_prediction_log():
+    load = dict(steps())["Load prediction history"]
+    save = dict(steps())["Save prediction history to the live-data branch"]
+    assert "sources.csv" in load and "sources.csv" in save and "delay_radar.sources trim" in save
+    assert "|| true" in load            # the very first run has no source log yet
