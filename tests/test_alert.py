@@ -96,3 +96,30 @@ def test_failed_runs_are_announced_and_missing_arguments_print_the_help(monkeypa
     assert alert.main(["--failed", "https://github.com/x/runs/9"], {"DELAY_RADAR_ALERT_WEBHOOK": "https://h/x"}) == 0
     assert sent and sent[0].endswith("/runs/9")
     assert alert.main([], {}) == 2 and "once per incident" in capsys.readouterr().out
+
+
+def test_a_failed_run_alert_names_the_last_feed_error_and_says_when_it_looks_like_an_outage(tmp_path):
+    from delay_radar import sources
+    p = tmp_path / "sources.csv"
+    sources.record(p, "weather", False, 31, "HTTPError: 504 Server Error: Gateway Time-out")
+    sources.record(p, "faa", True, 0.4)
+    msg = alert.text("failed", run_url="http://run", feed_error=alert.last_feed_error(p))
+    assert msg.splitlines()[0] == "Delay Radar: the live run failed. http://run"
+    assert "Last feed error, weather: HTTPError: 504" in msg and "outage at the source" in msg
+
+
+def test_a_code_error_is_not_called_an_outage_and_no_feed_error_adds_nothing(tmp_path):
+    from delay_radar import sources
+    p = tmp_path / "sources.csv"
+    assert alert.last_feed_error(None) is None and alert.last_feed_error(p) is None
+    sources.record(p, "faa", False, 1, "KeyError: 'airport'")
+    assert "outage" not in alert.last_feed_error(p)
+    assert alert.text("failed", run_url="u") == "Delay Radar: the live run failed. u"
+
+
+def test_the_failed_command_reads_the_source_log(tmp_path, capsys):
+    from delay_radar import sources
+    p = tmp_path / "sources.csv"
+    sources.record(p, "weather", False, 5, "ConnectionError: reset")
+    assert alert.main(["--failed", "http://run", str(p)], env={}) == 0
+    assert "Last feed error, weather: ConnectionError" in capsys.readouterr().out

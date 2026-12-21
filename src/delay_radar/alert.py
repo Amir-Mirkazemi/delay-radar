@@ -3,7 +3,7 @@
 Run from the live workflow after the build:
 
     python -m delay_radar.alert site/public/quality.json     # compare with the published file
-    python -m delay_radar.alert --failed <run url>            # the job itself failed
+    python -m delay_radar.alert --failed <run url> [sources.csv]   # the job itself failed; names the last feed error
 
 Two channels, both optional and never able to break the run that calls them:
   - GitHub Actions annotations (always): warnings show on the run page.
@@ -11,9 +11,13 @@ Two channels, both optional and never able to break the run that calls them:
 The webhook only fires when the state CHANGES (healthy to unhealthy, or back), judged against the
 quality.json that is currently published, so a problem lasting a day sends one message, not 48."""
 import os
+import re
 import sys
+from pathlib import Path
 
 import requests
+
+from delay_radar import sources
 
 PUBLISHED = "https://amir-mirkazemi.github.io/delay-radar/quality.json"
 PAGE = "https://amir-mirkazemi.github.io/delay-radar/"
@@ -37,9 +41,26 @@ def decide(now_ok: bool, before: bool | None) -> str | None:
     return "recovered" if before is False else None
 
 
-def text(kind: str, doc: dict | None = None, run_url: str | None = None) -> str:
+OUTSIDE = re.compile(r"\b5\d\d\b|Timeout|ConnectionError|timed out", re.I)
+
+
+def last_feed_error(path: Path | None) -> str | None:
+    """The newest failed call to an outside feed, as 'weather: <reason>', or None. When the reason looks like
+    the other side being down (a 5xx, a timeout, a dropped connection) it says so."""
+    if path is None:
+        return None
+    failed = [r for r in sources.read(path) if not r["ok"]]
+    if not failed:
+        return None
+    r = failed[-1]
+    why = " (looks like an outage at the source, not a code problem)" if OUTSIDE.search(r["error"]) else ""
+    return f"{r['source']}: {r['error'] or 'failed'}{why}"
+
+
+def text(kind: str, doc: dict | None = None, run_url: str | None = None, feed_error: str | None = None) -> str:
     if kind == "failed":
-        return f"Delay Radar: the live run failed. {run_url or ''}".strip()
+        out = f"Delay Radar: the live run failed. {run_url or ''}".strip()
+        return out + (f"\nLast feed error, {feed_error}" if feed_error else "")
     if kind == "recovered":
         return f"Delay Radar: data quality is healthy again. {PAGE}quality.json"
     lines = [f"Delay Radar: data quality needs a look ({len(doc['problems'])} problem(s))."]
@@ -68,7 +89,8 @@ def main(argv: list[str], env: dict | None = None) -> int:
     env = os.environ if env is None else env
     hook = env.get("DELAY_RADAR_ALERT_WEBHOOK")
     if argv[:1] == ["--failed"]:
-        message = text("failed", run_url=argv[1] if len(argv) > 1 else None)
+        feeds = Path(argv[2]) if len(argv) > 2 else None
+        message = text("failed", run_url=argv[1] if len(argv) > 1 else None, feed_error=last_feed_error(feeds))
         print(message)
         if hook:
             post(hook, message)

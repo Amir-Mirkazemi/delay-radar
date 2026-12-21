@@ -71,3 +71,8 @@ def test_the_incident_history_travels_with_the_prediction_log_too():
     load = dict(steps())["Load prediction history"]
     save = dict(steps())["Save prediction history to the live-data branch"]
     assert "incidents.csv" in load and "incidents.csv" in save
+
+
+def test_the_failure_alert_gets_the_source_log_so_it_can_name_the_feed_that_failed():
+    text = LIVE.read_text()
+    assert "delay_radar.alert --failed" in text and "history/sources.csv" in text.split("delay_radar.alert --failed")[1]

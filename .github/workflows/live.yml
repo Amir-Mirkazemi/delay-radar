@@ -91,4 +91,4 @@ jobs:
         continue-on-error: true
         env:
           DELAY_RADAR_ALERT_WEBHOOK: ${{ secrets.DELAY_RADAR_ALERT_WEBHOOK }}
-        run: PYTHONPATH=src python -m delay_radar.alert --failed "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        run: PYTHONPATH=src python -m delay_radar.alert --failed "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" history/sources.csv
