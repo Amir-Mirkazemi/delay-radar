@@ -78,3 +78,27 @@ def test_the_pipeline_image_runs_the_one_call_entry_point_with_dbt_and_the_proje
     text = (ROOT / "docker" / "pipeline.Dockerfile").read_text()
     assert "python -m delay_radar.daily" in text and "COPY warehouse ./warehouse" in text
     assert "requirements-warehouse.txt" in text and "DELAY_RADAR_WORK=/data/daily" in text
+
+
+@pytest.mark.parametrize("name", ["delay_radar_daily.py", "delay_radar_monthly.py"])
+def test_both_dags_alert_once_their_retries_are_used_up(name):
+    src = (DAGS / name).read_text()
+    assert '"on_failure_callback": notify_failure' in src
+    assert "alert.airflow_failure(context)" in src
+    assert "from delay_radar import alert" in src.split("def notify_failure")[1].split("@dag")[0]   # imported inside, not at parse time
+
+
+def test_the_callback_is_loaded_by_airflow_and_calls_the_alert_module(monkeypatch):
+    pytest.importorskip("airflow")
+    import os
+
+    from airflow.models import DagBag
+    from delay_radar import alert
+    seen = []
+    monkeypatch.setattr(alert, "airflow_failure", lambda context: seen.append(context))
+    bag = DagBag(dag_folder=str(DAGS), include_examples=False)
+    assert bag.import_errors == {}
+    for dag_id in ("delay_radar_daily", "delay_radar_monthly"):
+        callback = bag.dags[dag_id].default_args["on_failure_callback"]
+        callback({"task_instance": None})
+    assert len(seen) == 2 and os.environ is not None

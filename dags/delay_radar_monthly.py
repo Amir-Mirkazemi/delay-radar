@@ -11,12 +11,18 @@ from datetime import datetime, timedelta
 from airflow.decorators import dag, task
 
 
+def notify_failure(context):
+    """After the last retry, say so (a chat message if DELAY_RADAR_ALERT_WEBHOOK is set)."""
+    from delay_radar import alert
+    alert.airflow_failure(context)
+
+
 @dag(
     dag_id="delay_radar_monthly",
     schedule="0 6 15 * *",
     start_date=datetime(2026, 1, 1),
     catchup=False,
-    default_args={"retries": 2, "retry_delay": timedelta(minutes=30)},
+    default_args={"on_failure_callback": notify_failure, "retries": 2, "retry_delay": timedelta(minutes=30)},
     tags=["delay-radar"],
 )
 def delay_radar_monthly():

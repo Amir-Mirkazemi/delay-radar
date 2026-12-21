@@ -74,6 +74,29 @@ def annotations(doc: dict) -> list[str]:
     return [f"::warning title=Data quality::{p}" for p in doc["problems"]]
 
 
+def task_failure_text(context: dict) -> str:
+    """One line for an Airflow task that has used up its retries: which DAG and task, the error, the log link."""
+    ti = context.get("task_instance")
+    where = f"{getattr(ti, 'dag_id', '?')}.{getattr(ti, 'task_id', '?')}"
+    error = " ".join(str(context.get("exception") or "no error text").split())[:200]
+    link = getattr(ti, "log_url", "") or ""
+    return f"Delay Radar: Airflow task {where} failed after its retries. {error} {link}".strip()
+
+
+def airflow_failure(context: dict, env: dict | None = None) -> bool:
+    """Airflow's on_failure_callback: print the failure and, when a webhook is set, post it. Never raises, so an
+    alerting problem cannot hide the task's own failure."""
+    env = os.environ if env is None else env
+    try:
+        message = task_failure_text(context)
+        print(message)
+        hook = env.get("DELAY_RADAR_ALERT_WEBHOOK")
+        return bool(hook) and post(hook, message)
+    except Exception as e:                       # noqa: BLE001 - a callback must not raise
+        print(f"Alert callback failed: {type(e).__name__}")
+        return False
+
+
 def post(webhook: str, message: str, timeout: float = 15) -> bool:
     """Send a Slack-style {"text": ...} message. True on success; any failure is reported, never raised."""
     try:

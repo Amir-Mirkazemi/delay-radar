@@ -123,3 +123,25 @@ def test_the_failed_command_reads_the_source_log(tmp_path, capsys):
     sources.record(p, "weather", False, 5, "ConnectionError: reset")
     assert alert.main(["--failed", "http://run", str(p)], env={}) == 0
     assert "Last feed error, weather: ConnectionError" in capsys.readouterr().out
+
+
+class FakeTask:
+    dag_id, task_id, log_url = "delay_radar_daily", "warehouse", "http://airflow/log?id=7"
+
+
+def test_an_airflow_failure_names_the_dag_the_task_the_error_and_the_log():
+    msg = alert.task_failure_text({"task_instance": FakeTask(), "exception": RuntimeError("dbt build failed:\n  3 errors")})
+    assert msg == ("Delay Radar: Airflow task delay_radar_daily.warehouse failed after its retries. "
+                   "dbt build failed: 3 errors http://airflow/log?id=7")
+    assert "no error text" in alert.task_failure_text({"task_instance": FakeTask()})
+
+
+def test_the_airflow_callback_posts_when_a_webhook_is_set_and_never_raises(monkeypatch, capsys):
+    sent = []
+    monkeypatch.setattr(alert, "post", lambda hook, message: sent.append((hook, message)) or True)
+    assert alert.airflow_failure({"task_instance": FakeTask()}, env={"DELAY_RADAR_ALERT_WEBHOOK": "http://hook"}) is True
+    assert sent[0][0] == "http://hook" and "delay_radar_daily.warehouse" in sent[0][1]
+    assert alert.airflow_failure({"task_instance": FakeTask()}, env={}) is False and len(sent) == 1
+    monkeypatch.setattr(alert, "task_failure_text", lambda c: 1 / 0)
+    assert alert.airflow_failure({}, env={"DELAY_RADAR_ALERT_WEBHOOK": "http://hook"}) is False
+    assert "Alert callback failed: ZeroDivisionError" in capsys.readouterr().out
