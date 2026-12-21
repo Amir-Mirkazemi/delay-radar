@@ -4,7 +4,7 @@ export PYTHONPATH := src
 
 PYTHON312 ?= python3.12
 
-.PHONY: help setup doctor install test lint check live-model live-compare what-if log-check log-drift log-compact export-log site site-check demo runs api openapi warehouse warehouse-freshness warehouse-docs serve freshness clean
+.PHONY: help setup doctor install test lint check live-model live-compare what-if log-check log-drift log-compact export-log site site-check demo runs api openapi warehouse warehouse-freshness warehouse-docs warehouse-tables serve freshness clean
 
 help:
 	@grep -E "^[a-z-]+:.*##" $(MAKEFILE_LIST) | awk -F":.*## " "{printf \"  %-12s %s\\n\", \$$1, \$$2}"
@@ -72,6 +72,9 @@ warehouse:  ## Load the log into DuckDB and run every dbt model and test (needs 
 
 warehouse-freshness:  ## Is the newest reading in the warehouse recent? (warns after 3 hours, errors after 12)
 	DBT_SEND_ANONYMOUS_USAGE_STATS=False DELAY_RADAR_WAREHOUSE=warehouse/target/delay_radar.duckdb dbt source freshness --project-dir warehouse --profiles-dir warehouse
+
+warehouse-tables:  ## Rewrite docs/warehouse.md (every table and column) from a real build
+	$(PY) -m delay_radar.warehouse_docs
 
 warehouse-docs: warehouse  ## Build the dbt docs site (model descriptions, tests, lineage graph) into warehouse/target/docs
 	DBT_SEND_ANONYMOUS_USAGE_STATS=False DELAY_RADAR_WAREHOUSE=warehouse/target/delay_radar.duckdb dbt docs generate --project-dir warehouse --profiles-dir warehouse --target-path target/docs
