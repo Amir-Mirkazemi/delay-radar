@@ -4,7 +4,7 @@ export PYTHONPATH := src
 
 PYTHON312 ?= python3.12
 
-.PHONY: help setup doctor install test lint check live-model live-compare what-if log-check log-drift log-compact export-log site site-check demo runs api openapi warehouse warehouse-freshness warehouse-docs warehouse-tables serve freshness clean
+.PHONY: help setup doctor install test lint check live-model live-compare what-if log-check log-drift log-compact export-log site site-check demo slo runs api openapi warehouse warehouse-freshness warehouse-docs warehouse-tables serve freshness clean
 
 help:
 	@grep -E "^[a-z-]+:.*##" $(MAKEFILE_LIST) | awk -F":.*## " "{printf \"  %-12s %s\\n\", \$$1, \$$2}"
@@ -57,6 +57,9 @@ site-check: site  ## Build the page, then check the built files (links, ids, no 
 
 demo:  ## Build a SAMPLE site (invented weather, real model) into site/demo with no network
 	$(PY) -m delay_radar.demo
+
+slo:  ## Did the page get a fresh reading in 95% of the last week's half-hour slots, with no gap over 3 hours? (ARGS=path/to/log.csv)
+	$(PY) -m delay_radar.slo $(ARGS)
 
 runs:  ## Compare past training runs (ARGS=changes shows what changed; ARGS="mlflow [uri]" copies them to MLflow)
 	$(PY) -m delay_radar.tracking $(ARGS)
