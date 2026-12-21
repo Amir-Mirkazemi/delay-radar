@@ -76,3 +76,14 @@ def test_the_incident_history_travels_with_the_prediction_log_too():
 def test_the_failure_alert_gets_the_source_log_so_it_can_name_the_feed_that_failed():
     text = LIVE.read_text()
     assert "delay_radar.alert --failed" in text and "history/sources.csv" in text.split("delay_radar.alert --failed")[1]
+
+
+def test_the_job_timeout_leaves_room_for_every_retry_in_the_worst_case():
+    """Five tries of a 30-second request plus the waits between them, repeated for three attempts with a
+    minute and two minutes of rest, must fit inside the job's own timeout together with the setup steps."""
+    from delay_radar.ingest import metar
+    one_attempt = metar.TRIES * 30 + sum(metar.WAIT * 2 ** i for i in range(metar.TRIES - 1))
+    worst = 3 * one_attempt + 60 + 120
+    job = next(iter(yaml.safe_load(LIVE.read_text())["jobs"].values()))
+    assert worst + 3 * 60 <= job["timeout-minutes"] * 60          # three more minutes for checkout, pip and deploy
+    assert job["timeout-minutes"] < 30                            # and still ends before the next 30-minute run
