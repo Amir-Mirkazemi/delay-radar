@@ -17,6 +17,24 @@ The build found no usable weather. The message ends with `Left out:` and the rea
 `report is N hours old` means NOAA stopped updating that station; `outside` means a value that cannot be real.
 Both usually fix themselves. If one hub stays out for a day, check its station on aviationweather.gov.
 
+## A run failed with a 504, a timeout or "Connection reset"
+
+That is the weather or FAA server being down, not a bug here. The run already tried five times over about
+75 seconds and then repeated the whole step up to three times, so it only fails when the outage lasts several
+minutes. The next scheduled run (30 minutes later) tries again by itself.
+
+To confirm, run `python -m delay_radar.sources` (or read the "Feed" lines at the bottom of the run's summary
+page): a feed with a few failures in 7 days and a failure at the time of the red run is an outside outage. The
+failed-run alert also names the feed and says so. GitHub sometimes skips or delays scheduled runs under load,
+so a gap of an hour or two with no failure at all is not a bug either; `make freshness` only complains after
+three hours.
+
+Act when the same feed fails for many runs in a row, or when the error is not a 5xx or a timeout (for example a
+`KeyError`): then the feed's format changed, and the parser in `src/delay_radar/ingest/` needs a look.
+
+To see what happened over time, `python -m delay_radar.incidents` lists the recent times the data was unhealthy,
+and `quality.json` carries the same list (`incidents`) next to the feed uptime (`sources`).
+
 ## A run failed with "Refusing to publish"
 
 A file broke its contract (`src/delay_radar/contracts.py`, described in `docs/data-files.md`). The message gives the path of each

@@ -43,3 +43,14 @@ def test_every_problem_quality_json_can_report_is_explained_in_the_runbook():
     for phrase in phrases:
         assert phrase in health, phrase          # still what the code says
         assert f"**{phrase}**" in section or phrase in section, phrase
+
+
+def test_the_outage_section_matches_the_retry_settings_and_the_tools_it_names():
+    from delay_radar.ingest import metar
+    section = DOC.read_text().split("## A run failed with a 504")[1].split("\n## ")[0]
+    assert metar.TRIES == 5 and "five times" in section
+    assert sum(metar.WAIT * 2 ** i for i in range(metar.TRIES - 1)) == 75 and "75 seconds" in section
+    live = (ROOT / ".github" / "workflows" / "live.yml").read_text()
+    assert "for attempt in 1 2 3" in live and "three times" in section
+    for module in ("sources", "incidents"):
+        assert f"delay_radar.{module}" in section
