@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from delay_radar import live_checks
+from delay_radar import live_checks, sources
 from delay_radar import live_model as lm
 from delay_radar.config import hubs, icao, load_config, log_path
 from delay_radar.ingest import faa, iem, metar
@@ -136,13 +136,14 @@ def snapshot(scored: pd.DataFrame, path: Path) -> Path:
 def run(model_path: Path = lm.MODELS / "live.joblib", log: Path | None = None) -> pd.DataFrame:
     cfg = load_config()
     hub_list = hubs(cfg)
-    rows = metar.parse(metar.fetch([icao(h) for h in hub_list]))
+    seen = log.with_name("sources.csv") if log else sources.sources_path()
+    rows = metar.parse(sources.timed(seen, "weather", metar.fetch, [icao(h) for h in hub_list]))
     weather = {r["icaoId"][1:]: weather_features(r) for r in rows if r.get("icaoId")}
     now = datetime.now(timezone.utc)
     weather, skipped = live_checks.split(weather, now)      # a garbled or stale report is not scored
     for hub, why in sorted(skipped.items()):
         print(f"Not scoring {hub}: {'; '.join(why)}", file=sys.stderr)
-    programs = faa_programs(faa.parse(faa.fetch()), hub_list)
+    programs = faa_programs(faa.parse(sources.timed(seen, "faa", faa.fetch)), hub_list)
     scored = score(lm.load_bundle(model_path), weather, programs, cfg, now)
     append_log(scored, log)
     scored.attrs["skipped"] = skipped

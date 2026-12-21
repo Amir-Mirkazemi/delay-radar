@@ -167,3 +167,28 @@ def test_run_scores_only_hubs_whose_weather_passes_the_checks(monkeypatch, tmp_p
     err = capsys.readouterr().err
     assert "Not scoring DFW" in err and "temp_f" in err and "Not scoring SEA" in err and "hours old" in err
     assert set(pd.read_csv(tmp_path / "log.csv")["hub"]) == {"ATL"}      # nothing bad reaches the log
+
+
+def test_each_run_records_how_the_two_feeds_answered(monkeypatch, tmp_path):
+    from delay_radar import sources
+    from delay_radar.ingest import faa, metar
+    lm.train_and_save(fake(), tmp_path)
+    now = datetime.now(timezone.utc)
+    monkeypatch.setattr(metar, "fetch", lambda ids: _metar_feed(now))
+    monkeypatch.setattr(faa, "fetch", lambda: "<AIRPORT_STATUS_INFORMATION></AIRPORT_STATUS_INFORMATION>")
+    ls.run(tmp_path / "live.joblib", tmp_path / "log.csv")
+    rows = sources.read(tmp_path / "sources.csv")
+    assert [(r["source"], r["ok"]) for r in rows] == [("weather", True), ("faa", True)]
+
+
+def test_a_weather_outage_is_recorded_before_the_run_fails(monkeypatch, tmp_path):
+    from delay_radar import sources
+    from delay_radar.ingest import metar
+
+    def down(ids):
+        raise RuntimeError("504 Server Error: Gateway Time-out")
+    monkeypatch.setattr(metar, "fetch", down)
+    with pytest.raises(RuntimeError):
+        ls.run(tmp_path / "live.joblib", tmp_path / "log.csv")
+    row = sources.read(tmp_path / "sources.csv")[0]
+    assert row["source"] == "weather" and row["ok"] is False and "504" in row["error"]
