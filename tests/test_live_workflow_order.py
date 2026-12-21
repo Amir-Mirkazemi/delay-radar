@@ -52,3 +52,9 @@ def test_the_unhealthy_alert_runs_before_history_is_saved_and_the_failure_alert_
     assert index_of("alert site/public/quality.json") < index_of("live-data branch")
     last = raw_steps()[-1]
     assert last["if"] == "failure()" and "--failed" in last["run"]
+
+
+def test_the_build_step_is_retried_before_the_run_is_given_up():
+    build = dict(steps())["Score now and build the page"]
+    assert "for attempt in 1 2 3" in build and "delay_radar.site_build && exit 0" in build
+    assert "exit 1" in build            # still fails when all three tries fail, so the alert fires

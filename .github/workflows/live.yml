@@ -39,7 +39,15 @@ jobs:
       - name: Score now and build the page
         env:
           DELAY_RADAR_LOG: ${{ github.workspace }}/history/log.csv
-        run: PYTHONPATH=src python -m delay_radar.site_build
+        run: |
+          # A source outage can outlast the fetch retries. Try the whole step up to three times, waiting
+          # a minute, then two, between tries; the page and the log are only written when a try succeeds.
+          for attempt in 1 2 3; do
+            PYTHONPATH=src python -m delay_radar.site_build && exit 0
+            echo "::warning::Build attempt $attempt of 3 failed"
+            [ "$attempt" -lt 3 ] && sleep $((attempt * 60))
+          done
+          exit 1
       - name: Check the built site
         run: PYTHONPATH=src python -m delay_radar.site_verify site/public
       - name: Alert if the data looks unhealthy
