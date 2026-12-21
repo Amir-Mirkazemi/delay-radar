@@ -75,9 +75,30 @@ def test_tries_below_one_is_rejected():
 def test_metar_and_faa_fetches_go_through_the_retrying_helper(monkeypatch, tmp_path):
     from delay_radar.ingest import faa, metar
     seen = []
-    monkeypatch.setattr(metar, "get_text", lambda url, params=None: seen.append((url, params)) or "[]")
-    monkeypatch.setattr(faa, "get_text", lambda url: seen.append((url, None)) or "<x/>")
+    monkeypatch.setattr(metar, "get_text", lambda url, params=None, **kw: seen.append((url, params)) or "[]")
+    monkeypatch.setattr(faa, "get_text", lambda url, **kw: seen.append((url, None)) or "<x/>")
     monkeypatch.setattr(metar, "save_raw", lambda *a: None)
     monkeypatch.setattr(faa, "save_raw", lambda *a: None)
     assert metar.fetch(["KATL", "KSEA"]) == "[]" and faa.fetch() == "<x/>"
     assert seen[0] == (metar.URL, {"ids": "KATL,KSEA", "format": "json"}) and seen[1][0] == faa.URL
+
+
+def test_the_weather_feed_waits_out_a_short_outage(monkeypatch):
+    """A run on 2026-12-20 died on a single 504 episode; the feed now tries five times with growing waits."""
+    from delay_radar.ingest import metar
+    seen = {}
+
+    def fake(url, params=None, timeout=30, tries=3, wait=2.0, **kw):
+        seen.update(tries=tries, wait=wait)
+        return "[]"
+    monkeypatch.setattr(metar, "get_text", fake)
+    monkeypatch.setattr(metar, "save_raw", lambda *a: None)
+    metar.fetch(["KATL"])
+    assert seen == {"tries": 5, "wait": 5.0}
+
+
+def test_five_tries_with_five_second_wait_give_a_75_second_window():
+    get, calls, sleeps, _ = run(*[Resp(504)] * 5)
+    with pytest.raises(requests.HTTPError):
+        http.get_text("u", get=get, sleep=sleeps.append, tries=5, wait=5.0)
+    assert len(calls) == 5 and sleeps == [5.0, 10.0, 20.0, 40.0] and sum(sleeps) == 75

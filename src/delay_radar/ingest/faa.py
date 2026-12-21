@@ -8,7 +8,7 @@ URL = "https://nasstatus.faa.gov/api/airport-status-information"
 
 
 def fetch() -> str:
-    text = get_text(URL)
+    text = get_text(URL, tries=5, wait=5.0)
     save_raw("faa", "nas", text)
     return text
 
