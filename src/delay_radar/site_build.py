@@ -142,7 +142,7 @@ def build(scored: pd.DataFrame, cfg: dict, live_metrics: dict, pipeline_metrics:
              "status.json": json.dumps(status, indent=1),
              "quality.json": json.dumps(quality_doc, indent=1),
              **{n: json.dumps(d, separators=(",", ":")) for n, d in hubs.items()},
-             "index.html": site_render.render(data, commit),
+             "index.html": site_render.render(data, commit, quality_doc),
              "404.html": site_render.render_404(),
              "robots.txt": site_render.ROBOTS,
              "sitemap.xml": site_render.render_sitemap(now.strftime("%Y-%m-%d"))}

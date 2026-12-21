@@ -559,3 +559,26 @@ def test_footer_links_each_published_file_and_each_hub_file_on_this_site():
 
 def test_footer_without_hubs_has_no_per_hub_list():
     assert "One file per hub" not in sr.footer({"hubs": []}, "abc1234")
+
+
+def test_the_footer_reports_feed_reliability_and_the_freshness_objective_when_known():
+    from delay_radar import site_render as sr
+    quality = {"sources": [{"source": "weather", "checks": 336, "uptime_pct": 99.4},
+                           {"source": "faa", "checks": 336, "uptime_pct": 100.0}],
+               "slo": {"coverage_pct": 98.2, "longest_gap_hours": 1.5, "met": True}}
+    note = sr.reliability_note(quality)
+    assert note == ("<p>Last 7 days, calls that worked: weather feed 99.4%, FAA feed 100%. "
+                    "Fresh reading in 98.2% of half-hour slots, longest gap 1.5 h.</p>")
+    assert sr.reliability_note(None) == "" and sr.reliability_note({}) == ""
+    assert sr.reliability_note({"sources": [], "slo": {"coverage_pct": None, "longest_gap_hours": 0, "met": False}}) == ""
+    assert "&lt;b&gt;" in sr.reliability_note({"sources": [{"source": "<b>", "checks": 1, "uptime_pct": 50.0}]})
+
+
+def test_a_page_built_without_quality_is_unchanged_and_one_with_it_gains_the_sentence():
+    from delay_radar import site_data as sd
+    from delay_radar import site_render as sr
+    data = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08 18:05")
+    plain = sr.render(data)
+    assert "calls that worked" not in plain and plain == sr.render(data, None, None)
+    with_it = sr.render(data, None, {"sources": [{"source": "faa", "checks": 3, "uptime_pct": 100.0}]})
+    assert "Last 7 days, calls that worked: FAA feed 100%." in with_it and "<script" not in with_it

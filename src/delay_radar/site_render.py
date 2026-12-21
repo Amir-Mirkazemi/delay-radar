@@ -528,7 +528,23 @@ def band_edges(bands: dict | None) -> tuple[int, int]:
 FILES_LINKED = ("data.json", "data.csv", "history.json", "status.json", "quality.json")
 
 
-def footer(data: dict, commit: str | None) -> str:
+def reliability_note(quality: dict | None) -> str:
+    """One sentence on how the two outside feeds have behaved over the last week, and whether the freshness
+    objective held. Empty when there is nothing to say yet (no feed checks, or an older quality file)."""
+    if not quality:
+        return ""
+    feeds = [f for f in quality.get("sources", []) if f["checks"]]
+    names = {"weather": "weather feed", "faa": "FAA feed"}
+    parts = [f'{names.get(f["source"], escape(f["source"]))} {f["uptime_pct"]:g}%' for f in feeds]
+    note = f'Last 7 days, calls that worked: {", ".join(parts)}.' if parts else ""
+    objective = quality.get("slo")
+    if objective and objective.get("coverage_pct") is not None:
+        note += (f' Fresh reading in {objective["coverage_pct"]:g}% of half-hour slots, longest gap '
+                 f'{objective["longest_gap_hours"]:g} h.')
+    return f"<p>{note.strip()}</p>" if note.strip() else ""
+
+
+def footer(data: dict, commit: str | None, quality: dict | None = None) -> str:
     """Where the numbers come from, the files behind the page (links that stay on this site), and the code."""
     files = "".join(f'<li><a href="{n}">{n}</a></li>' for n in FILES_LINKED)
     hubs = "".join(f'<li><a href="hubs/{escape(h["hub"])}.json">{escape(h["hub"])}</a></li>'
@@ -536,7 +552,8 @@ def footer(data: dict, commit: str | None) -> str:
     per_hub = f'<h3>One file per hub</h3><ul>{hubs}</ul>' if hubs else ""
     return ('<footer><div><h3>Where the numbers come from</h3>'
             '<p>BTS on-time data and Iowa Environmental Mesonet weather history trained the model. '
-            'Live NOAA METAR reports and FAA airport status feed it every 30 minutes.</p></div>'
+            'Live NOAA METAR reports and FAA airport status feed it every 30 minutes.</p>'
+            f'{reliability_note(quality)}</div>'
             f'<div><h3>The files behind this page</h3><ul>{files}</ul></div>'
             f'<div>{per_hub}<h3 style="margin-top:12px">Code</h3>'
             f'<p><a href="{REPO}">github.com/Amir-Mirkazemi/delay-radar</a>: code, tests and method.{build_note(commit)}</p></div>'
@@ -550,7 +567,7 @@ def build_note(commit: str | None) -> str:
     return f' Build <a href="{REPO}/commit/{commit}">{commit}</a>.'
 
 
-def render(data: dict, commit: str | None = None) -> str:
+def render(data: dict, commit: str | None = None, quality: dict | None = None) -> str:
     lm = data["live_model"]
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -596,6 +613,6 @@ def render(data: dict, commit: str | None = None) -> str:
 {_calibration(data["calibration"])}
 <p class="note">The predictions line up with reality{gap_words(data.get("calibration_gap"))}, so a 40% reading means about 4 in 10 such flights ran late. As a yes-or-no call, though, this weather-only model is only modestly better than guessing: {lm["accuracy"]}% correct against {lm["always_on_time"]}% for always guessing &ldquo;on time&rdquo; (AUC {lm["auc"]}). Use it as a risk gauge, not a verdict.</p>
 {_per_flight(data["per_flight"])}
-{footer(data, commit)}
+{footer(data, commit, quality)}
 </main></body></html>
 """
