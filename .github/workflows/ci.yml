@@ -42,3 +42,17 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt -r requirements-warehouse.txt -r requirements-api.txt python-hcl2
       - run: PYTHONPATH=src pytest -q tests/test_warehouse.py tests/test_api.py tests/test_infra.py tests/test_daily.py
+
+  coverage:
+    # Runs the whole suite with the optional packages installed, so the warehouse, API and Terraform tests count,
+    # and fails if the share of src/ the tests reach drops below the floor (88%; it is about 91% today).
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt -r requirements-warehouse.txt -r requirements-api.txt -r requirements-dev.txt python-hcl2
+      - run: PYTHONPATH=src pytest -q --cov=delay_radar --cov-report=term-missing:skip-covered --cov-fail-under=88

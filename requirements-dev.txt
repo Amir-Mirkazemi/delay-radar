@@ -1,0 +1,3 @@
+# Tools for working on the project (lint and coverage). Not needed to run it.
+ruff==0.17.6
+pytest-cov==7.1.0

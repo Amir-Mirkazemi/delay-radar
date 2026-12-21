@@ -3,8 +3,9 @@ PY ?= python
 export PYTHONPATH := src
 
 PYTHON312 ?= python3.12
+COVERAGE_MIN ?= 88
 
-.PHONY: help setup doctor install test lint check live-model live-compare what-if log-check log-drift log-compact export-log site site-check demo status slo runs api openapi warehouse warehouse-freshness warehouse-docs warehouse-tables serve freshness clean
+.PHONY: help setup doctor install test lint coverage check live-model live-compare what-if log-check log-drift log-compact export-log site site-check demo status slo runs api openapi warehouse warehouse-freshness warehouse-docs warehouse-tables serve freshness clean
 
 help:
 	@grep -E "^[a-z-]+:.*##" $(MAKEFILE_LIST) | awk -F":.*## " "{printf \"  %-12s %s\\n\", \$$1, \$$2}"
@@ -25,6 +26,9 @@ test:  ## Run the test suite
 
 lint:  ## Check for syntax errors and unused or undefined names (needs: pip install ruff)
 	$(PY) -m ruff check src tests dags
+
+coverage:  ## Run the tests and show which lines of src/ they never reach (needs requirements-dev.txt)
+	$(PY) -m pytest -q --cov=delay_radar --cov-report=term-missing:skip-covered --cov-fail-under=$(COVERAGE_MIN)
 
 check: lint test  ## Everything CI runs: lint, then the tests
 

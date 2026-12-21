@@ -38,3 +38,19 @@ def test_no_python_file_has_trailing_whitespace_or_a_missing_final_newline():
             bad.append(f"{path.name}: no final newline")
         bad += [f"{path.name}:{n}: trailing whitespace" for n, line in enumerate(text.splitlines(), 1) if line != line.rstrip()]
     assert bad == []
+
+
+def test_coverage_is_one_make_target_and_one_ci_job_with_the_same_floor():
+    make = (ROOT / "Makefile").read_text()
+    ci = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text())
+    floor = re.search(r"^COVERAGE_MIN \?= (\d+)", make, re.M).group(1)
+    step = " ".join(s.get("run", "") for s in ci["jobs"]["coverage"]["steps"])
+    assert f"--cov-fail-under={floor}" in step and "--cov=delay_radar" in step
+    assert "coverage" in re.search(r"^\.PHONY:.*$", make, re.M).group(0).split()
+
+
+def test_the_dev_requirements_are_pinned_and_ci_lints_with_the_same_ruff():
+    pins = dict(line.split("==") for line in (ROOT / "requirements-dev.txt").read_text().splitlines()
+                if line and not line.startswith("#"))
+    assert set(pins) == {"ruff", "pytest-cov"}
+    assert f"ruff=={pins['ruff']}" in (ROOT / ".github" / "workflows" / "ci.yml").read_text()
