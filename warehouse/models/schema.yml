@@ -1,133 +1,172 @@
 version: 2
-
 models:
-  - name: stg_prediction_log
-    description: One clean row per reading; damaged rows dropped, repeated readings keep the last copy.
-    columns:
-      - name: hub
-        tests: [not_null]
-      - name: direction
-        tests:
-          - accepted_values:
-              arguments:
-                values: [departure, arrival]
-      - name: risk
-        tests:
-          - not_null
-          - value_between:
-              arguments:
-                min_value: 0
-                max_value: 1
+- name: stg_prediction_log
+  description: One clean row per reading; damaged rows dropped, repeated readings keep the last copy.
+  columns:
+  - {name: logged_at_utc, description: When the run scored this reading (UTC).}
+  - name: hub
+    description: Three-letter airport code.
+    tests: [not_null]
+  - {name: airline, description: Airline name.}
+  - name: direction
+    description: departure or arrival.
     tests:
-      - unique_combination:
-          arguments:
-            columns: [logged_at_utc, hub, airline, direction]
-
-  - name: stg_airports
-    columns:
-      - name: hub
-        tests: [unique, not_null]
-
-  - name: stg_airlines
-    columns:
-      - name: hub
-        tests:
-          - not_null
-          - relationships:
-              arguments:
-                to: ref('stg_airports')
-                field: hub
-
-  - name: fct_hub_runs
-    description: One row per hub and run with the worst reading and its band.
-    columns:
-      - name: level
-        tests:
-          - accepted_values:
-              arguments:
-                values: [Low, Moderate, High]
-      - name: worst_pct
-        tests:
-          - value_between:
-              arguments:
-                min_value: 0
-                max_value: 100
-      - name: hour_utc
-        tests:
-          - value_between:
-              arguments:
-                min_value: 0
-                max_value: 23
+    - accepted_values:
+        arguments:
+          values: [departure, arrival]
+  - name: risk
+    description: Chance of a 15+ minute delay, from 0 to 1.
     tests:
-      - unique_combination:
-          arguments:
-            columns: [hub, logged_at_utc]
-
-  - name: mart_daily_hub
-    description: One row per UTC day and hub.
+    - not_null
+    - value_between:
+        arguments: {min_value: 0, max_value: 1}
+  tests:
+  - unique_combination:
+      arguments:
+        columns: [logged_at_utc, hub, airline, direction]
+- name: stg_airports
+  columns:
+  - name: hub
+    description: Three-letter airport code.
+    tests: [unique, not_null]
+  - {name: city, description: City the airport serves.}
+  - {name: lat, description: Latitude in degrees.}
+  - {name: lon, description: Longitude in degrees.}
+- name: stg_airlines
+  columns:
+  - {name: airline, description: Airline name.}
+  - name: hub
+    description: The airline's hub airport.
     tests:
-      - unique_combination:
-          arguments:
-            columns: [date_utc, hub]
-
-  - name: mart_hub_vs_usual
-    columns:
-      - name: word
-        tests:
-          - accepted_values:
-              arguments:
-                values: [higher than usual, about usual, lower than usual]
-      - name: days
-        tests:
-          - value_between:
-              arguments:
-                min_value: 3
-                max_value: 100000
-
-  - name: stg_source_checks
-    description: One typed row per call to the weather or FAA feed.
-    columns:
-      - name: source
-        tests:
-          - not_null
-          - accepted_values:
-              arguments:
-                values: [weather, faa]
-      - name: ok
-        tests: [not_null]
-      - name: seconds
-        tests:
-          - not_null
-          - value_between:
-              arguments:
-                min_value: 0
-                max_value: 100000
-
-  - name: stg_incidents
-    description: One typed row per time the data was unhealthy.
-    columns:
-      - name: opened_utc
-        tests: [not_null]
+    - not_null
+    - relationships:
+        arguments: {to: ref('stg_airports'), field: hub}
+  - {name: bts_code, description: Carrier code used in BTS on-time data.}
+- name: fct_hub_runs
+  description: One row per hub and run with the worst reading and its band.
+  columns:
+  - {name: hub, description: Three-letter airport code.}
+  - {name: city, description: City the airport serves.}
+  - {name: logged_at_utc, description: When the run scored the hub (UTC).}
+  - {name: date_utc, description: UTC calendar day of the run.}
+  - name: hour_utc
+    description: UTC hour of the run, 0 to 23.
     tests:
-      - unique_combination:
-          arguments:
-            columns: [opened_utc]
-
-  - name: mart_source_reliability
-    description: Per UTC day and feed, how many calls worked.
-    columns:
-      - name: uptime_pct
-        tests:
-          - not_null
-          - value_between:
-              arguments:
-                min_value: 0
-                max_value: 100
+    - value_between:
+        arguments: {min_value: 0, max_value: 23}
+  - name: worst_pct
+    description: The highest reading across the hub's airlines and directions, as a percent.
     tests:
-      - unique_combination:
-          arguments:
-            columns: [date_utc, source]
-
-  - name: mart_incidents
-    description: Every incident, newest first, with its length in minutes (empty while open).
-
+    - value_between:
+        arguments: {min_value: 0, max_value: 100}
+  - name: level
+    description: 'The band of worst_pct: Low, Moderate or High.'
+    tests:
+    - accepted_values:
+        arguments:
+          values: [Low, Moderate, High]
+  - {name: readings, description: How many readings the run produced for the hub.}
+  tests:
+  - unique_combination:
+      arguments:
+        columns: [hub, logged_at_utc]
+- name: mart_daily_hub
+  description: One row per UTC day and hub.
+  columns:
+  - {name: date_utc, description: UTC calendar day.}
+  - {name: hub, description: Three-letter airport code.}
+  - {name: runs, description: Distinct runs that day.}
+  - {name: readings, description: Readings that day.}
+  - {name: mean_pct, description: Average risk as a percent.}
+  - {name: max_pct, description: Highest risk as a percent.}
+  - {name: share_high_pct, description: 'Share of readings at or above the High band, as a percent.'}
+  tests:
+  - unique_combination:
+      arguments:
+        columns: [date_utc, hub]
+- name: mart_hub_vs_usual
+  columns:
+  - {name: hub, description: Three-letter airport code.}
+  - {name: now_pct, description: 'The hub''s newest worst reading, as a percent.'}
+  - {name: usual_pct, description: Median for the same UTC hour on earlier days.}
+  - name: days
+    description: How many earlier days the usual is based on.
+    tests:
+    - value_between:
+        arguments: {min_value: 3, max_value: 100000}
+  - {name: change, description: 'now_pct minus usual_pct, in points.'}
+  - name: word
+    description: higher than usual, about usual or lower than usual.
+    tests:
+    - accepted_values:
+        arguments:
+          values: [higher than usual, about usual, lower than usual]
+- name: stg_source_checks
+  description: One typed row per call to the weather or FAA feed.
+  columns:
+  - {name: logged_at_utc, description: When the call was made (UTC).}
+  - name: source
+    description: weather or faa.
+    tests:
+    - not_null
+    - accepted_values:
+        arguments:
+          values: [weather, faa]
+  - name: ok
+    description: True if the call returned usable data.
+    tests: [not_null]
+  - name: seconds
+    description: How long the call took.
+    tests:
+    - not_null
+    - value_between:
+        arguments: {min_value: 0, max_value: 100000}
+  - {name: error, description: A one-line reason when it failed.}
+- name: stg_incidents
+  description: One typed row per time the data was unhealthy.
+  columns:
+  - name: opened_utc
+    description: When the data first looked unhealthy.
+    tests: [not_null]
+  - {name: closed_utc, description: When it was healthy again; empty while open.}
+  - {name: minutes, description: How long it lasted; empty while open.}
+  - {name: problems, description: 'What was wrong, separated by semicolons.'}
+  tests:
+  - unique_combination:
+      arguments:
+        columns: [opened_utc]
+- name: mart_source_reliability
+  description: Per UTC day and feed, how many calls worked.
+  columns:
+  - {name: date_utc, description: UTC calendar day.}
+  - {name: source, description: weather or faa.}
+  - {name: checks, description: Calls made that day.}
+  - {name: ok_checks, description: Calls that worked.}
+  - name: uptime_pct
+    description: ok_checks as a percent of checks.
+    tests:
+    - not_null
+    - value_between:
+        arguments: {min_value: 0, max_value: 100}
+  - {name: slowest_seconds, description: The slowest call that day.}
+  - {name: last_failure_utc, description: 'The latest failed call that day, if any.'}
+  tests:
+  - unique_combination:
+      arguments:
+        columns: [date_utc, source]
+- name: mart_incidents
+  description: Every incident, newest first, with its length in minutes (empty while open).
+  columns:
+  - {name: opened_utc, description: When the data first looked unhealthy.}
+  - {name: closed_utc, description: When it was healthy again; empty while open.}
+  - {name: minutes, description: How long it lasted; empty while open.}
+  - {name: is_open, description: True while the incident has not closed.}
+  - {name: problems, description: 'What was wrong, separated by semicolons.'}
+- name: int_hub_runs
+  description: A hub's worst reading in each run; the step between the log and the hub tables.
+  columns:
+  - {name: hub, description: Three-letter airport code.}
+  - {name: logged_at_utc, description: When the run scored the hub (UTC).}
+  - {name: worst_risk, description: The highest risk across the hub's readings, from 0 to 1.}
+  - {name: worst_pct, description: worst_risk as a whole percent.}
+  - {name: readings, description: How many readings the run produced for the hub.}

@@ -25,6 +25,12 @@ def test_every_model_the_doc_lists_exists_and_is_described_in_schema_yml():
     assert listed >= set(wd.descriptions()), "schema.yml describes a model that has no .sql file"
 
 
+def test_every_column_of_every_model_is_described():
+    empty = [line.split("|")[1].strip() for line in wd.OUT.read_text().splitlines()
+             if line.startswith("| `") and line.rstrip().endswith("|  |")]
+    assert empty == [], f"columns without a description in warehouse/models/schema.yml: {empty}"
+
+
 def test_the_render_is_plain_text_and_stable():
     text = wd.render({"staging": ["a"], "intermediate": [], "marts": []}, {"a": {"description": "x\n  y", "columns": [{"name": "c", "tests": ["t"], "description": "has | pipe"}]}},
                      {"a": [("c", "VARCHAR"), ("d", "DOUBLE")]})
