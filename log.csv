@@ -479,3 +479,13 @@ logged_at_utc,hub,airline,direction,local_date,local_hour,risk,faa_program
 2026-12-22T16:40:54Z,LAS,Southwest,arrival,2026-12-22,8,0.129,False
 2026-12-22T16:40:54Z,SEA,Alaska,departure,2026-12-22,8,0.198,False
 2026-12-22T16:40:54Z,SEA,Alaska,arrival,2026-12-22,8,0.171,False
+2026-12-22T21:54:18Z,ATL,Delta,departure,2026-12-22,16,0.135,False
+2026-12-22T21:54:18Z,ATL,Delta,arrival,2026-12-22,16,0.094,False
+2026-12-22T21:54:18Z,DFW,American,departure,2026-12-22,15,0.258,False
+2026-12-22T21:54:18Z,DFW,American,arrival,2026-12-22,15,0.159,False
+2026-12-22T21:54:18Z,IAH,United,departure,2026-12-22,15,0.541,True
+2026-12-22T21:54:18Z,IAH,United,arrival,2026-12-22,15,0.411,True
+2026-12-22T21:54:18Z,LAS,Southwest,departure,2026-12-22,13,0.477,False
+2026-12-22T21:54:18Z,LAS,Southwest,arrival,2026-12-22,13,0.337,False
+2026-12-22T21:54:18Z,SEA,Alaska,departure,2026-12-22,13,0.291,False
+2026-12-22T21:54:18Z,SEA,Alaska,arrival,2026-12-22,13,0.224,False
