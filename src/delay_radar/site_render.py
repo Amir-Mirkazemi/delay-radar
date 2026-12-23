@@ -134,6 +134,8 @@ border-radius:99px;background:var(--panel);color:var(--muted);font-size:.82rem}
 .strips{margin:16px 0 6px;padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
 .strip{display:grid;grid-template-columns:48px 1fr 84px;gap:10px;align-items:center;margin:4px 0}
 .hub2{color:var(--accent);font:800 .9rem ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.hub2 a{color:inherit;text-decoration:none;border-bottom:1px solid transparent}
+.hub2 a:hover,.hub2 a:focus-visible{border-bottom-color:currentColor}
 .peak{font-size:.78rem;color:var(--muted);text-align:right;white-space:nowrap}
 @media(max-width:480px){.strip{grid-template-columns:48px 1fr}.peak{grid-column:2;text-align:left}}
 .cells{display:grid;grid-template-columns:repeat(24,1fr);gap:3px}
@@ -345,7 +347,7 @@ def day_peak(hours: list[dict]) -> str:
     return f"peak {int(best[0])}% at {best[1][11:13]}:00"
 
 
-def day_strips(strips: list[dict] | None) -> str:
+def day_strips(strips: list[dict] | None, pages: dict | None = None) -> str:
     """A row of 24 hour-cells per hub, colored by the worst risk that hour. Left out with no history."""
     if not strips:
         return ""
@@ -360,8 +362,8 @@ def day_strips(strips: list[dict] | None) -> str:
                 cells += f'<i class="{escape(h["level"])}" title="{hh}:00 UTC: {int(h["pct"])}%"></i>'
         label = (f'{st["airline"]} at {st["hub"]}: highest reading in the last 24 hours {max(known)}%, '
                  f'lowest hourly peak {min(known)}%')
-        rows += (f'<div class="strip" role="img" aria-label="{escape(label)}"><span class="hub2">'
-                 f'{escape(st["hub"])}</span><span class="cells">{cells}</span>'
+        rows += (f'<div class="strip"><span class="hub2">{hub_link(st["hub"], pages)}</span>'
+                 f'<span class="cells" role="img" aria-label="{escape(label)}">{cells}</span>'
                  f'<span class="peak">{day_peak(st["hours"])}</span></div>')
     return ('<h2 id="day">The last 24 hours</h2><p>Each square is one hour, oldest on the left. The color is the '
             'worst departure or arrival risk logged in that hour.</p>'
@@ -763,7 +765,7 @@ def render(data: dict, commit: str | None = None, quality: dict | None = None) -
 {_missing(data.get("missing", []))}
 <p class="note" style="margin-top:12px">Updated {escape(data["generated_at_utc"])} (UTC). Each number is for a typical flight of that airline at that hub this hour, not for a specific flight number.</p>
 
-{day_strips(data.get("day_strip"))}
+{day_strips(data.get("day_strip"), {h["hub"]: h["city"] for h in data.get("hubs") or []})}
 {week_section(data.get("week"), {h["hub"]: h["city"] for h in data.get("hubs") or []})}
 {what_if(data.get("scenarios"))}
 {reacts_section(data.get("sensitivity"))}

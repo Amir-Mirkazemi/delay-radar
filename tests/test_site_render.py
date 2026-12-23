@@ -753,3 +753,17 @@ def test_the_questions_are_on_the_page_and_in_the_nav_even_with_no_other_section
     assert 'id="faq"' in sr.render(base) and 'href="#faq"' in sr.nav(base)
     empty = sd.assemble(scored().iloc[0:0], AIRLINES, LIVE, PIPE, "t")
     assert 'href="#faq"' in sr.nav(empty)
+
+
+def _strips():
+    hours = [{"start_utc": f"2026-12-08T{h:02d}:00Z", "pct": 10 + h, "level": "Low"} for h in range(24)]
+    return [{"hub": "ATL", "airline": "Delta", "hours": hours}]
+
+
+def test_a_strip_label_links_to_the_hub_page_and_the_image_role_stays_on_the_cells_only():
+    out = sr.day_strips(_strips(), {"ATL": "Atlanta"})
+    assert '<span class="hub2"><a href="hubs/ATL.html"' in out
+    assert out.count('role="img"') == 1 and '<span class="cells" role="img" aria-label="Delta at ATL:' in out
+    link_end = out.index("</a>")
+    assert link_end < out.index('role="img"')                    # the link is not inside the image
+    assert '<span class="hub2">ATL</span>' in sr.day_strips(_strips())
