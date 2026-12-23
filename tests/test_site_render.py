@@ -50,7 +50,7 @@ def test_page_is_self_contained():
     assert urls == [sr.REPO]               # only the link back to the repo, nothing loaded
     assert "@import" not in h
     # the inline icon, plus two alternates that are files on this same site
-    assert re.findall(r'<link[^>]*href="([^"]+)"', h) == [sr.FAVICON, "feed.xml", "data.json"]
+    assert re.findall(r'<link[^>]*href="([^"]+)"', h) == [sr.FAVICON, "manifest.webmanifest", "feed.xml", "data.json"]
 
 
 def test_page_has_a_favicon_and_link_preview_tags():
@@ -633,3 +633,18 @@ def test_the_feed_escapes_text_and_names_a_fallback_title():
     content = feed.find(ATOM + "entry").find(ATOM + "content").text
     assert "<b>x</b>" not in content and "&lt;b&gt;x&lt;/b&gt; &amp; y" in content
     assert _feed(outlook=None).find(ATOM + "entry").find(ATOM + "title").text == "Delay Radar update"
+
+
+def test_the_manifest_names_the_app_and_points_at_a_real_icon_file():
+    import json as _json
+    m = _json.loads(sr.render_manifest())
+    assert m["name"] == "Delay Radar" and m["display"] == "standalone" and m["start_url"] == "."
+    assert m["icons"][0]["src"] == "icon.svg" and m["icons"][0]["type"] == "image/svg+xml"
+    assert m["theme_color"] == sr.THEME_DARK
+
+
+def test_the_icon_file_is_the_same_radar_as_the_inline_favicon():
+    import xml.etree.ElementTree as ET
+    root = ET.fromstring(sr.ICON_SVG)
+    assert root.tag.endswith("svg") and root.get("viewBox") == "0 0 32 32"
+    assert len(list(root)) == 4                      # the rounded square, the ring, the sweep and the centre

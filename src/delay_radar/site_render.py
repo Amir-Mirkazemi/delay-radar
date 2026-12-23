@@ -1,7 +1,9 @@
 """Render the live page as ONE self-contained HTML file (inline CSS, no scripts, no external
 requests), so it deploys anywhere and cannot break because a CDN is down."""
 import hashlib
+import json
 from html import escape
+from urllib.parse import unquote
 
 from delay_radar import site_visuals as sv
 
@@ -16,6 +18,19 @@ FAVICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox
            "%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%2343d9a0' stroke-width='2'/%3E"
            "%3Cpath d='M16 16 L25 11' stroke='%235aa9ff' stroke-width='2.5' stroke-linecap='round'/%3E"
            "%3Ccircle cx='16' cy='16' r='2' fill='%23eaf0fa'/%3E%3C/svg%3E")
+
+ICON_SVG = unquote(FAVICON.split(",", 1)[1])     # the same radar icon, as a file the app manifest can point to
+THEME_DARK, THEME_LIGHT = "#0a1220", "#eef2f9"
+
+
+def render_manifest() -> str:
+    """A web app manifest, so a phone can add the board to the home screen with its own icon and colors."""
+    return json.dumps({"name": "Delay Radar", "short_name": "Delay Radar", "description": DESCRIPTION,
+                       "start_url": ".", "scope": ".", "display": "standalone",
+                       "background_color": THEME_DARK, "theme_color": THEME_DARK,
+                       "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]},
+                      indent=1) + "\n"
+
 
 CSS = """
 :root{--bg:#0a1220;--panel:#111c30;--raised:#172540;--line:#2a3d63;--text:#eaf0fa;--muted:#9fb0cc;
@@ -629,6 +644,7 @@ def render(data: dict, commit: str | None = None, quality: dict | None = None) -
 <meta property="og:url" content="{SITE}">
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="{FAVICON}">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="alternate" type="application/atom+xml" title="Delay Radar: band changes" href="feed.xml">
 <link rel="alternate" type="application/json" title="Today's readings" href="data.json">
 <style>{CSS}</style></head>

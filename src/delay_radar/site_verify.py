@@ -15,8 +15,8 @@ from pathlib import Path
 from delay_radar.site_build import OUT
 
 JSON_FILES = ("data.json", "history.json", "status.json", "quality.json", "badge.json", "quality-badge.json")
-XML_FILES = ("sitemap.xml", "feed.xml")
-REQUIRED = JSON_FILES + XML_FILES + ("index.html", "404.html", "data.csv", "robots.txt")
+XML_FILES = ("sitemap.xml", "feed.xml", "icon.svg")
+REQUIRED = JSON_FILES + XML_FILES + ("index.html", "404.html", "data.csv", "robots.txt", "manifest.webmanifest")
 FETCHING = {"script": "src", "img": "src", "link": "href", "iframe": "src", "source": "src",
             "video": "src", "audio": "src", "embed": "src", "object": "data"}
 
@@ -78,7 +78,7 @@ def check_page(html: str, folder: Path | None = None) -> list[str]:
 def problems(folder: Path = OUT) -> list[str]:
     out = [f"{n} is missing" for n in REQUIRED if not (folder / n).is_file()]
     hubs = sorted((folder / "hubs").glob("*.json")) if (folder / "hubs").is_dir() else []
-    for name in JSON_FILES + tuple(f"hubs/{h.name}" for h in hubs):
+    for name in JSON_FILES + ("manifest.webmanifest",) + tuple(f"hubs/{h.name}" for h in hubs):
         f = folder / name
         if f.is_file():
             try:

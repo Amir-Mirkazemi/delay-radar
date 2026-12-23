@@ -9,7 +9,7 @@ GOOD = ('<html lang="en"><head><title>t</title></head><body><nav><a href="#a">A<
 
 def site(tmp_path, html=GOOD):
     for n in v.REQUIRED:
-        (tmp_path / n).write_text("{}" if n.endswith(".json") else "<a/>" if n in v.XML_FILES else "x")
+        (tmp_path / n).write_text("{}" if n.endswith((".json", ".webmanifest")) else "<a/>" if n in v.XML_FILES else "x")
     (tmp_path / "index.html").write_text(html)
     return tmp_path
 
