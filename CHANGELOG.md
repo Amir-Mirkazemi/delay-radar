@@ -2,6 +2,25 @@
 
 Notable changes, newest first. Dates are when the change was made.
 
+## 2026-12-22: a page for every hub, a week view, a feed and a bigger API
+
+**The site**
+- Every hub has its own page (`hubs/ATL.html` and so on): its readings and weather, whether it is higher than usual, the last 24 hours with a table of every reading, its week, the what-if answers and the other hubs. The board, the map, the strips and the footer link to them. Still one file each, no scripts, no outside requests (decision 10).
+- The board opens with one plain sentence about which hubs are in the worst band, and ends with six short questions and answers.
+- A new "last 7 days" table (average, peak, time in the high band, calmest and busiest UTC hour per hub) from the page's own log; it appears once the log has two days (decision 11).
+- New published files: `feed.xml` (an Atom item when a hub changes band), `manifest.webmanifest` and `icon.svg` (add to a phone's home screen), `security.txt`. The sitemap lists every hub page and the not-found page links to each hub. `docs/site-files.md` lists every file.
+- Windows high-contrast mode and the more-contrast setting are handled; the section you jump to flashes briefly unless motion is reduced.
+
+**API and tools**
+- New: `/v1/summary`, `/v1/hubs?level=`, `/v1/hubs/{hub}/readings`, `/v1/hubs/{hub}/week` and `/v1/version`. Answers carry an `ETag` (and a 304 on a repeat request) and an `X-Request-ID`; browser access is opt-in with `DELAY_RADAR_CORS_ORIGINS`.
+- `make digest` prints the board as plain text. The Actions run summary opens with the outlook sentence.
+- `data.json` gains `outlook` and `week`; each hub file gains `week` and a one-line `summary`.
+
+**Checks**
+- The site check also covers each hub page, the feed, the manifest and the icon, and says how many hub pages it saw. A build of everything switched on is tested end to end, and the hub pages, outlook and feed are tested on forty seeded random boards.
+- The sample site (`make demo`) carries its "Sample data" banner on every page it writes, hub pages included, and builds the week too. The coverage floor is now 90%.
+- The model itself is unchanged. Nothing here claims it predicts better. The new pages, the feed and the week appear on the live site after the next scheduled build.
+
 ## 2026-12-20: a failed run, and the tools to see the next one coming
 
 **Reliability**
