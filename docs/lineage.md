@@ -12,6 +12,8 @@ this says where to start looking. The shape of each file is in `docs/data-files.
 | `scenarios` | The saved model, asked about made-up weather | `src/delay_radar/scenarios.py` |
 | `sensitivity` | The saved model, one weather input changed at a time | `src/delay_radar/sensitivity.py` |
 | `usual` | The whole prediction log, same UTC hour on earlier days | `src/delay_radar/usual.py` |
+| `week` | The last seven days of the prediction log: each hub's average, peak, time spent high and calmest and busiest hours | `src/delay_radar/weekly.py` |
+| `outlook` | The hubs in `hubs`, worded as one sentence about the worst band present | `src/delay_radar/site_data.py` |
 | `live_model`, `calibration`, `calibration_gap` | `models/live.json`, saved when the model was last trained on past flights | `src/delay_radar/live_model.py` |
 | `per_flight` | `models/latest.json`, saved by the monthly retrain | `src/delay_radar/retrain.py` |
 | `bands` | Fixed lines at 15% and 30% | `src/delay_radar/site_data.py` |
@@ -27,7 +29,9 @@ from the saved files above.
 | `history.json` | The last 24 hours of the prediction log (`src/delay_radar/site_data.py`) |
 | `status.json` | The assembled data plus why any hub was skipped and the build's commit |
 | `quality.json` | The log check, the drift check and the model checksum (`src/delay_radar/health.py`) |
-| `hubs/<HUB>.json` | Pieces of `data.json` and `history.json` for one hub (`src/delay_radar/site_data.py`) |
+| `hubs/<HUB>.json` | Pieces of `data.json` and `history.json` for one hub, plus a one-line summary (`src/delay_radar/site_data.py`) |
+| `hubs/<HUB>.html` | The same hub as a page, rendered from `hubs/<HUB>.json` and `data.json` (`src/delay_radar/site_hub.py`) |
+| `feed.xml` | The outlook sentence and each hub's worst reading, one entry per band pattern (`src/delay_radar/site_render.py`) |
 | `data.csv`, `badge.json` | The board in other shapes |
 | `quality-badge.json` | `quality.json` as a shields.io badge (`src/delay_radar/health.py`) |
 
