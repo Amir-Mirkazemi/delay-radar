@@ -690,7 +690,7 @@ def render(data: dict, commit: str | None = None, quality: dict | None = None) -
 </header>
 {network_summary(data.get("network"))}
 {usual_line(data.get("usual"))}
-{sv.hub_map(data.get("hubs"))}
+{sv.hub_map(data.get("hubs"), linked=True)}
 {_board(data["board"], data.get("conditions"), {h["hub"]: h["city"] for h in data.get("hubs") or []})}
 {_legend(data.get("bands"))}
 {_missing(data.get("missing", []))}

@@ -58,6 +58,7 @@ background:var(--panel);border-radius:10px;padding:4px 10px}
 .map .code{fill:var(--text);font:700 14px ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 .map .pct{fill:var(--muted);font:13px system-ui,sans-serif}
 @media (max-width:560px){.map .code{font-size:23px}.map .pct{font-size:21px}}
+.map a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
 .map figcaption{color:var(--muted);font-size:.85rem;text-align:center;margin-top:8px;background:var(--panel);border-radius:8px;padding:4px 10px}
 """
 
@@ -73,8 +74,9 @@ def pin_mark(level: str, x: float, y: float) -> str:
     return ""
 
 
-def hub_map(hubs: list[dict] | None) -> str:
-    """The lower 48 with one pin per hub, colored by that hub's worst reading. Left out with no hubs."""
+def hub_map(hubs: list[dict] | None, linked: bool = False) -> str:
+    """The lower 48 with one pin per hub, colored by that hub's worst reading. Left out with no hubs.
+    With `linked`, each pin is a link to hubs/<HUB>.html."""
     if not hubs:
         return ""
     pins, said = "", []
@@ -83,13 +85,15 @@ def hub_map(hubs: list[dict] | None) -> str:
         lv, pct = escape(h["level"]), int(h["pct"])
         text = f'{h["city"]} ({h["hub"]}): worst reading {pct}%, {h["level"]}'
         said.append(f'{h["city"]} {pct}% {h["level"]}')
-        pins += (f'<g class="pin {lv}"><title>{escape(text)}</title>'
+        pins += ((f'<a href="hubs/{escape(h["hub"])}.html">' if linked else "") +
+                 f'<g class="pin {lv}"><title>{escape(text)}</title>'
                  f'<circle class="ring" cx="{x}" cy="{y}" r="9"/><circle class="dot" cx="{x}" cy="{y}" r="8"/>'
                  f'{pin_mark(h["level"], x, y)}'
                  f'<text class="lbl" x="{x + 14}" y="{y + 5}"><tspan class="code">{escape(h["hub"])}</tspan>'
-                 f'<tspan class="pct" dx="6">{pct}%</tspan></text></g>')
+                 f'<tspan class="pct" dx="6">{pct}%</tspan></text></g>' + ("</a>" if linked else ""))
     label = "Map of the hubs, worst reading at each: " + "; ".join(said)
-    return (f'<figure class="map"><svg viewBox="0 0 {us_map.WIDTH} {us_map.HEIGHT}" role="img" '
+    role = "group" if linked else "img"          # an image hides its children, and a link must stay reachable
+    return (f'<figure class="map"><svg viewBox="0 0 {us_map.WIDTH} {us_map.HEIGHT}" role="{role}" '
             f'aria-label="{escape(label)}"><path class="land" d="{us_map.outline_path()}"/>{pins}</svg>'
             f'<figcaption>Each pin shows the worst departure or arrival reading at that hub right now. A bar inside a pin means Moderate; an exclamation mark means High.</figcaption>'
             f'</figure>')

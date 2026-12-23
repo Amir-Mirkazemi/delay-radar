@@ -229,3 +229,17 @@ def test_each_radar_dot_has_a_hover_title_with_its_reading():
     html = sv.radar(hubs, {"average_pct": 29, "level": "Moderate"})
     assert "<title>ATL: worst reading 18% (Moderate)</title>" in html
     assert "<title>SEA: worst reading 41% (High)</title>" in html
+
+
+def _hubs_for_map():
+    return [{"hub": "ATL", "city": "Atlanta", "lat": 33.64, "lon": -84.43, "pct": 12, "level": "Low"},
+            {"hub": "SEA", "city": "Seattle", "lat": 47.45, "lon": -122.31, "pct": 34, "level": "High"}]
+
+
+def test_map_pins_link_to_hub_pages_when_asked_and_keep_the_group_role():
+    from delay_radar import site_visuals as sv
+    linked = sv.hub_map(_hubs_for_map(), linked=True)
+    assert linked.count('<a href="hubs/') == 2 and '<a href="hubs/SEA.html"><g class="pin High">' in linked
+    assert 'role="group"' in linked and 'role="img"' not in linked
+    plain = sv.hub_map(_hubs_for_map())
+    assert "<a " not in plain and 'role="img"' in plain
