@@ -51,6 +51,9 @@ p{margin:0 0 12px;max-width:68ch}
 background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);font-size:.88rem}
 .nav b{margin-right:auto;letter-spacing:-.01em}.nav a{color:var(--muted);text-decoration:none}.nav a:hover,.nav a:focus-visible{color:var(--text);text-decoration:underline}
 html{scroll-behavior:smooth;scroll-padding-top:64px}
+h2:target{animation:flash 1.6s ease-out}
+@keyframes flash{from{background:color-mix(in srgb,var(--accent) 22%,transparent)}to{background:transparent}}
+@media (prefers-reduced-motion:reduce){h2:target{animation:none}}
 a:focus-visible,summary:focus-visible,.scroll:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 .top{display:grid;grid-template-columns:1.15fr .85fr;gap:24px 40px;align-items:center;margin-bottom:8px}

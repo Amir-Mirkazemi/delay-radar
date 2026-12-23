@@ -28,3 +28,8 @@ def test_more_contrast_uses_the_full_text_color_for_secondary_text_and_borders()
 def test_the_new_blocks_do_not_disturb_the_color_scheme_split_the_contrast_tests_rely_on():
     assert sr.CSS.count("@media (prefers-color-scheme:light)") == 1
     assert "--bg:#fff" in re.search(r"@media print\{(.*?)\}\}", sr.CSS, re.S).group(1)       # the first print block is still the page's
+
+
+def test_a_section_you_jump_to_flashes_briefly_and_not_for_people_who_ask_for_less_motion():
+    assert "h2:target{animation:flash" in sr.CSS
+    assert "@media (prefers-reduced-motion:reduce){h2:target{animation:none}}" in sr.CSS
