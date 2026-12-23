@@ -767,3 +767,10 @@ def test_a_strip_label_links_to_the_hub_page_and_the_image_role_stays_on_the_cel
     link_end = out.index("</a>")
     assert link_end < out.index('role="img"')                    # the link is not inside the image
     assert '<span class="hub2">ATL</span>' in sr.day_strips(_strips())
+
+
+def test_a_usual_chip_links_to_its_hub_page_only_when_asked():
+    rows = [{"hub": "ATL", "usual_pct": 12, "days": 5, "change": 8, "word": "higher than usual"}]
+    linked = sr.usual_line(rows, {"ATL": "Atlanta"})
+    assert '<b><a href="hubs/ATL.html" aria-label="Atlanta (ATL) hub page">ATL</a></b> higher than usual' in linked
+    assert "<a " not in sr.usual_line(rows) and "<b>ATL</b> higher than usual" in sr.usual_line(rows)
