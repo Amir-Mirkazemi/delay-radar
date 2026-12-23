@@ -559,7 +559,7 @@ def test_footer_links_each_published_file_and_each_hub_file_on_this_site():
 
 
 def test_footer_without_hubs_has_no_per_hub_list():
-    assert "One file per hub" not in sr.footer({"hubs": []}, "abc1234")
+    assert "One page and one file per hub" not in sr.footer({"hubs": []}, "abc1234")
 
 
 def test_the_footer_reports_feed_reliability_and_the_freshness_objective_when_known():
@@ -683,3 +683,10 @@ def test_a_hub_code_links_to_its_page_only_when_the_page_exists():
 def test_the_hub_link_names_the_city_for_screen_readers_and_escapes_it():
     out = sr.hub_link("ATL", {"ATL": 'A"<b>'})
     assert 'aria-label="A&quot;&lt;b&gt; (ATL) hub page"' in out
+
+
+def test_the_footer_links_each_hub_page_and_its_json_file():
+    d = {"hubs": [{"hub": "ATL", "city": "Atlanta"}, {"hub": "SEA", "city": "Seattle"}]}
+    out = sr.footer(d, None)
+    assert '<a href="hubs/ATL.html">ATL</a> (<a href="hubs/ATL.json">json</a>)' in out
+    assert '<a href="hubs/SEA.html">SEA</a>' in out and "One page and one file per hub" in out

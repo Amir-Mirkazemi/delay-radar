@@ -635,9 +635,9 @@ def reliability_note(quality: dict | None) -> str:
 def footer(data: dict, commit: str | None, quality: dict | None = None) -> str:
     """Where the numbers come from, the files behind the page (links that stay on this site), and the code."""
     files = "".join(f'<li><a href="{n}">{n}</a></li>' for n in FILES_LINKED)
-    hubs = "".join(f'<li><a href="hubs/{escape(h["hub"])}.json">{escape(h["hub"])}</a></li>'
-                   for h in data.get("hubs") or [])
-    per_hub = f'<h3>One file per hub</h3><ul>{hubs}</ul>' if hubs else ""
+    hubs = "".join(f'<li><a href="hubs/{escape(h["hub"])}.html">{escape(h["hub"])}</a> '
+                   f'(<a href="hubs/{escape(h["hub"])}.json">json</a>)</li>' for h in data.get("hubs") or [])
+    per_hub = f'<h3>One page and one file per hub</h3><ul>{hubs}</ul>' if hubs else ""
     return ('<footer><div><h3>Where the numbers come from</h3>'
             '<p>BTS on-time data and Iowa Environmental Mesonet weather history trained the model. '
             'Live NOAA METAR reports and FAA airport status feed it every 30 minutes.</p>'
