@@ -161,6 +161,14 @@ td.n{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 a{color:var(--link)}
 .skip{position:absolute;left:-999px;top:8px;background:var(--panel);color:var(--text);padding:8px 14px;border-radius:6px;z-index:1}
 .skip:focus{left:8px}
+@media (forced-colors:active){
+.bar i,.cells i,.acc .track i,.legend li:before,.cat:before,.reli circle{forced-color-adjust:none}
+.bar,.cells i,.acc .track{border:1px solid CanvasText}
+.row,.board,.strips,.scroll,.summary{border-color:CanvasText}}
+@media (prefers-contrast:more){
+.sub,.note,.lede,.wx,.peak,.legend,th,.summary .avg span{color:var(--text)}
+.board,.strips,.scroll,.summary,.callout,.usual li,.live{border-color:var(--text)}
+.bar,.cells i.none{outline:1px solid var(--text)}}
 footer{margin-top:56px;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);padding-top:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:24px}
 footer h3{margin:0 0 8px;font-size:.9rem;color:var(--text)}footer p{margin:0 0 6px}footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px}
 footer .fine{grid-column:1/-1;border-top:1px solid var(--line);padding-top:14px}
