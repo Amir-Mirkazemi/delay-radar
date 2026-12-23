@@ -489,6 +489,26 @@
     "/v1/hubs": {
       "get": {
         "operationId": "hubs_v1_hubs_get",
+        "parameters": [
+          {
+            "description": "Only hubs in this band: Low, Moderate or High (any case)",
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only hubs in this band: Low, Moderate or High (any case)",
+              "title": "Level"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -499,6 +519,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "summary": "Every hub's worst reading right now",

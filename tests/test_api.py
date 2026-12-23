@@ -168,3 +168,16 @@ def test_the_container_and_the_terraform_probe_use_livez_not_health():
     assert "/livez" in (ROOT / "docker" / "api.Dockerfile").read_text()
     tf = (ROOT / "infra" / "gcp" / "main.tf").read_text()
     assert tf.count('path = "/livez"') == 2 and "/health" not in tf
+
+
+def test_hubs_can_be_filtered_by_band_in_any_case(client):
+    assert [h["hub"] for h in client.get("/v1/hubs?level=Moderate").json()["hubs"]] == ["ATL"]
+    assert [h["hub"] for h in client.get("/v1/hubs?level=low").json()["hubs"]] == ["SEA"]
+    assert client.get("/v1/hubs?level=HIGH").json()["hubs"] == []
+    assert len(client.get("/v1/hubs").json()["hubs"]) == 2
+
+
+def test_an_unknown_band_is_a_422_that_names_the_choices(client):
+    r = client.get("/v1/hubs?level=severe")
+    assert r.status_code == 422 and "Low, Moderate or High" in r.json()["detail"]
+    assert r.headers["cache-control"] == "no-store"

@@ -40,6 +40,9 @@ class HubList(BaseModel):
     hubs: list[HubSummary]
 
 
+LEVELS = ("Low", "Moderate", "High")
+
+
 class Health(BaseModel):
     ok: bool
     problems: list[str]
@@ -177,10 +180,16 @@ def health():
 
 
 @app.get("/v1/hubs", response_model=HubList, tags=["risk"], summary="Every hub's worst reading right now")
-def hubs():
+def hubs(level: str | None = Query(None, description="Only hubs in this band: Low, Moderate or High (any case)")):
+    wanted = None
+    if level is not None:
+        wanted = level.strip().capitalize()
+        if wanted not in LEVELS:
+            raise HTTPException(422, "level must be Low, Moderate or High.")
     data = fetch("data.json")
     return {"generated_at_utc": data["generated_at_utc"],
-            "hubs": [{k: h[k] for k in ("hub", "city", "pct", "level")} for h in data["hubs"]]}
+            "hubs": [{k: h[k] for k in ("hub", "city", "pct", "level")} for h in data["hubs"]
+                     if wanted is None or h["level"] == wanted]}
 
 
 @app.get("/v1/hubs/{hub}", tags=["risk"], summary="One hub: its airlines, what-if answers, usual comparison and 24 hours")
