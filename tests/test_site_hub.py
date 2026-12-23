@@ -116,3 +116,22 @@ def test_links_go_up_one_folder_to_the_board_and_the_files_beside_it():
 
 def test_the_page_stays_small():
     assert len(page().encode()) < 60_000
+
+
+WEEK = {"days": 6, "runs": 288, "mean_pct": 11, "max_pct": 40, "share_high_pct": 4,
+        "calmest_hour_utc": 3, "busiest_hour_utc": 18}
+
+
+def test_the_hub_page_says_how_the_week_went_when_there_is_data():
+    data, docs = build_data()
+    html = sh.render(data, {**docs["hubs/ATL.json"], "week": WEEK})
+    assert "Over 6 days of readings, Atlanta averaged <b>11%</b>, peaked at <b>40%</b>" in html
+    assert "spent <b>4%</b> of runs in the high band" in html
+    assert "calmest around 03:00 UTC and busiest around 18:00 UTC" in html
+    assert problems(html) == []
+
+
+def test_the_hub_page_has_no_week_section_without_data_and_says_day_for_one():
+    data, docs = build_data()
+    assert 'id="week"' not in sh.render(data, {**docs["hubs/ATL.json"], "week": None})
+    assert "Over 1 day of" in sh.render(data, {**docs["hubs/ATL.json"], "week": {**WEEK, "days": 1}})

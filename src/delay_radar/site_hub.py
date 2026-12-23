@@ -72,6 +72,19 @@ def readings_table(doc: dict) -> str:
     return f'<details class="readings"><summary>Show every reading ({total})</summary>{tables}</details>'
 
 
+def week_note(doc: dict) -> str:
+    """The seven-day numbers for this hub in two plain sentences. Left out while the log is too young."""
+    w = doc.get("week")
+    if not w:
+        return ""
+    hh = sr._hh
+    return (f'<h2 id="week">The last 7 days</h2><p>Over {int(w["days"])} {"day" if w["days"] == 1 else "days"} of '
+            f'readings, {escape(doc["city"])} averaged <b>{int(w["mean_pct"])}%</b>, peaked at <b>{int(w["max_pct"])}%</b> '
+            f'and spent <b>{int(w["share_high_pct"])}%</b> of runs in the high band.</p>'
+            f'<p>It tends to be calmest around {hh(w["calmest_hour_utc"])} and busiest around {hh(w["busiest_hour_utc"])} '
+            '(the median reading at that hour).</p>')
+
+
 def usual_for(doc: dict) -> str:
     u = doc.get("usual")
     return sr.usual_line([{"hub": doc["hub"], **u}]) if u else ""
@@ -116,6 +129,7 @@ def render(data: dict, doc: dict, commit: str | None = None) -> str:
 <p class="note" style="margin-top:12px">Each number is for a typical flight of that airline at {escape(city)} this hour, not for a specific flight number.</p>
 {sr.day_strips(strips)}
 {readings_table(doc)}
+{week_note(doc)}
 {sr.what_if(scen)}
 <footer><div><h2>This hub&rsquo;s files</h2><ul><li><a href="{escape(hub)}.json">{escape(hub)}.json</a></li>
 <li><a href="../history.json">history.json</a></li></ul></div>
