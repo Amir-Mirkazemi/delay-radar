@@ -98,6 +98,9 @@ border-radius:99px;background:var(--panel);color:var(--muted);font-size:.82rem}
 .reli .axis{stroke:var(--line);stroke-width:1.5}
 .reli circle{fill:var(--link);fill-opacity:.8;stroke:var(--bg);stroke-width:1}
 .reli .tick{fill:var(--muted);font:11px system-ui,sans-serif}
+.faq details{border-bottom:1px solid var(--line);padding:2px 0}
+.faq summary{cursor:pointer;padding:10px 0;font-weight:600}
+.faq details p{margin:0 0 12px;color:var(--muted)}
 .reli-table summary{cursor:pointer;color:var(--link);margin:4px 0 8px}
 .acc{margin:18px 0;padding:0;max-width:520px}
 .acc figcaption{color:var(--muted);font-size:.88rem;margin-bottom:6px}
@@ -518,6 +521,32 @@ def _per_flight(p: dict | None) -> str:
               "forecasts possible.</p>")
 
 
+def faq(bands: dict | None) -> str:
+    """Six short questions a first-time reader asks, as closed details elements (no script needed)."""
+    lo, hi = (int(bands["low_below"]), int(bands["high_from"])) if bands else band_edges(None)
+    items = [
+        ("What does the percentage mean?",
+         "The chance that a typical flight of that airline, leaving or arriving at that hub this hour, is 15 or more "
+         "minutes late. Fifteen minutes is the definition the US Bureau of Transportation Statistics uses for &ldquo;late&rdquo;."),
+        ("What do Low, Moderate and High mean?",
+         f"Low is under {lo}%, Moderate is {lo}% to {hi - 1}% and High is {hi}% or more. In the training data about 27% "
+         "of flights were late, so a reading near that is ordinary."),
+        ("Is this a forecast for my flight?",
+         "No. It is a gauge of current conditions at the hub, from the weather there, the time of day and the airline. "
+         "It does not know your flight number, your aircraft or your gate."),
+        ("How often does it update?",
+         "The page is rebuilt every 30 minutes, and an open tab checks again every 15. The time at the top is when the "
+         "last build scored the weather."),
+        ("Why is a hub missing?",
+         "A hub is left off when there is no recent weather report for it. The page never fills the gap with old weather."),
+        ("Can I use the data?",
+         "Yes. The files in the footer are the same numbers the page shows, and each hub has its own page and file. "
+         "The feed posts a new item when a hub changes band."),
+    ]
+    body = "".join(f"<details><summary>{q}</summary><p>{a}</p></details>" for q, a in items)
+    return f'<h2 id="faq">Questions</h2><div class="faq">{body}</div>'
+
+
 def _missing(names: list[str]) -> str:
     if not names:
         return ""
@@ -625,12 +654,12 @@ def gap_words(gap) -> str:
     return f", within {gap:g} {'point' if gap == 1 else 'points'} on average"
 
 
-NAV = (("board", "Board"), ("day", "Last 24 hours"), ("week", "Last 7 days"), ("what-if", "What if"), ("reacts", "The model"), ("trust", "Trust the numbers"))
+NAV = (("board", "Board"), ("day", "Last 24 hours"), ("week", "Last 7 days"), ("what-if", "What if"), ("reacts", "The model"), ("trust", "Trust the numbers"), ("faq", "Questions"))
 
 
 def nav(data: dict) -> str:
     """A slim bar of links to the page's sections. Only links to sections that are on the page."""
-    keep = [(i, t) for i, t in NAV if i in ("board", "trust") or (i == "day" and data.get("day_strip")) or (i == "week" and data.get("week"))
+    keep = [(i, t) for i, t in NAV if i in ("board", "trust", "faq") or (i == "day" and data.get("day_strip")) or (i == "week" and data.get("week"))
             or (i == "what-if" and data.get("scenarios")) or (i == "reacts" and data.get("sensitivity"))]
     links = "".join(f'<a href="#{i}">{t}</a>' for i, t in keep)
     return f'<nav class="nav" aria-label="Sections"><b>Delay Radar</b>{links}</nav>'
@@ -743,6 +772,7 @@ def render(data: dict, commit: str | None = None, quality: dict | None = None) -
 {_calibration(data["calibration"])}
 <p class="note">The predictions line up with reality{gap_words(data.get("calibration_gap"))}, so a 40% reading means about 4 in 10 such flights ran late. As a yes-or-no call, though, this weather-only model is only modestly better than guessing: {lm["accuracy"]}% correct against {lm["always_on_time"]}% for always guessing &ldquo;on time&rdquo; (AUC {lm["auc"]}). Use it as a risk gauge, not a verdict.</p>
 {_per_flight(data["per_flight"])}
+{faq(data.get("bands"))}
 {footer(data, commit, quality)}
 </main></body></html>
 """

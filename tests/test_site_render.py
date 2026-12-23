@@ -736,3 +736,20 @@ def test_the_not_found_page_offers_each_hub_when_there_are_hubs():
     assert f'<a href="{sr.SITE}hubs/ATL.html">Atlanta (ATL)</a>' in out
     assert "&lt;b&gt;Seattle&lt;/b&gt; (SEA)" in out and "<b>Seattle" not in out
     assert "straight to a hub" not in sr.render_404() and "straight to a hub" not in sr.render_404([])
+
+
+def test_the_questions_section_uses_the_bands_from_the_data_and_needs_no_script():
+    out = sr.faq({"low_below": 15, "high_from": 30})
+    assert out.count("<details>") == 6 and 'id="faq"' in out
+    assert "Low is under 15%, Moderate is 15% to 29% and High is 30% or more" in out
+    assert "<script" not in out
+    moved = sr.faq({"low_below": 10, "high_from": 25})
+    assert "Low is under 10%, Moderate is 10% to 24% and High is 25% or more" in moved
+    assert "under 15%" in sr.faq(None)                       # the default edges when the data has none
+
+
+def test_the_questions_are_on_the_page_and_in_the_nav_even_with_no_other_sections():
+    base = _page_data()
+    assert 'id="faq"' in sr.render(base) and 'href="#faq"' in sr.nav(base)
+    empty = sd.assemble(scored().iloc[0:0], AIRLINES, LIVE, PIPE, "t")
+    assert 'href="#faq"' in sr.nav(empty)
