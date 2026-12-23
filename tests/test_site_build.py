@@ -303,6 +303,16 @@ def test_a_build_writes_one_small_file_per_hub(tmp_path):
     assert doc["hub"] == "ATL" and doc["airlines"][0]["airline"] == "Delta"
 
 
+def test_a_build_writes_a_page_beside_each_hub_file(tmp_path):
+    cfg = {"airlines": [{"name": "Delta", "hub": "ATL"}, {"name": "Alaska", "hub": "SEA"}],
+           "airports": {"ATL": {"city": "Atlanta", "lat": 33.6, "lon": -84.4},
+                        "SEA": {"city": "Seattle", "lat": 47.4, "lon": -122.3}}}
+    sb.build(scored(), cfg, LIVE, PIPE, tmp_path, commit="abc1234")
+    assert sorted(p.name for p in (tmp_path / "hubs").iterdir()) == ["ATL.html", "ATL.json", "SEA.html", "SEA.json"]
+    page = (tmp_path / "hubs" / "SEA.html").read_text()
+    assert "<h1>Seattle (SEA)</h1>" in page and "Delta" not in page and "abc1234" in page
+
+
 def test_the_build_keeps_an_incident_history_when_given_a_file(tmp_path):
     from datetime import datetime, timezone
 

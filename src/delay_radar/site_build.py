@@ -11,7 +11,7 @@ import pandas as pd
 
 from delay_radar import contracts, health, incidents
 from delay_radar import history as hist
-from delay_radar import live_model, live_score, scenarios, site_data, site_render
+from delay_radar import live_model, live_score, scenarios, site_data, site_hub, site_render
 from delay_radar.config import ROOT, load_config, log_path
 
 OUT = ROOT / "site" / "public"
@@ -142,6 +142,7 @@ def build(scored: pd.DataFrame, cfg: dict, live_metrics: dict, pipeline_metrics:
              "status.json": json.dumps(status, indent=1),
              "quality.json": json.dumps(quality_doc, indent=1),
              **{n: json.dumps(d, separators=(",", ":")) for n, d in hubs.items()},
+             **{n.replace(".json", ".html"): site_hub.render(data, d, commit) for n, d in hubs.items()},
              "index.html": site_render.render(data, commit, quality_doc),
              "404.html": site_render.render_404(),
              "feed.xml": site_render.render_feed(data),
