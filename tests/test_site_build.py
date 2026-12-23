@@ -291,7 +291,7 @@ def test_a_build_leaves_only_the_published_files(tmp_path):
     sb.build(scored(), cfg, LIVE, PIPE, tmp_path)
     assert sorted(p.name for p in tmp_path.iterdir()) == [
         "404.html", "badge.json", "data.csv", "data.json", "feed.xml", "history.json", "icon.svg", "index.html",
-        "manifest.webmanifest", "quality-badge.json", "quality.json", "robots.txt", "sitemap.xml", "status.json"]
+        "manifest.webmanifest", "quality-badge.json", "quality.json", "robots.txt", "security.txt", "sitemap.xml", "status.json"]
 
 
 def test_a_build_writes_one_small_file_per_hub(tmp_path):

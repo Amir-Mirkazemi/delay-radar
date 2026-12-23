@@ -147,6 +147,7 @@ def build(scored: pd.DataFrame, cfg: dict, live_metrics: dict, pipeline_metrics:
              "feed.xml": site_render.render_feed(data),
              "manifest.webmanifest": site_render.render_manifest(),
              "icon.svg": site_render.ICON_SVG,
+             "security.txt": site_render.render_security(now),
              "robots.txt": site_render.ROBOTS,
              "sitemap.xml": site_render.render_sitemap(now.strftime("%Y-%m-%d"))}
     if hubs:

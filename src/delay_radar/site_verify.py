@@ -16,7 +16,7 @@ from delay_radar.site_build import OUT
 
 JSON_FILES = ("data.json", "history.json", "status.json", "quality.json", "badge.json", "quality-badge.json")
 XML_FILES = ("sitemap.xml", "feed.xml", "icon.svg")
-REQUIRED = JSON_FILES + XML_FILES + ("index.html", "404.html", "data.csv", "robots.txt", "manifest.webmanifest")
+REQUIRED = JSON_FILES + XML_FILES + ("index.html", "404.html", "data.csv", "robots.txt", "manifest.webmanifest", "security.txt")
 FETCHING = {"script": "src", "img": "src", "link": "href", "iframe": "src", "source": "src",
             "video": "src", "audio": "src", "embed": "src", "object": "data"}
 

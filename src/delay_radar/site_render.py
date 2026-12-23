@@ -2,6 +2,7 @@
 requests), so it deploys anywhere and cannot break because a CDN is down."""
 import hashlib
 import json
+from datetime import datetime, timedelta
 from html import escape
 from urllib.parse import unquote
 
@@ -530,6 +531,21 @@ def render_feed(data: dict) -> str:
             f'    <content type="html">{body}</content>\n'
             '  </entry>\n'
             '</feed>\n')
+
+
+SECURITY_VALID_DAYS = 90
+
+
+def render_security(now: datetime) -> str:
+    """security.txt (RFC 9116) at the site root: where to report a problem and when this file goes stale.
+    The build rewrites it every run, so Expires always lies ahead of the live copy. GitHub's artifact upload
+    skips hidden folders, so it lives at /security.txt, the location the RFC allows for older sites."""
+    expires = (now + timedelta(days=SECURITY_VALID_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return (f"Contact: {REPO}/security/advisories/new\n"
+            f"Expires: {expires}\n"
+            f"Policy: {REPO}/blob/main/SECURITY.md\n"
+            f"Canonical: {SITE}security.txt\n"
+            "Preferred-Languages: en\n")
 
 
 def render_404() -> str:

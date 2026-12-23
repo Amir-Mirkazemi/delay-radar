@@ -648,3 +648,12 @@ def test_the_icon_file_is_the_same_radar_as_the_inline_favicon():
     root = ET.fromstring(sr.ICON_SVG)
     assert root.tag.endswith("svg") and root.get("viewBox") == "0 0 32 32"
     assert len(list(root)) == 4                      # the rounded square, the ring, the sweep and the centre
+
+
+def test_security_txt_says_how_to_report_and_expires_after_the_build():
+    from datetime import datetime, timezone
+    text = sr.render_security(datetime(2026, 12, 22, 12, 0, tzinfo=timezone.utc))
+    fields = dict(line.split(": ", 1) for line in text.splitlines())
+    assert fields["Contact"] == f"{sr.REPO}/security/advisories/new"
+    assert fields["Expires"] == "2027-03-22T12:00:00Z"
+    assert fields["Policy"].endswith("/SECURITY.md") and fields["Canonical"] == sr.SITE + "security.txt"
