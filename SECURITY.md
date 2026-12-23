@@ -10,6 +10,10 @@ Please use GitHub's private reporting: open the **Security** tab of the reposito
 **Report a vulnerability**. Please do not open a public issue for a security problem. This is a small
 personal project, so I will answer as soon as I can, but I cannot promise a fixed time.
 
+The same contact is published at `/security.txt` on the site ([RFC 9116](https://www.rfc-editor.org/rfc/rfc9116)).
+Its `Expires` date moves forward with every build, so a copy that has gone stale means the site has stopped
+being rebuilt.
+
 ## What is in scope
 
 - Secrets or tokens in the repository, its history or the published files.

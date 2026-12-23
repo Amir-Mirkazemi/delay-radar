@@ -45,6 +45,14 @@ Docker image.
   `docs/data-files.md` with `python -m delay_radar.contracts`, and add a row to the README table
   (a test fails if any of them is stale). Renaming or removing one means bumping `SCHEMA_VERSION` in
   `src/delay_radar/site_data.py`.
+- **A new published file** (anything `site_build.py` writes) needs a row in
+  [docs/site-files.md](docs/site-files.md), an entry in `REQUIRED` in `src/delay_radar/site_verify.py` so a
+  missing or broken one stops a publish, and a line in the list in `tests/test_site_build.py`. A test builds the
+  whole site and fails if the catalogue and the folder disagree.
+- **A change to the page's markup or CSS** shows up as a diff in `tests/fixtures/golden_page.html`. Regenerate it
+  with `UPDATE_GOLDEN=1 python -m pytest tests/test_golden_page.py`, then read the diff before committing.
+- **A new API endpoint** needs a response model, a test, and `make openapi` to rewrite `docs/openapi.json` (a test
+  fails if it is stale).
 - **A new module** under `src/delay_radar` must be named in `docs/architecture.md`; a test checks.
 - **A choice that shapes the project** gets a short record in [docs/decisions](docs/decisions/README.md).
 - **After retraining the model**, run `python -m delay_radar.registry` (training does it for you) so the
