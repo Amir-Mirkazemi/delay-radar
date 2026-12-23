@@ -85,4 +85,50 @@ def test_links_to_files_on_the_site_must_point_at_real_files(tmp_path):
     assert out == ["index.html: links to hubs/ATL.json but that file is not in the folder"]
     (folder / "hubs").mkdir()
     (folder / "hubs" / "ATL.json").write_text("{}")
+    (folder / "hubs" / "ATL.html").write_text(HUB_PAGE)
     assert v.problems(folder) == []
+
+
+HUB_PAGE = ('<html lang="en"><head><title>t</title></head><body><a href="../index.html">all</a>'
+            '<h1>x</h1><a href="ATL.json">json</a></body></html>')
+
+
+def with_hub(folder, page=HUB_PAGE, json_too=True):
+    (folder / "hubs").mkdir(exist_ok=True)
+    (folder / "hubs" / "ATL.html").write_text(page)
+    if json_too:
+        (folder / "hubs" / "ATL.json").write_text("{}")
+    return folder
+
+
+def test_a_good_hub_page_beside_its_json_has_no_problems(tmp_path):
+    assert v.problems(with_hub(site(tmp_path))) == []
+
+
+def test_a_hub_page_is_checked_like_the_board_and_named_in_the_problem(tmp_path):
+    folder = with_hub(site(tmp_path), HUB_PAGE.replace('<html lang="en">', "<html>").replace("ATL.json", "NOPE.json"))
+    out = v.problems(folder)
+    assert "hubs/ATL.html: <html> has no lang attribute" in out
+    assert "hubs/ATL.html: links to NOPE.json but that file is not in the folder" in out
+
+
+def test_a_hub_json_without_a_page_and_a_page_without_json_are_both_named(tmp_path):
+    folder = site(tmp_path)
+    (folder / "hubs").mkdir()
+    (folder / "hubs" / "SEA.json").write_text("{}")
+    (folder / "hubs" / "ATL.html").write_text(HUB_PAGE)
+    out = v.problems(folder)
+    assert "hubs/SEA.html is missing (hubs/SEA.json exists)" in out
+    assert "hubs/ATL.html has no hubs/ATL.json beside it" in out
+
+
+def test_a_hub_page_may_not_run_a_script(tmp_path):
+    out = v.problems(with_hub(site(tmp_path), HUB_PAGE.replace("<h1>", "<script>1</script><h1>")))
+    assert any("hubs/ATL.html" in p and "no scripts" in p for p in out)
+
+
+def test_a_canonical_link_is_not_a_load_but_a_stylesheet_from_elsewhere_is():
+    canonical = GOOD.replace("<title>t</title>", '<link rel="canonical" href="https://example.com/x"><title>t</title>')
+    assert v.check_page(canonical) == []
+    sheet = GOOD.replace("<title>t</title>", '<link rel="stylesheet" href="https://example.com/a.css"><title>t</title>')
+    assert any("loads https://example.com/a.css" in p for p in v.check_page(sheet))

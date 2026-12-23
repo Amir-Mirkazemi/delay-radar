@@ -13,6 +13,7 @@ HUB_CSS = """
 .nav a[aria-current=page]{color:var(--text);font-weight:600}
 .crumb{margin:0 0 6px;font-size:.88rem}
 .hubline{margin:0 0 10px;font-size:1.15rem;font-weight:600;letter-spacing:-.01em}
+footer h2{margin:0 0 8px;padding:0;border:0;font-size:.9rem;color:var(--text);letter-spacing:0}
 .readings summary{cursor:pointer;color:var(--link);margin:4px 0 8px}
 .readings caption{text-align:left;color:var(--muted);font-size:.88rem;padding:6px 0}
 .readings table{max-width:420px}
@@ -116,8 +117,8 @@ def render(data: dict, doc: dict, commit: str | None = None) -> str:
 {sr.day_strips(strips)}
 {readings_table(doc)}
 {sr.what_if(scen)}
-<footer><div><h3>This hub&rsquo;s files</h3><ul><li><a href="{escape(hub)}.json">{escape(hub)}.json</a></li>
+<footer><div><h2>This hub&rsquo;s files</h2><ul><li><a href="{escape(hub)}.json">{escape(hub)}.json</a></li>
 <li><a href="../history.json">history.json</a></li></ul></div>
-<div><h3>Code</h3><p><a href="{sr.REPO}">github.com/Amir-Mirkazemi/delay-radar</a>: code, tests and method.{sr.build_note(commit)}</p></div></footer>
+<div><h2>Code</h2><p><a href="{sr.REPO}">github.com/Amir-Mirkazemi/delay-radar</a>: code, tests and method.{sr.build_note(commit)}</p></div></footer>
 </main></body></html>
 """
