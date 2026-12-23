@@ -642,3 +642,12 @@ def test_assemble_carries_the_week_and_each_hub_file_gets_its_own_row():
     assert docs["hubs/ATL.json"]["week"] == {k: v for k, v in WEEK[0].items() if k != "hub"}
     assert docs["hubs/SEA.json"]["week"] is None
     assert sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t")["week"] == []
+
+
+def test_the_run_summary_opens_with_the_outlook_when_there_is_one():
+    airports = {"ATL": {"city": "Atlanta", "lat": 33.6, "lon": -84.4}, "SEA": {"city": "Seattle", "lat": 47.4, "lon": -122.3}}
+    md = sd.summary_markdown(sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08 18:05", None, airports))
+    lines = md.splitlines()
+    assert lines[0].startswith("### Delay Radar") and lines[2].startswith("> Seattle is in the high band")
+    assert lines[4].startswith("| Hub |")
+    assert "> " not in sd.summary_markdown(sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08 18:05"))

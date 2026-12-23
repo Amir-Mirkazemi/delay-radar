@@ -358,9 +358,11 @@ def quality_markdown(doc: dict | None) -> str:
 
 def summary_markdown(data: dict, quality: dict | None = None) -> str:
     """The board as a Markdown table, for the GitHub Actions run summary, then the data health."""
-    lines = [f'### Delay Radar, built {data["generated_at_utc"]} UTC', "",
-             "| Hub | Airline | Departures late | Arrivals late | FAA program |",
-             "|---|---|---|---|---|"]
+    lines = [f'### Delay Radar, built {data["generated_at_utc"]} UTC', ""]
+    if data.get("outlook"):
+        lines += [f'> {data["outlook"]}', ""]
+    lines += ["| Hub | Airline | Departures late | Arrivals late | FAA program |",
+              "|---|---|---|---|---|"]
     for r in data["board"]:
         lines.append(f'| {r["hub"]} | {r["airline"]} | {r["departure"]["pct"]}% {r["departure"]["level"]} '
                      f'| {r["arrival"]["pct"]}% {r["arrival"]["level"]} | {"yes" if r["faa_program"] else "no"} |')
