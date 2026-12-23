@@ -15,3 +15,5 @@ never rewritten, only marked as superseded by a later record.
 | [7](0007-cloud-setup-is-code-but-not-applied.md) | The cloud setup is written as code but not applied |
 | [8](0008-measure-the-feeds-and-the-freshness-objective.md) | Measure the feeds and the freshness objective |
 | [9](0009-never-show-stale-weather-to-hide-an-outage.md) | Never show stale weather to hide an outage |
+| [10](0010-one-static-page-per-hub-still-no-scripts.md) | One static page per hub, still no scripts |
+| [11](0011-the-week-comes-from-the-pages-own-log.md) | The seven-day summary comes from the page's own log |
