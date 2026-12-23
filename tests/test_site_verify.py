@@ -9,7 +9,7 @@ GOOD = ('<html lang="en"><head><title>t</title></head><body><nav><a href="#a">A<
 
 def site(tmp_path, html=GOOD):
     for n in v.REQUIRED:
-        (tmp_path / n).write_text("{}" if n.endswith(".json") else "x")
+        (tmp_path / n).write_text("{}" if n.endswith(".json") else "<a/>" if n in v.XML_FILES else "x")
     (tmp_path / "index.html").write_text(html)
     return tmp_path
 
@@ -26,6 +26,20 @@ def test_a_missing_empty_or_broken_file_is_named(tmp_path):
     out = v.problems(folder)
     assert "sitemap.xml is missing" in out and "robots.txt is empty" in out
     assert any(p.startswith("badge.json is not valid JSON") for p in out)
+
+
+def test_a_feed_or_sitemap_that_is_not_xml_is_named(tmp_path):
+    folder = site(tmp_path)
+    (folder / "feed.xml").write_text("<feed><entry></feed>")
+    out = v.problems(folder)
+    assert any(p.startswith("feed.xml is not valid XML") for p in out)
+    assert not any(p.startswith("sitemap.xml") for p in out)
+
+
+def test_the_feed_is_a_required_file(tmp_path):
+    folder = site(tmp_path)
+    (folder / "feed.xml").unlink()
+    assert "feed.xml is missing" in v.problems(folder)
 
 
 @pytest.mark.parametrize("html, text", [

@@ -8,13 +8,15 @@ that headings do not skip a level, and that nothing on the page fetches from ano
 """
 import json
 import sys
+import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
 
 from delay_radar.site_build import OUT
 
 JSON_FILES = ("data.json", "history.json", "status.json", "quality.json", "badge.json", "quality-badge.json")
-REQUIRED = JSON_FILES + ("index.html", "404.html", "data.csv", "robots.txt", "sitemap.xml")
+XML_FILES = ("sitemap.xml", "feed.xml")
+REQUIRED = JSON_FILES + XML_FILES + ("index.html", "404.html", "data.csv", "robots.txt")
 FETCHING = {"script": "src", "img": "src", "link": "href", "iframe": "src", "source": "src",
             "video": "src", "audio": "src", "embed": "src", "object": "data"}
 
@@ -83,6 +85,13 @@ def problems(folder: Path = OUT) -> list[str]:
                 json.loads(f.read_text())
             except ValueError as e:
                 out.append(f"{name} is not valid JSON: {e}")
+    for name in XML_FILES:
+        f = folder / name
+        if f.is_file():
+            try:
+                ET.fromstring(f.read_text())
+            except ET.ParseError as e:
+                out.append(f"{name} is not valid XML: {e}")
     for name in REQUIRED:
         f = folder / name
         if f.is_file() and f.stat().st_size == 0:

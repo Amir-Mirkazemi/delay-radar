@@ -144,6 +144,7 @@ def build(scored: pd.DataFrame, cfg: dict, live_metrics: dict, pipeline_metrics:
              **{n: json.dumps(d, separators=(",", ":")) for n, d in hubs.items()},
              "index.html": site_render.render(data, commit, quality_doc),
              "404.html": site_render.render_404(),
+             "feed.xml": site_render.render_feed(data),
              "robots.txt": site_render.ROBOTS,
              "sitemap.xml": site_render.render_sitemap(now.strftime("%Y-%m-%d"))}
     if hubs:

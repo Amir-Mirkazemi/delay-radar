@@ -82,6 +82,17 @@ def test_build_also_writes_the_sitemap_dated_from_the_build_time(tmp_path):
     assert "<lastmod>2026-12-11</lastmod>" in (tmp_path / "sitemap.xml").read_text()
 
 
+def test_build_writes_a_feed_with_the_current_outlook(tmp_path):
+    import xml.etree.ElementTree as ET
+    cfg = {"airlines": [{"name": "Delta", "hub": "ATL"}, {"name": "Alaska", "hub": "SEA"}],
+           "airports": {"ATL": {"city": "Atlanta", "lat": 33.6, "lon": -84.4},
+                        "SEA": {"city": "Seattle", "lat": 47.4, "lon": -122.3}}}
+    sb.build(scored(), cfg, LIVE, PIPE, tmp_path)
+    feed = ET.fromstring((tmp_path / "feed.xml").read_text())
+    title = feed.find("{http://www.w3.org/2005/Atom}entry").find("{http://www.w3.org/2005/Atom}title").text
+    assert title.startswith("Seattle is in the high band")
+
+
 def _log_rows(now, hub="ATL", airline="Delta", count=4):
     from datetime import timedelta
     header = "logged_at_utc,hub,airline,direction,local_date,local_hour,risk,faa_program\n"
@@ -279,7 +290,7 @@ def test_a_build_leaves_only_the_published_files(tmp_path):
     cfg = {"airlines": [{"name": "Delta", "hub": "ATL"}]}
     sb.build(scored(), cfg, LIVE, PIPE, tmp_path)
     assert sorted(p.name for p in tmp_path.iterdir()) == [
-        "404.html", "badge.json", "data.csv", "data.json", "history.json", "index.html",
+        "404.html", "badge.json", "data.csv", "data.json", "feed.xml", "history.json", "index.html",
         "quality-badge.json", "quality.json", "robots.txt", "sitemap.xml", "status.json"]
 
 

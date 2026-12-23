@@ -629,6 +629,8 @@ def render(data: dict, commit: str | None = None, quality: dict | None = None) -
 <meta property="og:url" content="{SITE}">
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="{FAVICON}">
+<link rel="alternate" type="application/atom+xml" title="Delay Radar: band changes" href="feed.xml">
+<link rel="alternate" type="application/json" title="Today's readings" href="data.json">
 <style>{CSS}</style></head>
 <body><a class="skip" href="#board">Skip to the delay board</a>
 {nav(data)}

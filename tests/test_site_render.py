@@ -49,7 +49,8 @@ def test_page_is_self_contained():
     urls = re.findall(r'(?:src|href)="(https?://[^"]+)"', h)
     assert urls == [sr.REPO]               # only the link back to the repo, nothing loaded
     assert "@import" not in h
-    assert re.findall(r'<link[^>]*href="([^"]+)"', h) == [sr.FAVICON]   # only the inline icon
+    # the inline icon, plus two alternates that are files on this same site
+    assert re.findall(r'<link[^>]*href="([^"]+)"', h) == [sr.FAVICON, "feed.xml", "data.json"]
 
 
 def test_page_has_a_favicon_and_link_preview_tags():
