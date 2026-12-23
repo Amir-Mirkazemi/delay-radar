@@ -72,3 +72,7 @@ def test_page_with_weather_notes_and_a_storm_is_well_formed():
     from tests.test_site_data import scored as base, with_weather
     df = with_weather(base(), thunder=1, ceiling_ft=600, vis_mi=2.0, gust_kt=35)
     assert problems(build(df)) == []
+
+
+def test_the_not_found_page_with_hubs_is_well_formed():
+    assert problems(sr.render_404([{"hub": "ATL", "city": "Atlanta"}, {"hub": "SEA", "city": "Seattle"}])) == []

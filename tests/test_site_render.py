@@ -728,3 +728,11 @@ def test_every_file_the_footer_links_is_one_the_build_writes():
     assert "feed.xml" in sr.FILES_LINKED
     for name in sr.FILES_LINKED:
         assert f'"{name}"' in source, name
+
+
+def test_the_not_found_page_offers_each_hub_when_there_are_hubs():
+    hubs = [{"hub": "ATL", "city": "Atlanta"}, {"hub": "SEA", "city": "<b>Seattle</b>"}]
+    out = sr.render_404(hubs)
+    assert f'<a href="{sr.SITE}hubs/ATL.html">Atlanta (ATL)</a>' in out
+    assert "&lt;b&gt;Seattle&lt;/b&gt; (SEA)" in out and "<b>Seattle" not in out
+    assert "straight to a hub" not in sr.render_404() and "straight to a hub" not in sr.render_404([])

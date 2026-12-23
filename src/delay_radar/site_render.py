@@ -584,8 +584,13 @@ def render_security(now: datetime) -> str:
             "Preferred-Languages: en\n")
 
 
-def render_404() -> str:
-    """Shown by GitHub Pages for any address that does not exist. Same look, one way back."""
+def render_404(hubs: list[dict] | None = None) -> str:
+    """Shown by GitHub Pages for any address that does not exist. Same look, a way back to the board
+    and, when the build has hubs, straight to each hub page (absolute addresses, as the page can be
+    served from any path)."""
+    chips = "".join(f'<li><a href="{SITE}hubs/{escape(h["hub"])}.html">{escape(h["city"])} ({escape(h["hub"])})</a></li>'
+                    for h in hubs or [])
+    jump = f'<p>Or go straight to a hub:</p><ul class="usual">{chips}</ul>' if chips else ""
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -600,6 +605,7 @@ def render_404() -> str:
 <h1>Page not found</h1>
 <p class="lede">There is nothing at this address. The live delay board is on the home page.</p>
 <p><a href="{SITE}">Go to the Delay Radar board</a></p>
+{jump}
 </main></body></html>
 """
 
