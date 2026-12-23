@@ -3,7 +3,7 @@ PY ?= python
 export PYTHONPATH := src
 
 PYTHON312 ?= python3.12
-COVERAGE_MIN ?= 88
+COVERAGE_MIN ?= 90
 
 .PHONY: help setup doctor install test lint coverage check live-model live-compare what-if log-check log-drift log-compact export-log site site-check demo status digest slo runs api openapi warehouse warehouse-freshness warehouse-docs warehouse-tables serve freshness clean
 
