@@ -718,3 +718,13 @@ def test_the_page_shows_the_week_and_the_nav_links_to_it_only_then():
     with_week = sr.render({**base, "week": WEEK_ROWS})
     assert 'id="week"' in with_week and 'href="#week"' in sr.nav({**base, "week": WEEK_ROWS})
     assert 'id="week"' not in sr.render(base) and 'href="#week"' not in sr.nav(base)
+
+
+def test_every_file_the_footer_links_is_one_the_build_writes():
+    from pathlib import Path
+
+    from delay_radar import site_build
+    source = Path(site_build.__file__).read_text()
+    assert "feed.xml" in sr.FILES_LINKED
+    for name in sr.FILES_LINKED:
+        assert f'"{name}"' in source, name

@@ -637,7 +637,7 @@ def band_edges(bands: dict | None) -> tuple[int, int]:
     return int(b.get("low_below", 15)), int(b.get("high_from", 30))
 
 
-FILES_LINKED = ("data.json", "data.csv", "history.json", "status.json", "quality.json")
+FILES_LINKED = ("data.json", "data.csv", "history.json", "status.json", "quality.json", "feed.xml")
 
 
 def reliability_note(quality: dict | None) -> str:
