@@ -486,12 +486,14 @@ def _missing(names: list[str]) -> str:
 ROBOTS = f"User-agent: *\nAllow: /\n\nSitemap: {SITE}sitemap.xml\n"
 
 
-def render_sitemap(lastmod: str) -> str:
-    """A one-page sitemap, so search engines see the date the board was last rebuilt (YYYY-MM-DD)."""
+def render_sitemap(lastmod: str, hubs: list[str] | None = None) -> str:
+    """A sitemap of the board and each hub page, so search engines see the date they were last rebuilt
+    (YYYY-MM-DD). Hub codes come from the build, in the order given."""
+    urls = [SITE] + [f"{SITE}hubs/{h}.html" for h in hubs or []]
+    body = "".join(f"  <url><loc>{escape(u)}</loc><lastmod>{escape(lastmod)}</lastmod>"
+                   f"<changefreq>hourly</changefreq></url>\n" for u in urls)
     return ('<?xml version="1.0" encoding="UTF-8"?>\n'
-            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-            f'  <url><loc>{SITE}</loc><lastmod>{escape(lastmod)}</lastmod><changefreq>hourly</changefreq></url>\n'
-            '</urlset>\n')
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + body + '</urlset>\n')
 
 
 def feed_state(data: dict) -> str:

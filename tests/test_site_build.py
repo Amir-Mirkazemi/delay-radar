@@ -326,3 +326,10 @@ def test_the_build_keeps_an_incident_history_when_given_a_file(tmp_path):
     well = site_build.track_incidents(path, {"ok": True, "problems": []}, now.replace(hour=7))
     assert well[0]["minutes"] == 60.0 and incidents.read(path)[0]["closed_utc"]
     assert site_build.track_incidents(tmp_path / "no" / "such" / "x" / "i.csv", {"ok": True, "problems": []}, now) is not None
+
+
+def test_the_built_sitemap_names_every_hub_page(tmp_path):
+    cfg = {"airlines": [{"name": "Delta", "hub": "ATL"}],
+           "airports": {"ATL": {"city": "Atlanta", "lat": 33.6, "lon": -84.4}}}
+    sb.build(scored(), cfg, LIVE, PIPE, tmp_path)
+    assert "<loc>https://amir-mirkazemi.github.io/delay-radar/hubs/ATL.html</loc>" in (tmp_path / "sitemap.xml").read_text()

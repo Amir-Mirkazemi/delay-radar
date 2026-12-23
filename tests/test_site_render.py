@@ -657,3 +657,12 @@ def test_security_txt_says_how_to_report_and_expires_after_the_build():
     assert fields["Contact"] == f"{sr.REPO}/security/advisories/new"
     assert fields["Expires"] == "2027-03-22T12:00:00Z"
     assert fields["Policy"].endswith("/SECURITY.md") and fields["Canonical"] == sr.SITE + "security.txt"
+
+
+def test_the_sitemap_lists_the_board_and_then_each_hub_page_with_the_same_date():
+    import xml.etree.ElementTree as ET
+    ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+    root = ET.fromstring(sr.render_sitemap("2026-12-11", ["ATL", "SEA"]))
+    assert [u.find("s:loc", ns).text for u in root.findall("s:url", ns)] == \
+        [sr.SITE, sr.SITE + "hubs/ATL.html", sr.SITE + "hubs/SEA.html"]
+    assert {u.find("s:lastmod", ns).text for u in root.findall("s:url", ns)} == {"2026-12-11"}

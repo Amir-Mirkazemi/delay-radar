@@ -150,7 +150,7 @@ def build(scored: pd.DataFrame, cfg: dict, live_metrics: dict, pipeline_metrics:
              "icon.svg": site_render.ICON_SVG,
              "security.txt": site_render.render_security(now),
              "robots.txt": site_render.ROBOTS,
-             "sitemap.xml": site_render.render_sitemap(now.strftime("%Y-%m-%d"))}
+             "sitemap.xml": site_render.render_sitemap(now.strftime("%Y-%m-%d"), [n[5:-5] for n in hubs])}
     if hubs:
         (out_dir / "hubs").mkdir(exist_ok=True)
     for name, text in files.items():
