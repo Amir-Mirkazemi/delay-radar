@@ -111,10 +111,17 @@ def problems(folder: Path = OUT) -> list[str]:
     return out
 
 
+def ok_line(folder: Path) -> str:
+    """'OK: site/public looks right (5 hub pages).' so a log line says how much was checked."""
+    n = len(list((folder / "hubs").glob("*.html"))) if (folder / "hubs").is_dir() else 0
+    extra = f" ({n} hub page{'' if n == 1 else 's'})" if n else ""
+    return f"OK: {folder} looks right{extra}."
+
+
 def main(argv: list[str]) -> int:
     folder = Path(argv[0]) if argv else OUT
     found = problems(folder)
-    print("\n".join(found) if found else f"OK: {folder} looks right.")
+    print("\n".join(found) if found else ok_line(folder))
     return 1 if found else 0
 
 

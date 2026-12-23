@@ -132,3 +132,15 @@ def test_a_canonical_link_is_not_a_load_but_a_stylesheet_from_elsewhere_is():
     assert v.check_page(canonical) == []
     sheet = GOOD.replace("<title>t</title>", '<link rel="stylesheet" href="https://example.com/a.css"><title>t</title>')
     assert any("loads https://example.com/a.css" in p for p in v.check_page(sheet))
+
+
+def test_the_ok_line_counts_hub_pages_and_says_nothing_extra_without_any(tmp_path, capsys):
+    folder = site(tmp_path)
+    assert v.main([str(folder)]) == 0
+    assert capsys.readouterr().out.strip() == f"OK: {folder} looks right."
+    with_hub(folder)
+    assert v.main([str(folder)]) == 0
+    assert capsys.readouterr().out.strip() == f"OK: {folder} looks right (1 hub page)."
+    (folder / "hubs" / "SEA.html").write_text(HUB_PAGE)
+    (folder / "hubs" / "SEA.json").write_text("{}")
+    assert v.ok_line(folder).endswith("(2 hub pages).")
