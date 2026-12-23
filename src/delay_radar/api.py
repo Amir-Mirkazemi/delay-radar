@@ -76,6 +76,13 @@ class Week(BaseModel):
     busiest_hour_utc: int
 
 
+class Version(BaseModel):
+    api_version: str
+    data_schema_version: int
+    site_commit: str | None
+    model_sha256: str | None
+
+
 class Health(BaseModel):
     ok: bool
     problems: list[str]
@@ -311,6 +318,15 @@ def objective():
         raise HTTPException(404, "This page was published before the freshness objective existed")
     return {"generated_at_utc": doc["generated_at_utc"], **doc["slo"],
             "target_coverage_pct": slo.TARGET_COVERAGE_PCT, "max_gap_hours": slo.MAX_GAP_HOURS}
+
+
+@app.get("/v1/version", response_model=Version, tags=["status"],
+         summary="Which build of the page and which model file these answers come from")
+def version():
+    status = fetch("status.json")
+    registry = json.loads((ROOT / "models" / "registry.json").read_text())["models"][0]
+    return {"api_version": app.version, "data_schema_version": status["schema_version"],
+            "site_commit": (status.get("build") or {}).get("commit"), "model_sha256": registry["sha256"]}
 
 
 @app.get("/v1/model", response_model=ModelInfo, tags=["model"], summary="How good is the model, and which file is it?")

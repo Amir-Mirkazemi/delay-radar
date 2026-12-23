@@ -536,6 +536,48 @@
         "title": "ValidationError",
         "type": "object"
       },
+      "Version": {
+        "properties": {
+          "api_version": {
+            "title": "Api Version",
+            "type": "string"
+          },
+          "data_schema_version": {
+            "title": "Data Schema Version",
+            "type": "integer"
+          },
+          "model_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Sha256"
+          },
+          "site_commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Commit"
+          }
+        },
+        "required": [
+          "api_version",
+          "data_schema_version",
+          "site_commit",
+          "model_sha256"
+        ],
+        "title": "Version",
+        "type": "object"
+      },
       "Week": {
         "properties": {
           "busiest_hour_utc": {
@@ -931,6 +973,27 @@
         "summary": "The whole board in one answer: the outlook sentence, the network average and the highest reading",
         "tags": [
           "risk"
+        ]
+      }
+    },
+    "/v1/version": {
+      "get": {
+        "operationId": "version_v1_version_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Version"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Which build of the page and which model file these answers come from",
+        "tags": [
+          "status"
         ]
       }
     }

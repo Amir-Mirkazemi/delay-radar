@@ -279,3 +279,13 @@ def test_a_named_origin_may_read_and_others_get_no_cors_headers():
 
 def test_the_real_app_has_no_cors_by_default(client):
     assert "access-control-allow-origin" not in client.get("/v1/hubs", headers={"Origin": "https://a.example"}).headers
+
+
+def test_version_names_the_api_the_schema_the_build_and_the_model(client, tmp_path):
+    (tmp_path / "status.json").write_text(json.dumps({"schema_version": 1, "build": {"commit": "abc1234"}}))
+    body = client.get("/v1/version").json()
+    assert body["api_version"] == "1" and body["data_schema_version"] == 1 and body["site_commit"] == "abc1234"
+    assert len(body["model_sha256"]) == 64
+    (tmp_path / "status.json").write_text(json.dumps({"schema_version": 1, "build": {"commit": None}}))
+    api._cache.clear()
+    assert client.get("/v1/version").json()["site_commit"] is None
