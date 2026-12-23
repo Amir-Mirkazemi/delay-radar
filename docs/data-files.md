@@ -58,6 +58,7 @@ you need and ignore the rest. Inside a list, a path such as `board.departure.pct
 | `hubs.pct` | number from 0 to 100 |
 | `hubs.level` | one of Low, Moderate, High |
 | `hubs.faa_program` | true or false |
+| `outlook` | text or null |
 | `bands` | object |
 | `bands.low_below` | number from 0 to 100 |
 | `bands.high_from` | number from 0 to 100 |

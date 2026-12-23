@@ -582,3 +582,13 @@ def test_a_page_built_without_quality_is_unchanged_and_one_with_it_gains_the_sen
     assert "calls that worked" not in plain and plain == sr.render(data, None, None)
     with_it = sr.render(data, None, {"sources": [{"source": "faa", "checks": 3, "uptime_pct": 100.0}]})
     assert "Last 7 days, calls that worked: FAA feed 100%." in with_it and "<script" not in with_it
+
+
+def _page_data():
+    return sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08T18:00:00Z")
+
+
+def test_the_outlook_sentence_is_shown_escaped_and_left_out_when_absent():
+    h = sr.render({**_page_data(), "outlook": "A <b>calm</b> hour."})
+    assert '<p class="outlook">A &lt;b&gt;calm&lt;/b&gt; hour.</p>' in h
+    assert 'class="outlook"' not in sr.render({**_page_data(), "outlook": None})

@@ -26,6 +26,7 @@ h1{font-size:clamp(2.2rem,5vw,3.2rem);line-height:1.05;margin:0 0 10px;letter-sp
 h2{font-size:1.35rem;letter-spacing:-.015em;margin:56px 0 8px;padding-top:20px;border-top:1px solid var(--line)}
 p{margin:0 0 12px;max-width:68ch}
 .lede{color:var(--muted);font-size:1.05rem}
+.outlook{font-size:1.15rem;font-weight:600;letter-spacing:-.01em;margin:0 0 10px}
 .nav{position:sticky;top:0;z-index:2;display:flex;gap:6px 20px;align-items:center;flex-wrap:wrap;padding:10px max(20px,calc(50% - 500px));
 background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);font-size:.88rem}
 .nav b{margin-right:auto;letter-spacing:-.01em}.nav a{color:var(--muted);text-decoration:none}.nav a:hover,.nav a:focus-visible{color:var(--text);text-decoration:underline}
@@ -218,7 +219,7 @@ background:var(--panel);border-radius:10px;padding:4px 10px}
 <p class="live"><i aria-hidden="true"></i>Updated 20:07 UTC, rebuilt every 30 minutes</p>
 <h1>Delay Radar</h1>
 <p class="lede">The chance that a typical flight is 15 or more minutes late right now, for five airlines at their main hubs.</p>
-<p class="callout High">Highest risk right now: <b>Alaska at SEA, arrivals</b>, <b>31%</b> (High).</p>
+<p class="outlook">Seattle is in the high band right now. The other 4 hubs are Moderate or Low.</p><p class="callout High">Highest risk right now: <b>Alaska at SEA, arrivals</b>, <b>31%</b> (High).</p>
 </div>
 <div class="scope"><figure class="radar Moderate" role="img" aria-label="Radar chart of the worst reading at each hub, farther from the centre is higher: ATL 15% Moderate; DFW 20% Moderate; IAH 21% Moderate; LAS 27% Moderate; SEA 31% High"><div class="sweep" aria-hidden="true"></div><svg viewBox="0 0 320 320" focusable="false"><circle class="disc" cx="160" cy="160" r="156"/><line class="cross" x1="160" y1="20" x2="160" y2="300"/><line class="cross" x1="20" y1="160" x2="300" y2="160"/><circle class="ring" cx="160" cy="160" r="64.5"/><text class="tick" x="163" y="220.5">15%</text><circle class="ring" cx="160" cy="160" r="93.0"/><text class="tick" x="163" y="249.0">30%</text><circle class="ring" cx="160" cy="160" r="150.0"/><text class="tick" x="163" y="306.0">60%+</text><g class="blip Moderate"><title>ATL: worst reading 15% (Moderate)</title><circle cx="179.9" cy="98.7" r="7"/><text x="191.9" y="102.7" text-anchor="start">ATL</text></g><g class="blip Moderate"><title>DFW: worst reading 20% (Moderate)</title><circle cx="234.0" cy="160.0" r="7"/><text x="246.0" y="164.0" text-anchor="start">DFW</text></g><g class="blip Moderate"><title>IAH: worst reading 21% (Moderate)</title><circle cx="183.5" cy="232.2" r="7"/><text x="195.5" y="236.2" text-anchor="start">IAH</text></g><g class="blip Moderate"><title>LAS: worst reading 27% (Moderate)</title><circle cx="89.4" cy="211.3" r="7"/><text x="77.4" y="215.3" text-anchor="end">LAS</text></g><g class="blip High"><title>SEA: worst reading 31% (High)</title><circle cx="83.2" cy="104.2" r="7"/><text x="71.2" y="108.2" text-anchor="end">SEA</text></g></svg><div class="core"><b>20%</b><span>network average</span></div></figure><p class="radar-cap">Each dot is a hub. The farther from the centre, the higher its worst reading.</p></div>
 </header>

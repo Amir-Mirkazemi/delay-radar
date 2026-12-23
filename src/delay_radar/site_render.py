@@ -29,6 +29,7 @@ h1{font-size:clamp(2.2rem,5vw,3.2rem);line-height:1.05;margin:0 0 10px;letter-sp
 h2{font-size:1.35rem;letter-spacing:-.015em;margin:56px 0 8px;padding-top:20px;border-top:1px solid var(--line)}
 p{margin:0 0 12px;max-width:68ch}
 .lede{color:var(--muted);font-size:1.05rem}
+.outlook{font-size:1.15rem;font-weight:600;letter-spacing:-.01em;margin:0 0 10px}
 .nav{position:sticky;top:0;z-index:2;display:flex;gap:6px 20px;align-items:center;flex-wrap:wrap;padding:10px max(20px,calc(50% - 500px));
 background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);font-size:.88rem}
 .nav b{margin-right:auto;letter-spacing:-.01em}.nav a{color:var(--muted);text-decoration:none}.nav a:hover,.nav a:focus-visible{color:var(--text);text-decoration:underline}
@@ -214,6 +215,10 @@ def _risk(cell: dict, label: str, trend: list[int] | None = None, change: int | 
             f'<b>{int(cell["pct"])}%</b><span>{escape(cell["level"])}</span>{change_note(change)}'
             f'<div class="bar"><i style="width:{min(int(cell["pct"]), 100)}%"></i></div>'
             f'{sparkline(trend or [], cell["level"])}</div>')
+
+
+def _outlook(text: str | None) -> str:
+    return f'<p class="outlook">{escape(text)}</p>' if text else ""
 
 
 def _highest(h: dict | None) -> str:
@@ -593,7 +598,7 @@ def render(data: dict, commit: str | None = None, quality: dict | None = None) -
 <p class="live"><i aria-hidden="true"></i>Updated {escape(data["generated_at_utc"][11:16])} UTC, rebuilt every 30 minutes</p>
 <h1>Delay Radar</h1>
 <p class="lede">The chance that a typical flight is 15 or more minutes late right now, for five airlines at their main hubs.</p>
-{_highest(data.get("highest"))}
+{_outlook(data.get("outlook"))}{_highest(data.get("highest"))}
 </div>
 {scope(data)}
 </header>

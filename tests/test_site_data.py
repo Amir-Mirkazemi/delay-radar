@@ -59,7 +59,7 @@ def test_per_flight_numbers_and_missing_baseline():
 def test_assemble_has_every_section():
     d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08T18:00:00Z")
     assert set(d) == {"schema_version", "generated_at_utc", "board", "highest", "bands", "missing", "live_model", "network", "hubs", "conditions", "day_strip",
-                    "scenarios", "sensitivity", "usual", "calibration", "calibration_gap", "per_flight"}
+                    "scenarios", "sensitivity", "usual", "calibration", "calibration_gap", "per_flight", "outlook"}
     assert d["live_model"]["auc"] == 0.725
 
 
@@ -597,3 +597,34 @@ def test_the_run_summary_states_the_freshness_objective():
     assert "- Freshness objective: 95.2% of half-hour slots in 7 days, longest gap 2.5 h, met" in sd.quality_markdown(doc)
     doc["slo"].update(coverage_pct=None)
     assert "Freshness objective" not in sd.quality_markdown(doc)
+
+
+def _hub(city, level):
+    return {"city": city, "level": level}
+
+
+def test_outlook_names_the_hubs_in_the_worst_band_and_says_the_rest_are_calmer():
+    hubs = [_hub("Atlanta", "Low"), _hub("Seattle", "High"), _hub("Dallas", "Moderate")]
+    assert sd.outlook(hubs) == "Seattle is in the high band right now. The other 2 hubs are Moderate or Low."
+
+
+def test_outlook_joins_several_names_and_counts_one_other_hub_in_the_singular():
+    hubs = [_hub("Atlanta", "High"), _hub("Seattle", "High"), _hub("Dallas", "High"), _hub("Houston", "Low")]
+    assert sd.outlook(hubs) == ("Atlanta, Seattle and Dallas are in the high band right now. "
+                                "The other 1 hub is Moderate or Low.")
+
+
+def test_outlook_falls_back_to_moderate_then_to_a_calm_hour():
+    assert sd.outlook([_hub("Atlanta", "Moderate"), _hub("Seattle", "Low")]) == \
+        "Atlanta is in the moderate band right now. The other 1 hub is Low."
+    assert sd.outlook([_hub("Atlanta", "Low"), _hub("Seattle", "Low")]) == "A calm hour: all 2 hubs are in the low band."
+
+
+def test_outlook_when_every_hub_is_in_the_same_band_or_there_is_one_hub():
+    assert sd.outlook([_hub("Atlanta", "High"), _hub("Seattle", "High")]) == "All 2 hubs are in the high band right now."
+    assert sd.outlook([_hub("Atlanta", "High")]) == "Atlanta is in the high band right now."
+    assert sd.outlook([_hub("Atlanta", "Low")]) == "A calm hour: Atlanta is in the low band."
+
+
+def test_outlook_is_none_with_no_hubs():
+    assert sd.outlook([]) is None

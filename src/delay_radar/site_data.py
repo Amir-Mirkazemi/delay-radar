@@ -238,6 +238,33 @@ def network(rows: list[dict], history: dict | None = None) -> dict | None:
             "calmest": lowest(rows), "trend": network_trend(history)}
 
 
+def _join(names: list[str]) -> str:
+    """'Seattle', 'Seattle and Dallas', 'Seattle, Dallas and Atlanta'."""
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def outlook(hubs: list[dict]) -> str | None:
+    """One plain sentence on the whole board, from each hub's worst reading.
+
+    It names the hubs in the worst band that is present and says the rest are calmer, so a person who
+    reads only this line still knows whether to look closer. None when there are no hubs."""
+    if not hubs:
+        return None
+    n = len(hubs)
+    for band, calmer in (("High", "Moderate or Low"), ("Moderate", "Low")):
+        hit = [h["city"] for h in hubs if h["level"] == band]
+        if not hit:
+            continue
+        verb = "is" if len(hit) == 1 else "are"
+        if len(hit) == n:
+            return f"All {n} hubs are in the {band.lower()} band right now." if n > 1 else \
+                f"{hit[0]} is in the {band.lower()} band right now."
+        rest = n - len(hit)
+        return (f"{_join(hit)} {verb} in the {band.lower()} band right now. "
+                f"The other {rest} {'hub is' if rest == 1 else 'hubs are'} {calmer}.")
+    return f"A calm hour: all {n} hubs are in the low band." if n > 1 else f"A calm hour: {hubs[0]['city']} is in the low band."
+
+
 def calibration(live_metrics: dict) -> list[dict]:
     return [{"predicted": _pct(r["predicted"]), "observed": _pct(r["observed"]), "n": r["n"]}
             for r in live_metrics.get("reliability", [])]
@@ -276,12 +303,14 @@ def assemble(scored: pd.DataFrame, airlines: list[dict], live_metrics: dict,
              sensitivity: list | None = None, usual: list | None = None) -> dict:
     rows = board(scored, airlines, history)
     shown = {r["airline"] for r in rows}
+    hubs = hub_summary(rows, airports)
     return {"schema_version": SCHEMA_VERSION,
             "generated_at_utc": generated_at_utc,
             "board": rows,
             "highest": highest(rows),
             "network": network(rows, history),
-            "hubs": hub_summary(rows, airports),
+            "hubs": hubs,
+            "outlook": outlook(hubs),
             "bands": {"low_below": _pct(LOW), "high_from": _pct(HIGH)},
             "missing": [f'{a["name"]} ({a["hub"]})'
                         for a in airlines if a["name"] not in shown],

@@ -59,6 +59,7 @@ DATA = {
                       "readings": INT, "calmest": READING, "trend": ListOf(PCT)}),
     "hubs": ListOf({"hub": STR, "city": STR, "lat": Range(-90, 90), "lon": Range(-180, 180),
                     "airlines": ListOf(STR), "pct": PCT, "level": LEVEL, "faa_program": BOOL}),
+    "outlook": Maybe(STR),
     "bands": {"low_below": PCT, "high_from": PCT},
     "missing": ListOf(STR),
     "live_model": {"auc": Range(0, 1), "accuracy": Range(0, 100), "always_on_time": Range(0, 100), "n_test": INT},
