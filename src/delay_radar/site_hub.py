@@ -14,6 +14,10 @@ HUB_CSS = """
 .crumb{margin:0 0 6px;font-size:.88rem}
 .hubline{margin:0 0 10px;font-size:1.15rem;font-weight:600;letter-spacing:-.01em}
 footer h2{margin:0 0 8px;padding:0;border:0;font-size:.9rem;color:var(--text);letter-spacing:0}
+.others{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:10px 0 0;padding:0}
+.others li{padding:8px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line);border-left-width:4px}
+.others li.Low{border-left-color:var(--low)}.others li.Moderate{border-left-color:var(--mid)}.others li.High{border-left-color:var(--high)}
+.others small{display:block;color:var(--muted)}
 .readings summary{cursor:pointer;color:var(--link);margin:4px 0 8px}
 .readings caption{text-align:left;color:var(--muted);font-size:.88rem;padding:6px 0}
 .readings table{max-width:420px}
@@ -85,6 +89,18 @@ def week_note(doc: dict) -> str:
             '(the median reading at that hour).</p>')
 
 
+def others_section(data: dict, hub: str) -> str:
+    """The other hubs, each with its worst reading now and its band in words, linking to its page.
+    Left out when this is the only hub."""
+    rest = [h for h in data.get("hubs") or [] if h["hub"] != hub]
+    if not rest:
+        return ""
+    items = "".join(
+        f'<li class="{escape(h["level"])}"><a href="{escape(h["hub"])}.html">{escape(h["city"])} ({escape(h["hub"])})</a>'
+        f'<small>{int(h["pct"])}%, {escape(h["level"])}</small></li>' for h in rest)
+    return f'<h2 id="others">The other hubs right now</h2><ul class="others">{items}</ul>'
+
+
 def usual_for(doc: dict) -> str:
     u = doc.get("usual")
     return sr.usual_line([{"hub": doc["hub"], **u}]) if u else ""
@@ -131,6 +147,7 @@ def render(data: dict, doc: dict, commit: str | None = None) -> str:
 {readings_table(doc)}
 {week_note(doc)}
 {sr.what_if(scen)}
+{others_section(data, hub)}
 <footer><div><h2>This hub&rsquo;s files</h2><ul><li><a href="{escape(hub)}.json">{escape(hub)}.json</a></li>
 <li><a href="../history.json">history.json</a></li></ul></div>
 <div><h2>Code</h2><p><a href="{sr.REPO}">github.com/Amir-Mirkazemi/delay-radar</a>: code, tests and method.{sr.build_note(commit)}</p></div></footer>

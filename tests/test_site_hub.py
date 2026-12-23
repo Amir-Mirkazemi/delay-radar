@@ -49,8 +49,9 @@ def test_a_hub_page_is_well_formed_and_has_one_h1():
 def test_the_page_stays_inside_its_own_hub():
     html = page("ATL")
     assert "Delta" in html and "Atlanta" in html
-    for other in ("American", "United", "Southwest", "Alaska", "Seattle", "Dallas"):
+    for other in ("American", "United", "Southwest", "Alaska"):        # other hubs' airlines and readings stay off the page
         assert other not in html
+    assert html.count("<h1>") == 1 and "Seattle (SEA)</a><small>" in html      # only a link and a band say another hub exists
     # the nav still lists every hub so a reader can move across
     for hub in ("ATL", "DFW", "IAH", "LAS", "SEA"):
         assert f'href="{hub}.html"' in html
@@ -135,3 +136,18 @@ def test_the_hub_page_has_no_week_section_without_data_and_says_day_for_one():
     data, docs = build_data()
     assert 'id="week"' not in sh.render(data, {**docs["hubs/ATL.json"], "week": None})
     assert "Over 1 day of" in sh.render(data, {**docs["hubs/ATL.json"], "week": {**WEEK, "days": 1}})
+
+
+def test_the_other_hubs_are_listed_with_their_band_in_words_and_link_to_their_pages():
+    html = page("ATL")
+    assert 'id="others"' in html
+    assert html.count('<li class="Low"><a href=') + html.count('<li class="Moderate"><a href=') + html.count('<li class="High"><a href=') == 4
+    assert '<a href="SEA.html">Seattle (SEA)</a><small>' in html and "Atlanta (ATL)</a><small>" not in html
+    assert re.search(r"<small>\d+%, (Low|Moderate|High)</small>", html)
+
+
+def test_a_lone_hub_has_no_other_hubs_section():
+    data, docs = build_data()
+    one = {**data, "hubs": [h for h in data["hubs"] if h["hub"] == "ATL"]}
+    html = sh.render(one, docs["hubs/ATL.json"])
+    assert 'id="others"' not in html and problems(html) == []
