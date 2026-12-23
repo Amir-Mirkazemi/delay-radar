@@ -774,3 +774,10 @@ def test_a_usual_chip_links_to_its_hub_page_only_when_asked():
     linked = sr.usual_line(rows, {"ATL": "Atlanta"})
     assert '<b><a href="hubs/ATL.html" aria-label="Atlanta (ATL) hub page">ATL</a></b> higher than usual' in linked
     assert "<a " not in sr.usual_line(rows) and "<b>ATL</b> higher than usual" in sr.usual_line(rows)
+
+
+def test_the_feed_entry_has_a_plain_text_summary_with_each_hub():
+    feed = _feed(outlook="Seattle is in the high band right now.", hubs=_hubs("Low", "High"))
+    entry = feed.find(ATOM + "entry")
+    assert entry.find(ATOM + "summary").text == "Seattle is in the high band right now. Atl 10%. Dfw 11%."
+    assert "<" not in entry.find(ATOM + "summary").text

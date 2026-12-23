@@ -593,6 +593,7 @@ def render_feed(data: dict) -> str:
                     for h in hubs)
     title = data.get("outlook") or "Delay Radar update"
     body = escape(f"<p>{escape(title)}</p><ul>{lines}</ul>")
+    summary = title + "".join(f' {h["city"]} {int(h["pct"])}%.' for h in hubs)      # plain text, for readers that show no html
     host = SITE.split("//", 1)[1].split("/", 1)[0]
     return ('<?xml version="1.0" encoding="UTF-8"?>\n'
             '<feed xmlns="http://www.w3.org/2005/Atom">\n'
@@ -608,6 +609,7 @@ def render_feed(data: dict) -> str:
             f'    <id>tag:{host},{escape(day)}:{feed_state(data)}</id>\n'
             f'    <link href="{SITE}"/>\n'
             f'    <updated>{escape(updated)}</updated>\n'
+            f'    <summary>{escape(summary)}</summary>\n'
             f'    <content type="html">{body}</content>\n'
             '  </entry>\n'
             '</feed>\n')
