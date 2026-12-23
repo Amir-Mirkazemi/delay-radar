@@ -1,0 +1,118 @@
+"""The per-hub pages: what they show, that they stay inside their own hub, and that they are safe markup."""
+import random
+import re
+from datetime import timedelta
+
+import pandas as pd
+
+from delay_radar import site_data as sd
+from delay_radar import site_hub as sh
+from delay_radar import site_render as sr
+from tests.test_golden_page import AIRPORTS, HUBS, LIVE, NOW, PIPE, WEATHER
+from tests.test_html_valid import problems
+
+
+def build_data(city_for=None):
+    rnd = random.Random(7)
+    rows, readings = [], {}
+    for i, (hub, name) in enumerate(HUBS):
+        for d in ("departure", "arrival"):
+            series = [(NOW - timedelta(minutes=30 * (47 - k)), 8 + 5 * i + rnd.randrange(0, 9)) for k in range(48)]
+            readings[(hub, name, d)] = series
+            rows.append({"hub": hub, "airline": name, "direction": d, "local_hour": 14,
+                         "risk": series[-1][1] / 100, "faa_program": hub == "SEA", **WEATHER[hub]})
+    airports = {k: dict(v) for k, v in AIRPORTS.items()}
+    if city_for:
+        airports[city_for[0]]["city"] = city_for[1]
+    airlines = [{"name": n, "hub": h} for h, n in HUBS]
+    scen = [{"hub": h, "now_pct": 12, "now_level": "Low",
+             "cases": [{"key": "clear", "label": "Clear and calm", "pct": 9, "level": "Low", "change": -3}]}
+            for h, _ in HUBS]
+    usual = [{"hub": "ATL", "now_pct": 20, "usual_pct": 12, "days": 5, "change": 8, "word": "higher than usual"}]
+    data = sd.assemble(pd.DataFrame(rows), airlines, LIVE, PIPE, "2026-12-12 20:07", readings, airports,
+                       scen, None, usual)
+    docs = sd.hub_docs(data, sd.history_doc(readings, data["generated_at_utc"]))
+    return data, docs
+
+
+def page(hub="ATL", **kw):
+    data, docs = build_data(**kw)
+    return sh.render(data, docs[f"hubs/{hub}.json"], "abc1234")
+
+
+def test_a_hub_page_is_well_formed_and_has_one_h1():
+    html = page()
+    assert problems(html) == []
+    assert html.count("<h1>") == 1 and "<h1>Atlanta (ATL)</h1>" in html
+
+
+def test_the_page_stays_inside_its_own_hub():
+    html = page("ATL")
+    assert "Delta" in html and "Atlanta" in html
+    for other in ("American", "United", "Southwest", "Alaska", "Seattle", "Dallas"):
+        assert other not in html
+    # the nav still lists every hub so a reader can move across
+    for hub in ("ATL", "DFW", "IAH", "LAS", "SEA"):
+        assert f'href="{hub}.html"' in html
+    assert html.count('aria-current="page"') == 1
+
+
+def test_the_hub_sentence_names_the_highest_reading_and_band():
+    data, docs = build_data()
+    doc = docs["hubs/SEA.json"]
+    text = sh.sentence(doc)
+    assert text.startswith("Seattle is in the ") and "the highest reading is" in text and "(Alaska," in text
+    assert sh.sentence({**doc, "airlines": []}) == "Seattle has no current reading."
+
+
+def test_the_description_stays_short_enough_for_a_link_preview():
+    data, docs = build_data()
+    assert all(len(sh.description(d)) <= 200 for d in docs.values())
+
+
+def test_the_page_shows_the_usual_chip_the_what_if_row_and_the_strip():
+    html = page("ATL")
+    assert "higher than usual" in html
+    assert "Clear and calm" in html
+    assert 'id="day"' in html and 'class="strip"' in html
+
+
+def test_every_reading_in_the_last_day_is_in_the_table_newest_first():
+    html = page("ATL")
+    assert "Show every reading (48)" in html
+    assert re.findall(r"<tr><td>(\d\d:\d\d)</td>", html)[:3] == ["20:07", "19:37", "19:07"]
+    assert "Delta, times in UTC" in html
+
+
+def test_a_hub_with_no_history_has_no_table_and_no_strip():
+    data, docs = build_data()
+    doc = {**docs["hubs/ATL.json"], "series": []}
+    data = {**data, "day_strip": []}
+    html = sh.render(data, doc)
+    assert "Show every reading" not in html and 'id="day"' not in html
+    assert problems(html) == []
+
+
+def test_text_from_the_data_is_escaped():
+    html = page("ATL", city_for=("ATL", "<script>x</script> & Co"))
+    assert "<script>x" not in html and "&lt;script&gt;x&lt;/script&gt; &amp; Co" in html
+    assert problems(html) == []
+
+
+def test_the_page_has_no_scripts_and_only_loads_local_files():
+    html = page()
+    assert "<script" not in html.lower()
+    assert re.findall(r'(?:src|href)="(https?://[^"]+)"', html).count(sr.REPO) >= 1
+    outside = [u for u in re.findall(r'(?:src|href)="(https?://[^"]+)"', html) if not u.startswith(sr.SITE) and u != sr.REPO
+               and not u.startswith(sr.REPO + "/commit/")]
+    assert outside == []
+
+
+def test_links_go_up_one_folder_to_the_board_and_the_files_beside_it():
+    html = page()
+    assert 'href="../index.html"' in html and 'href="ATL.json"' in html and 'href="../history.json"' in html
+    assert 'rel="canonical" href="https://amir-mirkazemi.github.io/delay-radar/hubs/ATL.html"' in html
+
+
+def test_the_page_stays_small():
+    assert len(page().encode()) < 60_000

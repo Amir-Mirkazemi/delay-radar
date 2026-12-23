@@ -1,0 +1,123 @@
+"""One static page per hub (hubs/ATL.html), built from the same data as the board.
+
+The board answers "where is it bad right now". A hub page answers "what is going on at my airport":
+its readings, weather, what-if answers, how it compares with its usual, and the last 24 hours, with
+a table of every reading behind the strip. Like the board it is one file with inline CSS, no scripts
+and no outside requests, and every number on it is already in `data.json` and `hubs/<HUB>.json`."""
+from html import escape
+
+from delay_radar import site_render as sr
+
+HUB_CSS = """
+.nav b a{color:inherit;text-decoration:none}
+.nav a[aria-current=page]{color:var(--text);font-weight:600}
+.crumb{margin:0 0 6px;font-size:.88rem}
+.hubline{margin:0 0 10px;font-size:1.15rem;font-weight:600;letter-spacing:-.01em}
+.readings summary{cursor:pointer;color:var(--link);margin:4px 0 8px}
+.readings caption{text-align:left;color:var(--muted);font-size:.88rem;padding:6px 0}
+.readings table{max-width:420px}
+"""
+
+
+def sentence(doc: dict) -> str:
+    """'Seattle is in the high band: the highest reading is 34% (Alaska, departures).'"""
+    best = None
+    for row in doc["airlines"]:
+        for d in ("departure", "arrival"):
+            if best is None or row[d]["pct"] > best[1]["pct"]:
+                best = (row["airline"], row[d], d)
+    if best is None:
+        return f'{doc["city"]} has no current reading.'
+    airline, cell, direction = best
+    return (f'{doc["city"]} is in the {doc["level"].lower()} band: the highest reading is '
+            f'{int(cell["pct"])}% ({airline}, {direction}s).')
+
+
+def description(doc: dict) -> str:
+    """The link-preview sentence, kept under 200 characters like the board's."""
+    text = f"{sentence(doc)} Updated every 30 minutes."
+    return text if len(text) <= 200 else sentence(doc)
+
+
+def hub_nav(data: dict, hub: str) -> str:
+    links = "".join(
+        f'<a href="{escape(h["hub"])}.html"' + (' aria-current="page"' if h["hub"] == hub else "")
+        + f'>{escape(h["hub"])}</a>' for h in data.get("hubs") or [])
+    return (f'<nav class="nav" aria-label="Hubs"><b><a href="../index.html">Delay Radar</a></b>'
+            f'{links}</nav>')
+
+
+def readings_table(doc: dict) -> str:
+    """Every logged reading in the last day as a table, newest first, one table per airline. This is the data
+    behind the strip, so a reader who cannot see the colors still has the numbers."""
+    by_airline: dict[str, dict[str, dict]] = {}
+    for s in doc.get("series") or []:
+        slot = by_airline.setdefault(s["airline"], {})
+        for r in s["readings"]:
+            slot.setdefault(r["time_utc"], {})[s["direction"]] = r["risk_pct"]
+    if not by_airline:
+        return ""
+    tables, total = "", 0
+    for airline, times in sorted(by_airline.items()):
+        rows = ""
+        for t in sorted(times, reverse=True):
+            dep, arr = times[t].get("departure"), times[t].get("arrival")
+            rows += (f'<tr><td>{escape(t[11:16])}</td><td class="n">{"" if dep is None else f"{int(dep)}%"}</td>'
+                     f'<td class="n">{"" if arr is None else f"{int(arr)}%"}</td></tr>')
+            total += 1
+        tables += (f'<table><caption>{escape(airline)}, times in UTC</caption><thead><tr><th scope="col">Time</th>'
+                   f'<th scope="col">Departures late</th><th scope="col">Arrivals late</th></tr></thead>'
+                   f'<tbody>{rows}</tbody></table>')
+    return f'<details class="readings"><summary>Show every reading ({total})</summary>{tables}</details>'
+
+
+def usual_for(doc: dict) -> str:
+    u = doc.get("usual")
+    return sr.usual_line([{"hub": doc["hub"], **u}]) if u else ""
+
+
+def render(data: dict, doc: dict, commit: str | None = None) -> str:
+    hub, city = doc["hub"], doc["city"]
+    title = f"{city} ({hub}) flight delay risk | Delay Radar"
+    scen = [e for e in data.get("scenarios") or [] if e["hub"] == hub]
+    strips = [s for s in data.get("day_strip") or [] if s["hub"] == hub]
+    conditions = {hub: data["conditions"][hub]} if hub in (data.get("conditions") or {}) else None
+    page = f"{sr.SITE}hubs/{hub}.html"
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="{sr.THEME_DARK}" media="(prefers-color-scheme:dark)">
+<meta name="theme-color" content="{sr.THEME_LIGHT}" media="(prefers-color-scheme:light)">
+<meta http-equiv="refresh" content="{sr.REFRESH_SECONDS}">
+<title>{escape(title)}</title>
+<meta name="description" content="{escape(description(doc))}">
+<link rel="canonical" href="{escape(page)}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{escape(title)}">
+<meta property="og:description" content="{escape(description(doc))}">
+<meta property="og:url" content="{escape(page)}">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="{sr.FAVICON}">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="alternate" type="application/json" title="{escape(city)} readings" href="{escape(hub)}.json">
+<style>{sr.CSS}{HUB_CSS}</style></head>
+<body><a class="skip" href="#board">Skip to the readings</a>
+{hub_nav(data, hub)}
+<main>
+<p class="crumb"><a href="../index.html">All hubs</a></p>
+<p class="live"><i aria-hidden="true"></i>Updated {escape(doc["generated_at_utc"][11:16])} UTC, rebuilt every 30 minutes</p>
+<h1>{escape(city)} ({escape(hub)})</h1>
+<p class="hubline">{escape(sentence(doc))}</p>
+{usual_for(doc)}
+{sr._board(doc["airlines"], conditions)}
+{sr._legend(data.get("bands"))}
+<p class="note" style="margin-top:12px">Each number is for a typical flight of that airline at {escape(city)} this hour, not for a specific flight number.</p>
+{sr.day_strips(strips)}
+{readings_table(doc)}
+{sr.what_if(scen)}
+<footer><div><h3>This hub&rsquo;s files</h3><ul><li><a href="{escape(hub)}.json">{escape(hub)}.json</a></li>
+<li><a href="../history.json">history.json</a></li></ul></div>
+<div><h3>Code</h3><p><a href="{sr.REPO}">github.com/Amir-Mirkazemi/delay-radar</a>: code, tests and method.{sr.build_note(commit)}</p></div></footer>
+</main></body></html>
+"""
