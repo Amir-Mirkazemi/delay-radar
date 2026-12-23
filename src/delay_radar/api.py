@@ -6,13 +6,14 @@ It never scores anything itself. It serves the files the live build already wrot
 `quality.json`, `data.json`), read from a folder (DELAY_RADAR_SITE) or, by default, from the public page,
 plus daily history from the warehouse when one has been built. Every response is checked by a response
 model, so the OpenAPI document at /docs is exactly what is returned."""
+import hashlib
 import json
 import os
 import time
 from pathlib import Path
 
 import requests
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Response
 from pydantic import BaseModel
 
 from delay_radar import slo, warehouse
@@ -152,12 +153,18 @@ app = FastAPI(
 
 @app.middleware("http")
 async def cache_header(request, call_next):
-    """Tell browsers and proxies a good answer is fine for a minute, matching the server-side cache.
-    Errors are never cached."""
+    """Tell browsers and proxies a good answer is fine for a minute, matching the server-side cache, and
+    give it an ETag so a client that already has it gets a 304 with no body. Errors are never cached."""
     response = await call_next(request)
     if request.method == "GET" and response.status_code == 200 and request.url.path != "/docs":
-        response.headers["Cache-Control"] = f"public, max-age={TTL_SECONDS}"
-    elif response.status_code >= 400:
+        body = b"".join([chunk async for chunk in response.body_iterator])
+        tag = '"' + hashlib.sha1(body).hexdigest()[:16] + '"'
+        headers = {"Cache-Control": f"public, max-age={TTL_SECONDS}", "ETag": tag}
+        if tag in [t.strip() for t in request.headers.get("if-none-match", "").split(",")]:
+            return Response(status_code=304, headers=headers)
+        out = Response(body, status_code=200, media_type=response.media_type, headers=headers)
+        return out
+    if response.status_code >= 400:
         response.headers["Cache-Control"] = "no-store"
     return response
 

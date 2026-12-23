@@ -210,3 +210,23 @@ def test_week_is_served_from_the_hub_file_and_404s_until_there_is_history(client
     api._cache.clear()
     assert client.get("/v1/hubs/atl/week").json() == {"hub": "ATL", "generated_at_utc": "2026-12-19T10:00:00Z", **week}
     assert client.get("/v1/hubs/ATLANTA/week").status_code == 422
+
+
+def test_a_good_answer_has_an_etag_and_a_matching_request_gets_a_304_with_no_body(client):
+    first = client.get("/v1/hubs")
+    tag = first.headers["etag"]
+    assert tag.startswith('"') and len(tag) == 18
+    again = client.get("/v1/hubs", headers={"If-None-Match": tag})
+    assert again.status_code == 304 and again.content == b""
+    assert again.headers["etag"] == tag and again.headers["cache-control"] == "public, max-age=60"
+    assert client.get("/v1/hubs", headers={"If-None-Match": '"other", ' + tag}).status_code == 304
+    assert client.get("/v1/hubs", headers={"If-None-Match": '"nope"'}).status_code == 200
+
+
+def test_the_etag_changes_when_the_answer_changes_and_errors_have_none(client, tmp_path):
+    before = client.get("/v1/hubs").headers["etag"]
+    (tmp_path / "data.json").write_text(json.dumps({**DATA, "hubs": DATA["hubs"][:1]}))
+    api._cache.clear()
+    assert client.get("/v1/hubs").headers["etag"] != before
+    bad = client.get("/v1/hubs/ZZZ")
+    assert "etag" not in bad.headers and bad.headers["cache-control"] == "no-store"
