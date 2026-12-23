@@ -9,7 +9,9 @@ model, so the OpenAPI document at /docs is exactly what is returned."""
 import hashlib
 import json
 import os
+import re
 import time
+import uuid
 from pathlib import Path
 
 import requests
@@ -166,6 +168,21 @@ async def cache_header(request, call_next):
         return out
     if response.status_code >= 400:
         response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+# Registered last so it is the outermost layer: the id is added to the final response, also a 304 or an error.
+REQUEST_ID = re.compile(r"[A-Za-z0-9._-]{1,64}")
+
+
+@app.middleware("http")
+async def request_id(request, call_next):
+    """Give every response an X-Request-ID, so one call can be found in a log. A caller's own id is kept when it
+    is short and made of letters, digits and . _ - only; anything else is replaced, never echoed."""
+    given = request.headers.get("x-request-id", "")
+    rid = given if REQUEST_ID.fullmatch(given) else uuid.uuid4().hex[:16]
+    response = await call_next(request)
+    response.headers["X-Request-ID"] = rid
     return response
 
 

@@ -230,3 +230,18 @@ def test_the_etag_changes_when_the_answer_changes_and_errors_have_none(client, t
     assert client.get("/v1/hubs").headers["etag"] != before
     bad = client.get("/v1/hubs/ZZZ")
     assert "etag" not in bad.headers and bad.headers["cache-control"] == "no-store"
+
+
+def test_every_response_carries_a_request_id_and_a_good_caller_id_is_kept(client):
+    made = client.get("/v1/hubs").headers["x-request-id"]
+    assert len(made) == 16 and made.isalnum()
+    assert client.get("/v1/hubs", headers={"X-Request-ID": "run-42.a_b"}).headers["x-request-id"] == "run-42.a_b"
+    assert client.get("/v1/hubs/ZZZ", headers={"X-Request-ID": "err-1"}).headers["x-request-id"] == "err-1"
+    assert client.get("/v1/hubs/ATLANTA").headers["x-request-id"]            # a 422 has one too
+
+
+def test_an_unsafe_or_long_request_id_is_replaced_not_echoed(client):
+    for bad in ("has space", "semi;colon", "x" * 65, "a<b>"):
+        got = client.get("/v1/hubs", headers={"X-Request-ID": bad}).headers["x-request-id"]
+        assert got != bad and len(got) == 16
+    assert client.get("/v1/hubs", headers={"X-Request-ID": ""}).headers["x-request-id"]
