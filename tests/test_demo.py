@@ -45,3 +45,19 @@ def test_the_invented_weather_is_one_report_per_hub_in_different_moods():
 def test_it_never_touches_the_real_output_folder(site):
     from delay_radar import site_build
     assert demo.OUT != site_build.OUT and demo.OUT.parts[-2:] == ("site", "demo")
+
+
+def test_every_page_with_invented_numbers_wears_the_sample_banner(site):
+    pages = [site / "index.html", site / "404.html", *sorted((site / "hubs").glob("*.html"))]
+    assert len(pages) == 2 + len(hubs(load_config()))
+    for page in pages:
+        html = page.read_text()
+        assert html.count('class="demo" role="note"') == 1, page.name
+        assert html.index('class="demo"') < html.index("<main>"), page.name
+
+
+def test_the_sample_site_has_a_hub_page_for_each_hub_and_the_week_once_the_log_is_two_days_long(site):
+    codes = hubs(load_config())
+    assert sorted(p.stem for p in (site / "hubs").glob("*.html")) == sorted(codes)
+    assert "Sample data" in (site / "hubs" / f"{codes[0]}.html").read_text()
+    assert len(json.loads((site / "data.json").read_text())["week"]) in (0, len(codes))

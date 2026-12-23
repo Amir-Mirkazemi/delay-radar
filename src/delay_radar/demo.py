@@ -52,6 +52,12 @@ def fake_log(cfg: dict, now: datetime, path: Path, runs: int = 72) -> Path:
     return path
 
 
+def mark(page: Path) -> None:
+    """Put the sample-data banner at the top of one HTML page."""
+    html = page.read_text().replace("</style>", BANNER_CSS + "</style>", 1).replace("<body>", "<body>" + BANNER, 1)
+    sb.write_atomic(page, html)
+
+
 def build(out: Path = OUT, now: datetime | None = None) -> Path:
     """Write the sample site into `out` and return the path to its index.html."""
     now = now or datetime.now(timezone.utc)
@@ -63,12 +69,11 @@ def build(out: Path = OUT, now: datetime | None = None) -> Path:
         history = sb.read_history(now, log)
         live_metrics = json.loads((lm.MODELS / "live.json").read_text())
         sb.build(scored, cfg, live_metrics, None, out, now, history, sb.read_what_if(scored), None, None,
-                 sb.read_sensitivity(scored), sb.read_usual(log), log)
-    page = out / "index.html"
-    html = page.read_text().replace("</style>", BANNER_CSS + "</style>", 1).replace("<body>", "<body>" + BANNER, 1)
-    sb.write_atomic(page, html)
+                 sb.read_sensitivity(scored), sb.read_usual(log), log, week=sb.read_week(log))
+    for name in ["index.html", "404.html", *sorted(f"hubs/{p.name}" for p in (out / "hubs").glob("*.html"))]:
+        mark(out / name)                      # every page that shows invented numbers says so, not only the board
     (out / "DEMO.txt").write_text(NOTE)
-    return page
+    return out / "index.html"
 
 
 def main(argv: list[str]) -> int:
