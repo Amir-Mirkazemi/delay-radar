@@ -357,6 +357,76 @@
         "title": "Objective",
         "type": "object"
       },
+      "ReadingPoint": {
+        "properties": {
+          "risk_pct": {
+            "title": "Risk Pct",
+            "type": "integer"
+          },
+          "time_utc": {
+            "title": "Time Utc",
+            "type": "string"
+          }
+        },
+        "required": [
+          "time_utc",
+          "risk_pct"
+        ],
+        "title": "ReadingPoint",
+        "type": "object"
+      },
+      "ReadingSeries": {
+        "properties": {
+          "airline": {
+            "title": "Airline",
+            "type": "string"
+          },
+          "direction": {
+            "title": "Direction",
+            "type": "string"
+          },
+          "readings": {
+            "items": {
+              "$ref": "#/components/schemas/ReadingPoint"
+            },
+            "title": "Readings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "airline",
+          "direction",
+          "readings"
+        ],
+        "title": "ReadingSeries",
+        "type": "object"
+      },
+      "Readings": {
+        "properties": {
+          "generated_at_utc": {
+            "title": "Generated At Utc",
+            "type": "string"
+          },
+          "hub": {
+            "title": "Hub",
+            "type": "string"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/ReadingSeries"
+            },
+            "title": "Series",
+            "type": "array"
+          }
+        },
+        "required": [
+          "hub",
+          "generated_at_utc",
+          "series"
+        ],
+        "title": "Readings",
+        "type": "object"
+      },
       "SourceUptime": {
         "properties": {
           "checks": {
@@ -824,6 +894,48 @@
           }
         },
         "summary": "Daily summary for a hub from the warehouse",
+        "tags": [
+          "history"
+        ]
+      }
+    },
+    "/v1/hubs/{hub}/readings": {
+      "get": {
+        "operationId": "hub_readings_v1_hubs__hub__readings_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "hub",
+            "required": true,
+            "schema": {
+              "title": "Hub",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Readings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Every logged reading at a hub in the last 24 hours, per airline and direction, oldest first",
         "tags": [
           "history"
         ]

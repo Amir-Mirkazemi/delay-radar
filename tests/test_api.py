@@ -289,3 +289,15 @@ def test_version_names_the_api_the_schema_the_build_and_the_model(client, tmp_pa
     (tmp_path / "status.json").write_text(json.dumps({"schema_version": 1, "build": {"commit": None}}))
     api._cache.clear()
     assert client.get("/v1/version").json()["site_commit"] is None
+
+
+def test_readings_are_the_hub_files_series_and_empty_when_the_log_is_young(client, tmp_path):
+    assert client.get("/v1/hubs/atl/readings").json() == {"hub": "ATL", "generated_at_utc": "2026-12-19T10:00:00Z", "series": []}
+    series = [{"airline": "Delta", "direction": "departure",
+               "readings": [{"time_utc": "2026-12-19T09:30:00Z", "risk_pct": 18}, {"time_utc": "2026-12-19T10:00:00Z", "risk_pct": 21, "x": 1}]}]
+    (tmp_path / "hubs" / "ATL.json").write_text(json.dumps({**HUB_DOC, "series": series}))
+    api._cache.clear()
+    body = client.get("/v1/hubs/ATL/readings").json()
+    assert [r["risk_pct"] for r in body["series"][0]["readings"]] == [18, 21] and "x" not in body["series"][0]["readings"][1]
+    assert client.get("/v1/hubs/ZZZ/readings").status_code == 404
+    assert client.get("/v1/hubs/ATLANTA/readings").status_code == 422

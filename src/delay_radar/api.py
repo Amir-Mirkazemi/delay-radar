@@ -83,6 +83,23 @@ class Version(BaseModel):
     model_sha256: str | None
 
 
+class ReadingPoint(BaseModel):
+    time_utc: str
+    risk_pct: int
+
+
+class ReadingSeries(BaseModel):
+    airline: str
+    direction: str
+    readings: list[ReadingPoint]
+
+
+class Readings(BaseModel):
+    hub: str
+    generated_at_utc: str
+    series: list[ReadingSeries]
+
+
 class Health(BaseModel):
     ok: bool
     problems: list[str]
@@ -266,6 +283,13 @@ def summary():
 @app.get("/v1/hubs/{hub}", tags=["risk"], summary="One hub: its airlines, what-if answers, usual comparison and 24 hours")
 def hub_detail(hub: str):
     return fetch(f"hubs/{code(hub)}.json")
+
+
+@app.get("/v1/hubs/{hub}/readings", response_model=Readings, tags=["history"],
+         summary="Every logged reading at a hub in the last 24 hours, per airline and direction, oldest first")
+def hub_readings(hub: str):
+    doc = fetch(f"hubs/{code(hub)}.json")
+    return {"hub": doc["hub"], "generated_at_utc": doc["generated_at_utc"], "series": doc.get("series", [])}
 
 
 @app.get("/v1/hubs/{hub}/week", response_model=Week, tags=["history"],
