@@ -67,6 +67,8 @@ border-radius:99px;background:var(--panel);color:var(--muted);font-size:.82rem}
 .head{color:var(--muted);font-size:.82rem;border-bottom:1px solid var(--line);background:var(--raised)}
 .row+.row{border-top:1px solid var(--line)}
 .hub{font:800 1.7rem ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.04em;color:var(--accent)}
+.hub a{color:inherit;text-decoration:none;border-bottom:2px solid transparent}
+.hub a:hover,.hub a:focus-visible{border-bottom-color:currentColor}
 .row{transition:background .2s}.row:hover{background:var(--raised)}
 .air{font-weight:600}.sub{color:var(--muted);font-size:.85rem}
 .risk b{font:700 1.35rem ui-monospace,"SF Mono",Menlo,Consolas,monospace}
@@ -285,7 +287,15 @@ def weather_note(c: dict | None) -> str:
             f'{escape(c.get("summary", ""))}{when}</div>{extra}')
 
 
-def _board(rows: list[dict], conditions: dict | None = None) -> str:
+def hub_link(hub: str, pages: dict | None) -> str:
+    """The hub code, as a link to that hub's page when there is one. `pages` maps hub code to city."""
+    code = escape(hub)
+    if not pages or hub not in pages:
+        return code
+    return f'<a href="hubs/{code}.html" aria-label="{escape(pages[hub])} ({code}) hub page">{code}</a>'
+
+
+def _board(rows: list[dict], conditions: dict | None = None, pages: dict | None = None) -> str:
     head = ('<div class="head" role="row"><div role="columnheader">Hub</div>'
             '<div role="columnheader">Airline</div><div role="columnheader">Departures late</div>'
             '<div role="columnheader">Arrivals late</div><div role="columnheader">FAA</div></div>')
@@ -293,7 +303,7 @@ def _board(rows: list[dict], conditions: dict | None = None) -> str:
     for r in rows:
         flag = ('<div class="flag" role="cell">FAA program active</div>' if r["faa_program"]
                 else '<div role="cell"></div>')
-        body += (f'<div class="row" role="row"><div class="hub" role="cell">{escape(r["hub"])}</div>'
+        body += (f'<div class="row" role="row"><div class="hub" role="cell">{hub_link(r["hub"], pages)}</div>'
                  f'<div class="who" role="cell"><div class="air">{escape(r["airline"])}</div>'
                  f'<div class="sub">{_hour(r["local_hour"])}</div>{weather_note((conditions or {}).get(r["hub"]))}</div>'
                  f'{_risk(r["departure"], "Departures late", r.get("trend", {}).get("departure"), r.get("change_3h", {}).get("departure"))}'
@@ -681,7 +691,7 @@ def render(data: dict, commit: str | None = None, quality: dict | None = None) -
 {network_summary(data.get("network"))}
 {usual_line(data.get("usual"))}
 {sv.hub_map(data.get("hubs"))}
-{_board(data["board"], data.get("conditions"))}
+{_board(data["board"], data.get("conditions"), {h["hub"]: h["city"] for h in data.get("hubs") or []})}
 {_legend(data.get("bands"))}
 {_missing(data.get("missing", []))}
 <p class="note" style="margin-top:12px">Updated {escape(data["generated_at_utc"])} (UTC). Each number is for a typical flight of that airline at that hub this hour, not for a specific flight number.</p>

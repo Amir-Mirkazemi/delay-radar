@@ -666,3 +666,20 @@ def test_the_sitemap_lists_the_board_and_then_each_hub_page_with_the_same_date()
     assert [u.find("s:loc", ns).text for u in root.findall("s:url", ns)] == \
         [sr.SITE, sr.SITE + "hubs/ATL.html", sr.SITE + "hubs/SEA.html"]
     assert {u.find("s:lastmod", ns).text for u in root.findall("s:url", ns)} == {"2026-12-11"}
+
+
+def _board_html(pages):
+    d = _page_data()
+    return sr._board(d["board"], None, pages)
+
+
+def test_a_hub_code_links_to_its_page_only_when_the_page_exists():
+    linked = _board_html({"ATL": "Atlanta"})
+    assert '<a href="hubs/ATL.html" aria-label="Atlanta (ATL) hub page">ATL</a>' in linked
+    assert 'href="hubs/SEA.html"' not in linked and ">SEA</div>" in linked
+    assert "<a href" not in _board_html(None)
+
+
+def test_the_hub_link_names_the_city_for_screen_readers_and_escapes_it():
+    out = sr.hub_link("ATL", {"ATL": 'A"<b>'})
+    assert 'aria-label="A&quot;&lt;b&gt; (ATL) hub page"' in out
