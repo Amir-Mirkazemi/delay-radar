@@ -690,3 +690,31 @@ def test_the_footer_links_each_hub_page_and_its_json_file():
     out = sr.footer(d, None)
     assert '<a href="hubs/ATL.html">ATL</a> (<a href="hubs/ATL.json">json</a>)' in out
     assert '<a href="hubs/SEA.html">SEA</a>' in out and "One page and one file per hub" in out
+
+
+WEEK_ROWS = [{"hub": "ATL", "days": 6, "runs": 288, "mean_pct": 11, "max_pct": 40, "share_high_pct": 4,
+              "calmest_hour_utc": 3, "busiest_hour_utc": 18},
+             {"hub": "SEA", "days": 7, "runs": 330, "mean_pct": 24, "max_pct": 61, "share_high_pct": 30,
+              "calmest_hour_utc": 9, "busiest_hour_utc": 0}]
+
+
+def test_the_week_table_has_one_row_per_hub_with_hours_in_words():
+    out = sr.week_section(WEEK_ROWS, {"ATL": "Atlanta"})
+    assert out.count("<tr>") == 3                                 # header and two hubs
+    assert '<a href="hubs/ATL.html"' in out and ">SEA</th>" in out
+    for token in (">11%<", ">40%<", ">4%<", "03:00 UTC", "18:00 UTC", ">30%<", "00:00 UTC", "over 7 days"):
+        assert token in out
+    assert 'id="week"' in out and "<th scope=\"col\">Busiest hour</th>" in out
+
+
+def test_the_week_table_is_left_out_without_rows_and_says_day_for_one():
+    assert sr.week_section([]) == "" and sr.week_section(None) == ""
+    assert "over 1 day of" in sr.week_section([{**WEEK_ROWS[0], "days": 1}])
+
+
+def test_the_page_shows_the_week_and_the_nav_links_to_it_only_then():
+    from tests.test_site_data import AIRPORTS
+    base = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t", None, AIRPORTS)
+    with_week = sr.render({**base, "week": WEEK_ROWS})
+    assert 'id="week"' in with_week and 'href="#week"' in sr.nav({**base, "week": WEEK_ROWS})
+    assert 'id="week"' not in sr.render(base) and 'href="#week"' not in sr.nav(base)

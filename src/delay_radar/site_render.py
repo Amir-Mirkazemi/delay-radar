@@ -144,7 +144,8 @@ border-radius:99px;background:var(--panel);color:var(--muted);font-size:.82rem}
 .spark.Low{color:var(--low)}.spark.Moderate{color:var(--mid)}.spark.High{color:var(--high)}
 table{border-collapse:collapse;width:100%;max-width:520px;margin:10px 0}
 .scroll{overflow-x:auto;margin:10px 0;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
-.scroll table.whatif{max-width:none;min-width:540px;margin:0}
+.scroll table.whatif,.scroll table.week{max-width:none;min-width:540px;margin:0}
+.week td,.week th{white-space:nowrap}
 .whatif td{white-space:nowrap}
 .whatif td.Low{box-shadow:inset 3px 0 var(--low);background:color-mix(in srgb,var(--low) 9%,transparent)}
 .whatif td.Moderate{box-shadow:inset 3px 0 var(--mid);background:color-mix(in srgb,var(--mid) 10%,transparent)}
@@ -354,6 +355,29 @@ def day_strips(strips: list[dict] | None) -> str:
     return ('<h2 id="day">The last 24 hours</h2><p>Each square is one hour, oldest on the left. The color is the '
             'worst departure or arrival risk logged in that hour.</p>'
             f'<div class="strips">{rows}</div>')
+
+
+def _hh(hour: int) -> str:
+    return f"{int(hour):02d}:00 UTC"
+
+
+def week_section(rows: list[dict] | None, pages: dict | None = None) -> str:
+    """The last seven days per hub, as a table. Left out while the log is too young for it."""
+    if not rows:
+        return ""
+    body = "".join(
+        f'<tr><th scope="row">{hub_link(r["hub"], pages)}</th><td class="n">{int(r["mean_pct"])}%</td>'
+        f'<td class="n">{int(r["max_pct"])}%</td><td class="n">{int(r["share_high_pct"])}%</td>'
+        f'<td class="n">{_hh(r["calmest_hour_utc"])}</td><td class="n">{_hh(r["busiest_hour_utc"])}</td></tr>'
+        for r in rows)
+    days = max(int(r["days"]) for r in rows)
+    return ('<h2 id="week">The last 7 days</h2>'
+            f'<p>From this page&rsquo;s own log, over {days} {"day" if days == 1 else "days"} of readings. Each reading is the '
+            'hub&rsquo;s worst departure or arrival risk in one run. Hours are UTC, the median reading at that hour.</p>'
+            '<div class="scroll" role="region" aria-label="Seven-day table, scrolls sideways on small screens" tabindex="0">'
+            '<table class="week"><thead><tr><th scope="col">Hub</th><th scope="col">Average</th>'
+            '<th scope="col">Peak</th><th scope="col">Runs in the high band</th><th scope="col">Calmest hour</th>'
+            f'<th scope="col">Busiest hour</th></tr></thead><tbody>{body}</tbody></table></div>')
 
 
 RELI_SIZE, RELI_PAD = 260, 46
@@ -587,12 +611,12 @@ def gap_words(gap) -> str:
     return f", within {gap:g} {'point' if gap == 1 else 'points'} on average"
 
 
-NAV = (("board", "Board"), ("day", "Last 24 hours"), ("what-if", "What if"), ("reacts", "The model"), ("trust", "Trust the numbers"))
+NAV = (("board", "Board"), ("day", "Last 24 hours"), ("week", "Last 7 days"), ("what-if", "What if"), ("reacts", "The model"), ("trust", "Trust the numbers"))
 
 
 def nav(data: dict) -> str:
     """A slim bar of links to the page's sections. Only links to sections that are on the page."""
-    keep = [(i, t) for i, t in NAV if i in ("board", "trust") or (i == "day" and data.get("day_strip"))
+    keep = [(i, t) for i, t in NAV if i in ("board", "trust") or (i == "day" and data.get("day_strip")) or (i == "week" and data.get("week"))
             or (i == "what-if" and data.get("scenarios")) or (i == "reacts" and data.get("sensitivity"))]
     links = "".join(f'<a href="#{i}">{t}</a>' for i, t in keep)
     return f'<nav class="nav" aria-label="Sections"><b>Delay Radar</b>{links}</nav>'
@@ -697,6 +721,7 @@ def render(data: dict, commit: str | None = None, quality: dict | None = None) -
 <p class="note" style="margin-top:12px">Updated {escape(data["generated_at_utc"])} (UTC). Each number is for a typical flight of that airline at that hub this hour, not for a specific flight number.</p>
 
 {day_strips(data.get("day_strip"))}
+{week_section(data.get("week"), {h["hub"]: h["city"] for h in data.get("hubs") or []})}
 {what_if(data.get("scenarios"))}
 {reacts_section(data.get("sensitivity"))}
 <h2 id="trust">Can you trust these numbers?</h2>
