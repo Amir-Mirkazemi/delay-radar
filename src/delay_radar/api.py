@@ -16,6 +16,7 @@ from pathlib import Path
 
 import requests
 from fastapi import FastAPI, HTTPException, Query, Response
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from delay_radar import slo, warehouse
@@ -318,6 +319,25 @@ def model():
     registry = json.loads((ROOT / "models" / "registry.json").read_text())["models"][0]
     return {**{k: metrics[k] for k in ("auc", "accuracy", "accuracy_always_on_time", "brier", "n_test")},
             "sha256": registry["sha256"]}
+
+
+def cors_origins(value: str | None) -> list[str]:
+    """The comma-separated origins from DELAY_RADAR_CORS_ORIGINS ('*' for any), ignoring blanks."""
+    return [o.strip() for o in (value or "").split(",") if o.strip()]
+
+
+def add_cors(application: FastAPI, origins: list[str]) -> bool:
+    """Let browser pages on `origins` read the API. Off by default: with no origins nothing is added, so a
+    deployment opts in by naming who may call it. Reads only (GET), no cookies."""
+    if not origins:
+        return False
+    application.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET"],
+                               allow_headers=["If-None-Match", "X-Request-ID"],
+                               expose_headers=["ETag", "X-Request-ID"], max_age=600)
+    return True
+
+
+add_cors(app, cors_origins(os.environ.get("DELAY_RADAR_CORS_ORIGINS")))
 
 
 def write_openapi(path: Path = ROOT / "docs" / "openapi.json") -> Path:

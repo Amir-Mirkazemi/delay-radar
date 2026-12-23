@@ -245,3 +245,37 @@ def test_an_unsafe_or_long_request_id_is_replaced_not_echoed(client):
         got = client.get("/v1/hubs", headers={"X-Request-ID": bad}).headers["x-request-id"]
         assert got != bad and len(got) == 16
     assert client.get("/v1/hubs", headers={"X-Request-ID": ""}).headers["x-request-id"]
+
+
+def test_origins_are_split_trimmed_and_blanks_dropped():
+    assert api.cors_origins(None) == [] and api.cors_origins("") == [] and api.cors_origins(" , ") == []
+    assert api.cors_origins("https://a.example, https://b.example,") == ["https://a.example", "https://b.example"]
+
+
+def test_cors_is_off_unless_origins_are_named():
+    from fastapi import FastAPI
+    plain = FastAPI()
+    assert api.add_cors(plain, []) is False
+    assert plain.user_middleware == []
+
+
+def test_a_named_origin_may_read_and_others_get_no_cors_headers():
+    from fastapi import FastAPI
+    app2 = FastAPI()
+
+    @app2.get("/x")
+    def x():
+        return {"ok": True}
+
+    assert api.add_cors(app2, ["https://a.example"]) is True
+    c2 = TestClient(app2)
+    ok = c2.get("/x", headers={"Origin": "https://a.example"})
+    assert ok.headers["access-control-allow-origin"] == "https://a.example"
+    assert "etag" in ok.headers.get("access-control-expose-headers", "").lower()
+    assert "access-control-allow-origin" not in c2.get("/x", headers={"Origin": "https://evil.example"}).headers
+    pre = c2.options("/x", headers={"Origin": "https://a.example", "Access-Control-Request-Method": "POST"})
+    assert pre.status_code == 400                                        # only GET is allowed
+
+
+def test_the_real_app_has_no_cors_by_default(client):
+    assert "access-control-allow-origin" not in client.get("/v1/hubs", headers={"Origin": "https://a.example"}).headers
