@@ -41,6 +41,15 @@ A file broke its contract (`src/delay_radar/contracts.py`, described in `docs/da
 problem, for example `data.json.board[0].departure.pct: 250 is outside 0 to 100`. Nothing was written, so the live site is untouched.
 Reproduce locally with `make site`.
 
+## A hub page is missing, or the check says "hubs/ATL.html is missing"
+
+A hub gets a page only when it was scored in that build: `hubs/<HUB>.html` and `hubs/<HUB>.json` are written together,
+and `python -m delay_radar.site_verify` fails the run if one is there without the other. If a hub has no page, it
+had no current weather report in the last build (the run log names it after "Left out:"; see the weather section
+above). The page comes back on the first build that scores it. `make site-check` reproduces the check, and
+`make digest` prints the hubs the published `data.json` has. The week on a hub page and in `data.json` is empty
+until the log has two days of runs, which is normal on a young log.
+
 ## Numbers look odd
 
 - `make what-if` shows what the model says for each hub under calm, fog, gusty and storm weather. A hub whose answer does not move is a hint that its weather input is stuck.
