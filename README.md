@@ -164,6 +164,7 @@ Every page build also writes `data.json` next to the page: https://amir-mirkazem
 | `generated_at_utc` | When this build scored the weather, `YYYY-MM-DD HH:MM` in UTC |
 | `board` | One entry per airline at its hub: `hub`, `airline`, `local_hour`, `faa_program`, and `departure` / `arrival` each with `pct` and `level`, plus `trend` (the last 24 hours of readings for each direction, oldest first, whole percents; empty until the log has history), and `change_3h` (points up or down against the reading about three hours earlier, per direction; `null` when the log has none that close) |
 | `highest` | The single riskiest hub and direction right now |
+| `outlook` | One plain sentence on the whole board: which hubs are in the worst band present and how many are calmer. `null` when no hub could be scored |
 | `bands` | The risk-level edges in percent (`low_below`, `high_from`) |
 | `missing` | Hubs with no current weather report, left off the board |
 | `live_model` | The weather-only model's tested `auc`, `accuracy`, `always_on_time` and `n_test` |
@@ -172,6 +173,7 @@ Every page build also writes `data.json` next to the page: https://amir-mirkazem
 | `conditions` | Current weather per hub in plain words: `category` (VFR, MVFR, IFR or LIFR), `summary`, up to three `watch` items and the raw `temp_f`, `vis_mi`, `wind_kt`, `gust_kt`, `ceiling_ft`, `thunder`, and `observed_utc` (when the weather report was made; `null` when unknown). Empty when the scored table has no weather |
 | `day_strip` | One entry per hub with 24 hourly cells (`start_utc`, `pct`, `level`): the worst reading logged in that hour, `null` for an hour with no reading; empty until the log has history |
 | `usual` | Each hub's worst reading now against its own median for the same UTC hour on earlier days in the log (`usual_pct`, `days` of history, `change` in points, `word`: higher than usual, about usual or lower than usual). Only hubs with 3 or more earlier days appear; empty while the log is young |
+| `week` | Each hub's last 7 days from the prediction log: `days`, `runs`, `mean_pct`, `max_pct`, `share_high_pct` (share of runs in the high band) and the UTC hours it was calmest and busiest (`calmest_hour_utc`, `busiest_hour_utc`). Only hubs with 2 or more days and a day of runs appear; empty while the log is young |
 | `sensitivity` | How the model reacts: one curve per weather input (`key`, `label`, `unit`, `points` of `x` and average `pct`), made by changing only that input and averaging the model's answer over the current readings. Not a forecast. Empty when the model cannot be loaded |
 | `scenarios` | The what-if table: per hub, its worst reading `now_pct` and the model's answer under made-up weather (`cases`: `clear`, `fog`, `gusts`, `storm`, each with `pct`, `level` and `change` in points). Not a forecast. Empty when the model cannot be loaded |
 | `calibration` | Predicted against observed late share, with the number of flights |

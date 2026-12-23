@@ -73,7 +73,9 @@ flowchart LR
 
 - `src/delay_radar/site_data.py` builds `data.json` and its small companions from the scored table.
 - `src/delay_radar/contracts.py` the promised shape of those files; `site_build.py` checks it before writing anything.
-- `src/delay_radar/site_render.py`, `site_visuals.py`, `us_map.py` and `weather_words.py` turn the data into one self-contained HTML page with no scripts.
+- `src/delay_radar/site_render.py`, `site_visuals.py`, `us_map.py` and `weather_words.py` turn the data into one self-contained HTML page with no scripts, plus the feed, manifest, icon, `security.txt` and sitemap.
+- `src/delay_radar/site_hub.py` renders one page per hub (`hubs/ATL.html`) from the same data: that hub's readings, weather, what-if answers, comparison with its usual and the last day.
+- `src/delay_radar/weekly.py` summarizes each hub's last seven days from the prediction log: average, peak, time spent high and the calmest and busiest UTC hours.
 - `src/delay_radar/history.py` reads the log into the 24-hour trends.
 - `src/delay_radar/config.py` loads `config.yaml`: hubs, airlines and where the log lives.
 

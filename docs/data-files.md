@@ -103,6 +103,15 @@ you need and ignore the rest. Inside a list, a path such as `board.departure.pct
 | `usual.days` | whole number |
 | `usual.change` | whole number |
 | `usual.word` | text |
+| `week` | list of objects |
+| `week.hub` | text |
+| `week.days` | whole number |
+| `week.runs` | whole number |
+| `week.mean_pct` | number from 0 to 100 |
+| `week.max_pct` | number from 0 to 100 |
+| `week.share_high_pct` | number from 0 to 100 |
+| `week.calmest_hour_utc` | number from 0 to 23 |
+| `week.busiest_hour_utc` | number from 0 to 23 |
 | `calibration` | list of objects |
 | `calibration.predicted` | number from 0 to 100 |
 | `calibration.observed` | number from 0 to 100 |

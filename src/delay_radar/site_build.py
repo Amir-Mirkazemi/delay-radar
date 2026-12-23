@@ -79,6 +79,15 @@ def read_usual(path: Path | None = None) -> list:
         return []
 
 
+def read_week(path: Path | None = None) -> list:
+    """Each hub's last seven days from the log. A bonus like the usual chips: any failure gives none."""
+    try:
+        from delay_radar import weekly
+        return weekly.summarize(hist.load(path or log_path()))
+    except (OSError, ValueError, KeyError, pd.errors.ParserError):
+        return []
+
+
 def read_sensitivity(scored: pd.DataFrame) -> list:
     """The how-the-model-reacts curves. A bonus like the what-if table: any failure gives none."""
     try:
@@ -117,11 +126,11 @@ def build(scored: pd.DataFrame, cfg: dict, live_metrics: dict, pipeline_metrics:
           out_dir: Path = OUT, now: datetime | None = None, history: dict | None = None,
           what_if: list | None = None, skipped: dict | None = None,
           commit: str | None = None, sensitivity: list | None = None, usual: list | None = None,
-          log: Path | None = None, incident_log: Path | None = None) -> Path:
+          log: Path | None = None, incident_log: Path | None = None, week: list | None = None) -> Path:
     now = now or datetime.now(timezone.utc)
     out_dir.mkdir(parents=True, exist_ok=True)
     data = site_data.assemble(scored, cfg["airlines"], live_metrics, pipeline_metrics,
-                              now.strftime("%Y-%m-%d %H:%M"), history, cfg.get("airports"), what_if, sensitivity, usual)
+                              now.strftime("%Y-%m-%d %H:%M"), history, cfg.get("airports"), what_if, sensitivity, usual, week)
     history_doc = site_data.history_doc(history, data["generated_at_utc"])
     status = site_data.status(data, skipped, commit)
     quality_doc = read_quality(data["generated_at_utc"], cfg, log)
@@ -173,7 +182,7 @@ def main() -> Path:
     now = datetime.now(timezone.utc)
     return build(scored, load_config(), live_metrics, _read_json(PIPELINE_METRICS), OUT, now,
                  read_history(now), read_what_if(scored), scored.attrs.get("skipped"), commit_id(), read_sensitivity(scored), read_usual(),
-                 incident_log=incidents.incidents_path())
+                 incident_log=incidents.incidents_path(), week=read_week())
 
 
 if __name__ == "__main__":

@@ -46,6 +46,10 @@ READING = {"hub": STR, "airline": STR, "direction": DIRECTION, "pct": PCT, "leve
 PER_DIRECTION = {"pct": PCT, "level": LEVEL}
 PER_FLIGHT_BLOCK = {"accuracy": NUM, "always_on_time": NUM, "simple_rule": Maybe(NUM)}
 
+# The last seven days at one hub, from the page's own log (weekly.py). Empty until there are two days of runs.
+WEEK_FIELDS = {"days": INT, "runs": INT, "mean_pct": PCT, "max_pct": PCT, "share_high_pct": PCT,
+               "calmest_hour_utc": Range(0, 23), "busiest_hour_utc": Range(0, 23)}
+
 DATA = {
     "schema_version": OneOf((1,)),
     "generated_at_utc": STR,
@@ -71,6 +75,7 @@ DATA = {
     "sensitivity": ListOf({"key": STR, "label": STR, "unit": STR,
                            "points": ListOf({"x": Range(-1000, 1000000), "pct": PCT})}),
     "usual": ListOf({"hub": STR, "now_pct": PCT, "usual_pct": PCT, "days": INT, "change": INT, "word": STR}),
+    "week": ListOf({"hub": STR, **WEEK_FIELDS}),
     "calibration": ListOf({"predicted": PCT, "observed": PCT, "n": INT}),
     "calibration_gap": Maybe(Range(0, 100)),
     "per_flight": Maybe({"data_to": STR, "rows": INT,
@@ -97,6 +102,7 @@ HUB = {
     "airlines": ListOf(DATA["board"].item),
     "what_if": Maybe(ListOf({"key": STR, "label": STR, "pct": PCT, "level": LEVEL, "change": INT})),
     "usual": Maybe({"usual_pct": PCT, "days": INT, "change": INT, "word": STR}),
+    "week": Maybe(WEEK_FIELDS),
     "series": ListOf({"airline": STR, "direction": DIRECTION,
                       "readings": ListOf({"time_utc": STR, "risk_pct": PCT})}),
 }

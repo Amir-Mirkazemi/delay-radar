@@ -59,7 +59,7 @@ def test_per_flight_numbers_and_missing_baseline():
 def test_assemble_has_every_section():
     d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08T18:00:00Z")
     assert set(d) == {"schema_version", "generated_at_utc", "board", "highest", "bands", "missing", "live_model", "network", "hubs", "conditions", "day_strip",
-                    "scenarios", "sensitivity", "usual", "calibration", "calibration_gap", "per_flight", "outlook"}
+                    "scenarios", "sensitivity", "usual", "week", "calibration", "calibration_gap", "per_flight", "outlook"}
     assert d["live_model"]["auc"] == 0.725
 
 
@@ -628,3 +628,17 @@ def test_outlook_when_every_hub_is_in_the_same_band_or_there_is_one_hub():
 
 def test_outlook_is_none_with_no_hubs():
     assert sd.outlook([]) is None
+
+
+WEEK = [{"hub": "ATL", "days": 3, "runs": 144, "mean_pct": 11, "max_pct": 40, "share_high_pct": 4,
+         "calmest_hour_utc": 0, "busiest_hour_utc": 18}]
+
+
+def test_assemble_carries_the_week_and_each_hub_file_gets_its_own_row():
+    airports = {"ATL": {"city": "Atlanta", "lat": 33.6, "lon": -84.4}, "SEA": {"city": "Seattle", "lat": 47.4, "lon": -122.3}}
+    d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08 18:00", None, airports, None, None, None, WEEK)
+    assert d["week"] == WEEK
+    docs = sd.hub_docs(d, sd.history_doc(None, d["generated_at_utc"]))
+    assert docs["hubs/ATL.json"]["week"] == {k: v for k, v in WEEK[0].items() if k != "hub"}
+    assert docs["hubs/SEA.json"]["week"] is None
+    assert sd.assemble(scored(), AIRLINES, LIVE, PIPE, "t")["week"] == []

@@ -162,11 +162,12 @@ def hub_docs(data: dict, history_doc_: dict) -> dict[str, dict]:
         what_if = next((e["cases"] for e in data.get("scenarios") or [] if e["hub"] == hub), None)
         usual = next(({k: e[k] for k in ("usual_pct", "days", "change", "word")}
                       for e in data.get("usual") or [] if e["hub"] == hub), None)
+        week = next(({k: e[k] for k in e if k != "hub"} for e in data.get("week") or [] if e["hub"] == hub), None)
         out[f"hubs/{hub}.json"] = {
             "schema_version": SCHEMA_VERSION, "generated_at_utc": data["generated_at_utc"],
             "hub": hub, "city": h["city"], "pct": h["pct"], "level": h["level"],
             "airlines": [r for r in data["board"] if r["hub"] == hub],
-            "what_if": what_if, "usual": usual,
+            "what_if": what_if, "usual": usual, "week": week,
             "series": [{k: v for k, v in s.items() if k != "hub"}
                        for s in history_doc_.get("series", []) if s["hub"] == hub]}
     return out
@@ -300,7 +301,7 @@ def per_flight(pipeline_metrics: dict | None) -> dict | None:
 def assemble(scored: pd.DataFrame, airlines: list[dict], live_metrics: dict,
              pipeline_metrics: dict | None, generated_at_utc: str, history: dict | None = None,
              airports: dict | None = None, scenarios: list | None = None,
-             sensitivity: list | None = None, usual: list | None = None) -> dict:
+             sensitivity: list | None = None, usual: list | None = None, week: list | None = None) -> dict:
     rows = board(scored, airlines, history)
     shown = {r["airline"] for r in rows}
     hubs = hub_summary(rows, airports)
@@ -323,6 +324,7 @@ def assemble(scored: pd.DataFrame, airlines: list[dict], live_metrics: dict,
             "scenarios": scenarios or [],
             "sensitivity": sensitivity or [],
             "usual": usual or [],
+            "week": week or [],
             "calibration": calibration(live_metrics),
             "calibration_gap": calibration_gap(live_metrics.get("reliability", [])),
             "per_flight": per_flight(pipeline_metrics)}

@@ -333,3 +333,19 @@ def test_the_built_sitemap_names_every_hub_page(tmp_path):
            "airports": {"ATL": {"city": "Atlanta", "lat": 33.6, "lon": -84.4}}}
     sb.build(scored(), cfg, LIVE, PIPE, tmp_path)
     assert "<loc>https://amir-mirkazemi.github.io/delay-radar/hubs/ATL.html</loc>" in (tmp_path / "sitemap.xml").read_text()
+
+
+def test_read_week_summarizes_the_log_and_gives_nothing_for_a_missing_or_unreadable_one(tmp_path):
+    import pandas as pd
+    times = pd.date_range("2026-12-10", periods=144, freq="30min", tz="UTC")
+    lines = ["logged_at_utc,hub,airline,direction,local_date,local_hour,risk,faa_program"]
+    for t in times:
+        for d in ("departure", "arrival"):
+            lines.append(f"{t.strftime('%Y-%m-%dT%H:%M:%SZ')},ATL,Delta,{d},2026-12-10,9,0.2,False")
+    log = tmp_path / "log.csv"
+    log.write_text("\n".join(lines) + "\n")
+    (row,) = sb.read_week(log)
+    assert row["hub"] == "ATL" and row["mean_pct"] == 20 and row["days"] == 3
+    assert sb.read_week(tmp_path / "nope.csv") == []
+    (tmp_path / "bad.csv").write_text("not,a,log\n1,2,3\n")
+    assert sb.read_week(tmp_path / "bad.csv") == []
