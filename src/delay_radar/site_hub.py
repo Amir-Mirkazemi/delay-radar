@@ -6,6 +6,7 @@ a table of every reading behind the strip. Like the board it is one file with in
 and no outside requests, and every number on it is already in `data.json` and `hubs/<HUB>.json`."""
 from html import escape
 
+from delay_radar import site_data as sd
 from delay_radar import site_render as sr
 
 HUB_CSS = """
@@ -25,17 +26,8 @@ footer h2{margin:0 0 8px;padding:0;border:0;font-size:.9rem;color:var(--text);le
 
 
 def sentence(doc: dict) -> str:
-    """'Seattle is in the high band: the highest reading is 34% (Alaska, departures).'"""
-    best = None
-    for row in doc["airlines"]:
-        for d in ("departure", "arrival"):
-            if best is None or row[d]["pct"] > best[1]["pct"]:
-                best = (row["airline"], row[d], d)
-    if best is None:
-        return f'{doc["city"]} has no current reading.'
-    airline, cell, direction = best
-    return (f'{doc["city"]} is in the {doc["level"].lower()} band: the highest reading is '
-            f'{int(cell["pct"])}% ({airline}, {direction}s).')
+    """The hub's one-line summary, as written into its JSON file (made here for a file that predates it)."""
+    return doc.get("summary") or sd.hub_sentence(doc["city"], doc["level"], doc["airlines"])
 
 
 def description(doc: dict) -> str:

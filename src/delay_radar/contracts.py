@@ -99,6 +99,7 @@ STATUS = {
 # One small file per hub (hubs/ATL.json). Not in FILES: it is a family of files, checked by check_hub.
 HUB = {
     "schema_version": OneOf((1,)), "generated_at_utc": STR, "hub": STR, "city": STR, "pct": PCT, "level": LEVEL,
+    "summary": STR,
     "airlines": ListOf(DATA["board"].item),
     "what_if": Maybe(ListOf({"key": STR, "label": STR, "pct": PCT, "level": LEVEL, "change": INT})),
     "usual": Maybe({"usual_pct": PCT, "days": INT, "change": INT, "word": STR}),

@@ -651,3 +651,12 @@ def test_the_run_summary_opens_with_the_outlook_when_there_is_one():
     assert lines[0].startswith("### Delay Radar") and lines[2].startswith("> Seattle is in the high band")
     assert lines[4].startswith("| Hub |")
     assert "> " not in sd.summary_markdown(sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08 18:05"))
+
+
+def test_each_hub_file_carries_a_one_line_summary_of_its_highest_reading():
+    airports = {"ATL": {"city": "Atlanta", "lat": 33.6, "lon": -84.4}, "SEA": {"city": "Seattle", "lat": 47.4, "lon": -122.3}}
+    d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08 18:00", None, airports)
+    docs = sd.hub_docs(d, sd.history_doc(None, d["generated_at_utc"]))
+    assert docs["hubs/SEA.json"]["summary"] == "Seattle is in the high band: the highest reading is 34% (Alaska, departures)."
+    assert docs["hubs/ATL.json"]["summary"].startswith("Atlanta is in the low band: the highest reading is 13% (Delta, arrivals)")
+    assert sd.hub_sentence("Nowhere", "Low", []) == "Nowhere has no current reading."

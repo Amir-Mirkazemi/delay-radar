@@ -63,7 +63,10 @@ def test_the_hub_sentence_names_the_highest_reading_and_band():
     doc = docs["hubs/SEA.json"]
     text = sh.sentence(doc)
     assert text.startswith("Seattle is in the ") and "the highest reading is" in text and "(Alaska," in text
-    assert sh.sentence({**doc, "airlines": []}) == "Seattle has no current reading."
+    bare = {k: v for k, v in doc.items() if k != "summary"}                 # a file that predates the summary key
+    assert sh.sentence({**bare, "airlines": []}) == "Seattle has no current reading."
+    assert sh.sentence(bare) == text == doc["summary"]
+    assert sh.sentence({**doc, "summary": "Written by the build."}) == "Written by the build."
 
 
 def test_the_description_stays_short_enough_for_a_link_preview():

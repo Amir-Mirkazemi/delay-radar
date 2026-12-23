@@ -153,6 +153,20 @@ def history_doc(history: dict | None, generated_at_utc: str) -> dict:
             "hours": HISTORY_HOURS, "series": out}
 
 
+def hub_sentence(city: str, band: str, airlines: list[dict]) -> str:
+    """'Seattle is in the high band: the highest reading is 34% (Alaska, departures).' One line a hub page,
+    a link preview and a script can all quote."""
+    best = None
+    for row in airlines:
+        for d in ("departure", "arrival"):
+            if best is None or row[d]["pct"] > best[1]["pct"]:
+                best = (row["airline"], row[d], d)
+    if best is None:
+        return f"{city} has no current reading."
+    airline, cell, direction = best
+    return f"{city} is in the {band.lower()} band: the highest reading is {int(cell['pct'])}% ({airline}, {direction}s)."
+
+
 def hub_docs(data: dict, history_doc_: dict) -> dict[str, dict]:
     """One small document per hub, keyed by file name ("hubs/ATL.json"), for people who want one
     airport without parsing the whole of data.json. Built only from the data already assembled."""
@@ -166,6 +180,7 @@ def hub_docs(data: dict, history_doc_: dict) -> dict[str, dict]:
         out[f"hubs/{hub}.json"] = {
             "schema_version": SCHEMA_VERSION, "generated_at_utc": data["generated_at_utc"],
             "hub": hub, "city": h["city"], "pct": h["pct"], "level": h["level"],
+            "summary": hub_sentence(h["city"], h["level"], [r for r in data["board"] if r["hub"] == hub]),
             "airlines": [r for r in data["board"] if r["hub"] == hub],
             "what_if": what_if, "usual": usual, "week": week,
             "series": [{k: v for k, v in s.items() if k != "hub"}
