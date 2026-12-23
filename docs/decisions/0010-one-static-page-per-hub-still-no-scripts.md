@@ -19,7 +19,7 @@ scripts and no outside requests. The board, the map and the footer link to it.
 ## Consequences
 
 - A hub has an address that can be bookmarked, shared and found by a search engine, and the sitemap lists it.
-- The page weight grows by about 28 KB per hub, but nothing is loaded that the reader did not ask for.
+- Each hub page is a separate file of about 28 KB, so the board does not get heavier and nothing is loaded that the reader did not ask for.
 - `site_verify` checks each hub page like the board, and that every hub file has its page and the reverse, so a
   hub can never be half published.
 - A hub with no weather report has no page this build. The old page is not kept (decision 9).
