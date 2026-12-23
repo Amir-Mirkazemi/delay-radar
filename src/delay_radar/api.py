@@ -43,6 +43,23 @@ class HubList(BaseModel):
 LEVELS = ("Low", "Moderate", "High")
 
 
+class Highest(BaseModel):
+    hub: str
+    airline: str
+    direction: str
+    pct: int
+    level: str
+
+
+class Summary(BaseModel):
+    generated_at_utc: str
+    outlook: str | None
+    average_pct: int | None
+    level: str | None
+    counts: dict[str, int]
+    highest: Highest | None
+
+
 class Health(BaseModel):
     ok: bool
     problems: list[str]
@@ -190,6 +207,16 @@ def hubs(level: str | None = Query(None, description="Only hubs in this band: Lo
     return {"generated_at_utc": data["generated_at_utc"],
             "hubs": [{k: h[k] for k in ("hub", "city", "pct", "level")} for h in data["hubs"]
                      if wanted is None or h["level"] == wanted]}
+
+
+@app.get("/v1/summary", response_model=Summary, tags=["risk"],
+         summary="The whole board in one answer: the outlook sentence, the network average and the highest reading")
+def summary():
+    data = fetch("data.json")
+    net = data.get("network") or {}
+    return {"generated_at_utc": data["generated_at_utc"], "outlook": data.get("outlook"),
+            "average_pct": net.get("average_pct"), "level": net.get("level"),
+            "counts": net.get("counts") or {lv: 0 for lv in LEVELS}, "highest": data.get("highest")}
 
 
 @app.get("/v1/hubs/{hub}", tags=["risk"], summary="One hub: its airlines, what-if answers, usual comparison and 24 hours")

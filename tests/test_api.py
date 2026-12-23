@@ -181,3 +181,21 @@ def test_an_unknown_band_is_a_422_that_names_the_choices(client):
     r = client.get("/v1/hubs?level=severe")
     assert r.status_code == 422 and "Low, Moderate or High" in r.json()["detail"]
     assert r.headers["cache-control"] == "no-store"
+
+
+def test_summary_gives_the_outlook_the_average_and_the_highest_reading(client, tmp_path):
+    doc = {**DATA, "outlook": "Atlanta is in the moderate band right now. The other 1 hub is Low.",
+           "network": {"average_pct": 15, "level": "Moderate", "counts": {"Low": 2, "Moderate": 2, "High": 0}, "extra": 1},
+           "highest": {"hub": "ATL", "airline": "Delta", "direction": "departure", "pct": 21, "level": "Moderate"}}
+    (tmp_path / "data.json").write_text(json.dumps(doc))
+    api._cache.clear()
+    body = client.get("/v1/summary").json()
+    assert body["outlook"].startswith("Atlanta is in the moderate band") and body["average_pct"] == 15
+    assert body["counts"] == {"Low": 2, "Moderate": 2, "High": 0} and body["highest"]["airline"] == "Delta"
+    assert "extra" not in body
+
+
+def test_summary_is_still_an_answer_when_no_hub_could_be_scored(client):
+    body = client.get("/v1/summary").json()           # the fixture has no network section
+    assert body["outlook"] is None and body["average_pct"] is None and body["highest"] is None
+    assert body["counts"] == {"Low": 0, "Moderate": 0, "High": 0}

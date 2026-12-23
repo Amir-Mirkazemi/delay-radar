@@ -104,6 +104,39 @@
         "title": "Health",
         "type": "object"
       },
+      "Highest": {
+        "properties": {
+          "airline": {
+            "title": "Airline",
+            "type": "string"
+          },
+          "direction": {
+            "title": "Direction",
+            "type": "string"
+          },
+          "hub": {
+            "title": "Hub",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "string"
+          },
+          "pct": {
+            "title": "Pct",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "hub",
+          "airline",
+          "direction",
+          "pct",
+          "level"
+        ],
+        "title": "Highest",
+        "type": "object"
+      },
       "HubList": {
         "properties": {
           "generated_at_utc": {
@@ -393,6 +426,74 @@
           "sources"
         ],
         "title": "Sources",
+        "type": "object"
+      },
+      "Summary": {
+        "properties": {
+          "average_pct": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Pct"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "generated_at_utc": {
+            "title": "Generated At Utc",
+            "type": "string"
+          },
+          "highest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Highest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "outlook": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outlook"
+          }
+        },
+        "required": [
+          "generated_at_utc",
+          "outlook",
+          "average_pct",
+          "level",
+          "counts",
+          "highest"
+        ],
+        "title": "Summary",
         "type": "object"
       },
       "ValidationError": {
@@ -714,6 +815,27 @@
         "summary": "How reliable the weather and FAA feeds have been over the last 7 days",
         "tags": [
           "status"
+        ]
+      }
+    },
+    "/v1/summary": {
+      "get": {
+        "operationId": "summary_v1_summary_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Summary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "The whole board in one answer: the outlook sentence, the network average and the highest reading",
+        "tags": [
+          "risk"
         ]
       }
     }
