@@ -535,6 +535,59 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "Week": {
+        "properties": {
+          "busiest_hour_utc": {
+            "title": "Busiest Hour Utc",
+            "type": "integer"
+          },
+          "calmest_hour_utc": {
+            "title": "Calmest Hour Utc",
+            "type": "integer"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "generated_at_utc": {
+            "title": "Generated At Utc",
+            "type": "string"
+          },
+          "hub": {
+            "title": "Hub",
+            "type": "string"
+          },
+          "max_pct": {
+            "title": "Max Pct",
+            "type": "integer"
+          },
+          "mean_pct": {
+            "title": "Mean Pct",
+            "type": "integer"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "share_high_pct": {
+            "title": "Share High Pct",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "hub",
+          "generated_at_utc",
+          "days",
+          "runs",
+          "mean_pct",
+          "max_pct",
+          "share_high_pct",
+          "calmest_hour_utc",
+          "busiest_hour_utc"
+        ],
+        "title": "Week",
+        "type": "object"
       }
     }
   },
@@ -729,6 +782,48 @@
           }
         },
         "summary": "Daily summary for a hub from the warehouse",
+        "tags": [
+          "history"
+        ]
+      }
+    },
+    "/v1/hubs/{hub}/week": {
+      "get": {
+        "operationId": "hub_week_v1_hubs__hub__week_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "hub",
+            "required": true,
+            "schema": {
+              "title": "Hub",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Week"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "A hub's last seven days from the page's own log: average, peak, time high, calmest and busiest hour",
         "tags": [
           "history"
         ]

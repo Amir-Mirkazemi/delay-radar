@@ -60,6 +60,18 @@ class Summary(BaseModel):
     highest: Highest | None
 
 
+class Week(BaseModel):
+    hub: str
+    generated_at_utc: str
+    days: int
+    runs: int
+    mean_pct: int
+    max_pct: int
+    share_high_pct: int
+    calmest_hour_utc: int
+    busiest_hour_utc: int
+
+
 class Health(BaseModel):
     ok: bool
     problems: list[str]
@@ -222,6 +234,15 @@ def summary():
 @app.get("/v1/hubs/{hub}", tags=["risk"], summary="One hub: its airlines, what-if answers, usual comparison and 24 hours")
 def hub_detail(hub: str):
     return fetch(f"hubs/{code(hub)}.json")
+
+
+@app.get("/v1/hubs/{hub}/week", response_model=Week, tags=["history"],
+         summary="A hub's last seven days from the page's own log: average, peak, time high, calmest and busiest hour")
+def hub_week(hub: str):
+    doc = fetch(f"hubs/{code(hub)}.json")
+    if not doc.get("week"):
+        raise HTTPException(404, f"Not enough history for {doc['hub']} yet: a week needs two days of runs.")
+    return {"hub": doc["hub"], "generated_at_utc": doc["generated_at_utc"], **doc["week"]}
 
 
 @app.get("/v1/hubs/{hub}/daily", response_model=Daily, tags=["history"],

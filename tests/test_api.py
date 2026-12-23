@@ -199,3 +199,14 @@ def test_summary_is_still_an_answer_when_no_hub_could_be_scored(client):
     body = client.get("/v1/summary").json()           # the fixture has no network section
     assert body["outlook"] is None and body["average_pct"] is None and body["highest"] is None
     assert body["counts"] == {"Low": 0, "Moderate": 0, "High": 0}
+
+
+def test_week_is_served_from_the_hub_file_and_404s_until_there_is_history(client, tmp_path):
+    week = {"days": 6, "runs": 288, "mean_pct": 11, "max_pct": 40, "share_high_pct": 4,
+            "calmest_hour_utc": 3, "busiest_hour_utc": 18}
+    assert client.get("/v1/hubs/ATL/week").status_code == 404              # the fixture file has no week
+    assert "two days" in client.get("/v1/hubs/atl/week").json()["detail"]
+    (tmp_path / "hubs" / "ATL.json").write_text(json.dumps({**HUB_DOC, "week": week}))
+    api._cache.clear()
+    assert client.get("/v1/hubs/atl/week").json() == {"hub": "ATL", "generated_at_utc": "2026-12-19T10:00:00Z", **week}
+    assert client.get("/v1/hubs/ATLANTA/week").status_code == 422
