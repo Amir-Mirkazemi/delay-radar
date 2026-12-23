@@ -71,6 +71,21 @@ Next to the board, a chip per hub says whether its number is higher than usual, 
 usual for this hour of the day. "Usual" is the median of the same hour on earlier days in the page's own
 prediction log, so it only appears once a hub has three or more earlier days.
 
+## One page for each airport
+
+Each hub has its own page (for example `hubs/ATL.html`), linked from the board, the map and the footer. It
+shows only that airport: the readings for its airline, the weather behind them, whether the number is higher
+than usual, the last 24 hours with a table of every reading, the what-if answers and the other hubs. It is the
+same data as the board, shown for one place, and it is just as plain a page: no scripts, nothing loaded from
+anywhere else.
+
+## The last 7 days
+
+Once the page's log has two days of readings, a table and each hub page say how the week went: the average
+reading, the peak, how often the hub sat in the high band and which hours (in UTC) it tended to be calmest
+and busiest. Each reading is the hub's worst departure or arrival risk in one run. With fewer than two days
+the section is left out, because a week made of a few readings is a guess.
+
 ## What keeps it running
 
 - The page is rebuilt every 30 minutes by a scheduled GitHub Actions workflow.
