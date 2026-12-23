@@ -592,3 +592,43 @@ def test_the_outlook_sentence_is_shown_escaped_and_left_out_when_absent():
     h = sr.render({**_page_data(), "outlook": "A <b>calm</b> hour."})
     assert '<p class="outlook">A &lt;b&gt;calm&lt;/b&gt; hour.</p>' in h
     assert 'class="outlook"' not in sr.render({**_page_data(), "outlook": None})
+
+
+def _feed(**kw):
+    import xml.etree.ElementTree as ET
+    return ET.fromstring(sr.render_feed({**_page_data(), **kw}))
+
+
+ATOM = "{http://www.w3.org/2005/Atom}"
+
+
+def _hubs(*levels):
+    names = ["ATL", "DFW", "IAH", "LAS", "SEA"]
+    return [{"hub": names[i], "city": names[i].title(), "pct": 10 + i, "level": lv} for i, lv in enumerate(levels)]
+
+
+def test_the_feed_is_valid_xml_with_one_entry_that_carries_the_outlook():
+    feed = _feed(outlook="Seattle is in the high band right now.", hubs=_hubs("Low", "High"))
+    entries = feed.findall(ATOM + "entry")
+    assert len(entries) == 1
+    assert entries[0].find(ATOM + "title").text == "Seattle is in the high band right now."
+    assert feed.find(ATOM + "updated").text == "2026-12-08T18:00:00Z"
+
+
+def test_the_feed_item_id_changes_only_when_a_hub_changes_band():
+    def entry_id(feed):
+        return feed.find(ATOM + "entry").find(ATOM + "id").text
+    low = _feed(hubs=_hubs("Low", "Low"))
+    later = _feed(hubs=_hubs("Low", "Low"), generated_at_utc="2026-12-08 18:30")
+    high = _feed(hubs=_hubs("Low", "High"))
+    assert entry_id(low) == entry_id(later)
+    assert entry_id(low) != entry_id(high)
+    assert entry_id(low).startswith("tag:amir-mirkazemi.github.io,2026-12-08:")
+
+
+def test_the_feed_escapes_text_and_names_a_fallback_title():
+    feed = _feed(outlook="<b>x</b> & y", hubs=_hubs("Low"))
+    assert feed.find(ATOM + "entry").find(ATOM + "title").text == "<b>x</b> & y"
+    content = feed.find(ATOM + "entry").find(ATOM + "content").text
+    assert "<b>x</b>" not in content and "&lt;b&gt;x&lt;/b&gt; &amp; y" in content
+    assert _feed(outlook=None).find(ATOM + "entry").find(ATOM + "title").text == "Delay Radar update"

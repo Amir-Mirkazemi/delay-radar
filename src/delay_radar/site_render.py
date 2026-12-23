@@ -1,5 +1,6 @@
 """Render the live page as ONE self-contained HTML file (inline CSS, no scripts, no external
 requests), so it deploys anywhere and cannot break because a CDN is down."""
+import hashlib
 from html import escape
 
 from delay_radar import site_visuals as sv
@@ -475,6 +476,45 @@ def render_sitemap(lastmod: str) -> str:
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
             f'  <url><loc>{SITE}</loc><lastmod>{escape(lastmod)}</lastmod><changefreq>hourly</changefreq></url>\n'
             '</urlset>\n')
+
+
+def feed_state(data: dict) -> str:
+    """A short fingerprint of which band each hub is in. The feed entry id uses it, so a feed reader
+    shows a new item when a hub changes band and not every half hour."""
+    parts = ",".join(f'{h["hub"]}={h["level"]}' for h in data.get("hubs") or [])
+    return hashlib.sha1(parts.encode()).hexdigest()[:8]
+
+
+def render_feed(data: dict) -> str:
+    """An Atom feed with one entry for today's current band pattern: the outlook sentence and each hub's
+    worst reading. The entry id is the day plus the pattern (feed_state), so readers see a new item only
+    when a hub changes band, and the same item is updated in place otherwise."""
+    stamp = data["generated_at_utc"]
+    day = stamp[:10]
+    updated = f"{stamp[:10]}T{stamp[11:16]}:00Z" if len(stamp) >= 16 else stamp
+    hubs = data.get("hubs") or []
+    lines = "".join(f'<li>{escape(h["city"])} ({escape(h["hub"])}): {int(h["pct"])}%, {escape(h["level"])}</li>'
+                    for h in hubs)
+    title = data.get("outlook") or "Delay Radar update"
+    body = escape(f"<p>{escape(title)}</p><ul>{lines}</ul>")
+    host = SITE.split("//", 1)[1].split("/", 1)[0]
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<feed xmlns="http://www.w3.org/2005/Atom">\n'
+            '  <title>Delay Radar</title>\n'
+            '  <subtitle>When a hub changes delay band, one new item.</subtitle>\n'
+            f'  <link href="{SITE}feed.xml" rel="self"/>\n'
+            f'  <link href="{SITE}"/>\n'
+            f'  <id>{SITE}</id>\n'
+            f'  <updated>{escape(updated)}</updated>\n'
+            '  <author><name>Delay Radar</name></author>\n'
+            '  <entry>\n'
+            f'    <title>{escape(title)}</title>\n'
+            f'    <id>tag:{host},{escape(day)}:{feed_state(data)}</id>\n'
+            f'    <link href="{SITE}"/>\n'
+            f'    <updated>{escape(updated)}</updated>\n'
+            f'    <content type="html">{body}</content>\n'
+            '  </entry>\n'
+            '</feed>\n')
 
 
 def render_404() -> str:
