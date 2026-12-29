@@ -15,6 +15,7 @@ import sys
 COMMANDS = {
     "alert": "alert",
     "diff": "board_diff",
+    "completion": "completion",
     "daily": "daily",
     "demo": "demo",
     "digest": "digest",
