@@ -40,9 +40,20 @@ def test_main_reads_the_hub_file_and_upper_cases_the_code(capsys):
     assert "Seattle (SEA)" in capsys.readouterr().out
 
 
-def test_main_without_a_hub_prints_usage(capsys):
-    assert hub_text.main([]) == 2
+def test_main_without_a_hub_lists_the_hubs_highest_first(capsys):
+    board = {"generated_at_utc": "2026-12-28 05:00", "hubs": [
+        {"hub": "SEA", "city": "Seattle", "pct": 9, "level": "Low"},
+        {"hub": "LAS", "city": "Las Vegas", "pct": 40, "level": "High"}]}
+    assert hub_text.main([], get=lambda site, name: board) == 0
+    out = capsys.readouterr().out.splitlines()
+    assert out[1] == "  LAS  Las Vegas: 40% (High)" and out[2] == "  SEA  Seattle: 9% (Low)"
+
+
+def test_an_empty_board_and_a_stray_option_are_handled(capsys):
+    assert hub_text.listing({"generated_at_utc": "x", "hubs": []}) == "No hubs on the board."
+    assert hub_text.main(["--nope"]) == 2
     assert "Usage" in capsys.readouterr().err
+    assert hub_text.main(["--list"], get=lambda s, n: {"generated_at_utc": "x", "hubs": []}) == 0
 
 
 def test_main_reports_a_missing_file_in_one_line(capsys):

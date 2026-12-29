@@ -1,6 +1,7 @@
 """One hub in plain text for a terminal, from the published `hubs/<HUB>.json`.
 
     python -m delay_radar.hub_text SEA [site url or folder]
+    python -m delay_radar.hub_text                  # no hub named: list every hub, highest first
 
 Prints the hub's one-line summary, each airline's departure and arrival reading, how the reading compares with
 usual, the week, and what the live model says under made-up weather. Nothing is scored or logged here."""
@@ -52,10 +53,27 @@ def render(doc: dict) -> str:
     return "\n".join(lines)
 
 
+def listing(board: dict) -> str:
+    """Every hub on the board, highest first, one line each: for when no hub was named."""
+    rows = sorted(board.get("hubs") or [], key=lambda h: (-h["pct"], h["hub"]))
+    if not rows:
+        return "No hubs on the board."
+    return "\n".join([f'Hubs on the board at {board["generated_at_utc"]} UTC (name one to see it in full):',
+                      *(f'  {h["hub"]}  {h["city"]}: {h["pct"]}% ({h["level"]})' for h in rows)])
+
+
 def main(argv: list[str], get=status.fetch) -> int:
-    if not argv:
-        print("Usage: python -m delay_radar.hub_text HUB [site url or folder]", file=sys.stderr)
-        return 2
+    if not argv or argv[0].startswith("-"):
+        if argv and argv[0] != "--list":
+            print("Usage: python -m delay_radar.hub_text [HUB] [site url or folder]", file=sys.stderr)
+            return 2
+        site = argv[1] if len(argv) > 1 else status.SITE
+        try:
+            print(listing(get(site, "data.json")))
+        except (OSError, ValueError, KeyError) as e:
+            print(f"Could not read data.json from {site}: {type(e).__name__}", file=sys.stderr)
+            return 1
+        return 0
     hub = argv[0].upper()
     site = argv[1] if len(argv) > 1 else status.SITE
     try:
