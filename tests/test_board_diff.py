@@ -69,3 +69,13 @@ def test_swapping_the_boards_reports_the_same_hubs_with_the_moves_reversed():
 def test_a_board_compared_with_itself_has_no_changes():
     same = board("a", ATL=10, SEA=50)
     assert bd.changes(same, same) == []
+
+
+def test_the_render_adds_a_line_when_the_number_of_hubs_in_each_band_changed():
+    old = board("a", ATL=10, SEA=20, LAS=40)
+    new = board("b", ATL=20, SEA=20, LAS=45)
+    assert bd.band_counts(old) == {"Low": 1, "Moderate": 1, "High": 1}
+    assert bd.render(old, new).splitlines()[-1] == "Hubs by band: 1 High, 1 Moderate, 1 Low to 1 High, 2 Moderate, 0 Low"
+    same_bands = bd.render(board("a", ATL=10, SEA=20), board("b", ATL=12, SEA=21))
+    assert "Hubs by band" not in same_bands
+    assert "Hubs by band" not in bd.render({}, new)                       # nothing to compare with

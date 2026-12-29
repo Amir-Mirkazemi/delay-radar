@@ -49,11 +49,26 @@ def describe(row: dict) -> str:
     return f'{row["hub"]}: {row["old_pct"]}% to {row["new_pct"]}% ({row["moved"]:+d} points{band})'
 
 
+def band_counts(board: dict) -> dict[str, int]:
+    """How many hubs are in each band, in the order Low, Moderate, High."""
+    counts = {"Low": 0, "Moderate": 0, "High": 0}
+    for h in board.get("hubs") or []:
+        counts[h["level"]] = counts.get(h["level"], 0) + 1
+    return counts
+
+
+def _counts_line(board: dict) -> str:
+    c = band_counts(board)
+    return f'{c["High"]} High, {c["Moderate"]} Moderate, {c["Low"]} Low'
+
+
 def render(old: dict, new: dict) -> str:
     rows = changes(old, new)
     head = f'Board {old.get("generated_at_utc", "?")} to {new.get("generated_at_utc", "?")} UTC'
-    return "\n".join([head, *(describe(r) for r in rows)] if rows else [head, "No hub moved a band or by "
-                     f"{MOVE} points."])
+    lines = [head, *(describe(r) for r in rows)] if rows else [head, f"No hub moved a band or by {MOVE} points."]
+    if old.get("hubs") and new.get("hubs") and band_counts(old) != band_counts(new):
+        lines.append(f"Hubs by band: {_counts_line(old)} to {_counts_line(new)}")
+    return "\n".join(lines)
 
 
 def main(argv: list[str]) -> int:
