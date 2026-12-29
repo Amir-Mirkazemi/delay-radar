@@ -486,3 +486,17 @@ def test_the_hub_document_types_its_core_fields_and_passes_the_rest_through(clie
     assert body["week"] == {"days": 3} and body["airlines"] == [{"airline": "Delta"}] and body["summary"] == "ok"
     assert (body["hub"], body["city"], body["pct"], body["level"]) == ("ATL", "Atlanta", 21, "Moderate")
     assert client.get("/livez").json() == {"status": "ok"}
+
+
+def test_streaks_are_listed_longest_first_and_per_hub(client, tmp_path):
+    streaks = [{"hub": "ATL", "level": "Low", "pct": 9, "since_utc": "2026-12-19 08:00", "hours": 2.0},
+               {"hub": "SEA", "level": "High", "pct": 33, "since_utc": "2026-12-19 02:00", "hours": 8.0}]
+    (tmp_path / "data.json").write_text(json.dumps({**DATA, "streaks": streaks}))
+    (tmp_path / "hubs" / "SEA.json").write_text(json.dumps(
+        {**HUB_DOC, "hub": "SEA", "streak": {k: v for k, v in streaks[1].items() if k != "hub"}}))
+    api._cache.clear()
+    assert [s["hub"] for s in client.get("/v1/streaks").json()["streaks"]] == ["SEA", "ATL"]
+    one = client.get("/v1/hubs/sea/streak").json()
+    assert one["hub"] == "SEA" and one["hours"] == 8.0 and one["level"] == "High"
+    assert client.get("/v1/hubs/ATL/streak").status_code == 404          # that hub file has no streak
+    assert client.get("/v1/hubs/A1B/streak").status_code == 422

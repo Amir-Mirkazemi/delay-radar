@@ -23,6 +23,8 @@ weather-only model. It is a gauge, not a verdict for one flight.
 | `/v1/hubs/{hub}` | One hub in full: airlines, what-if answers, usual comparison and 24 hours. |
 | `/v1/hubs/{hub}/airlines` | Each airline at the hub, departure and arrival, without the trend. |
 | `/v1/hubs/{hub}/readings` | The logged readings behind that day. `?airline=Delta` keeps one airline and `?hours=6` the newest six hours. |
+| `/v1/streaks` | How long each hub has been in its current band, longest first. |
+| `/v1/hubs/{hub}/streak` | The same for one hub. 404 when the log has no runs for it. |
 | `/v1/hubs/{hub}/usual` | Is the number high for this time of day? 404 until three earlier days exist. |
 | `/v1/hubs/{hub}/what-if` | The model's answer for made-up weather. Not a forecast. |
 | `/v1/hubs/{hub}/week` | The last seven days from the page's own log. |

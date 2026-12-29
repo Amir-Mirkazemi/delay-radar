@@ -182,6 +182,23 @@ class Live(BaseModel):
     status: str
 
 
+class Streak(BaseModel):
+    level: str
+    pct: int
+    since_utc: str
+    hours: float
+
+
+class HubStreak(Streak):
+    hub: str
+    generated_at_utc: str
+
+
+class Streaks(BaseModel):
+    generated_at_utc: str
+    streaks: list[HubStreak]
+
+
 class Version(BaseModel):
     api_version: str
     data_schema_version: int
@@ -464,6 +481,23 @@ def hub_readings(hub: str, airline: str | None = Query(None, description="Only t
                                          if datetime.fromisoformat(r["time_utc"].replace("Z", "+00:00")) > cutoff]}
                       for s in series]
     return {"hub": doc["hub"], "generated_at_utc": doc["generated_at_utc"], "series": series}
+
+
+@app.get("/v1/streaks", response_model=Streaks, tags=["history"],
+         summary="How long each hub has been in its current band, longest first")
+def all_streaks():
+    data = fetch("data.json")
+    rows = [{**s, "generated_at_utc": data["generated_at_utc"]} for s in data.get("streaks") or []]
+    return {"generated_at_utc": data["generated_at_utc"], "streaks": sorted(rows, key=lambda s: (-s["hours"], s["hub"]))}
+
+
+@app.get("/v1/hubs/{hub}/streak", response_model=HubStreak, tags=["history"],
+         summary="How long this hub has been in its current band (a gap over 90 minutes between runs ends it)")
+def hub_streak(hub: str):
+    doc = fetch(f"hubs/{code(hub)}.json")
+    if not doc.get("streak"):
+        raise HTTPException(404, f"No streak for {doc['hub']} yet: the log has no runs for it.")
+    return {"hub": doc["hub"], "generated_at_utc": doc["generated_at_utc"], **doc["streak"]}
 
 
 @app.get("/v1/hubs/{hub}/airlines", response_model=Airlines, tags=["risk"],

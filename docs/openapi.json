@@ -328,6 +328,44 @@
         "title": "HubList",
         "type": "object"
       },
+      "HubStreak": {
+        "properties": {
+          "generated_at_utc": {
+            "title": "Generated At Utc",
+            "type": "string"
+          },
+          "hours": {
+            "title": "Hours",
+            "type": "number"
+          },
+          "hub": {
+            "title": "Hub",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "string"
+          },
+          "pct": {
+            "title": "Pct",
+            "type": "integer"
+          },
+          "since_utc": {
+            "title": "Since Utc",
+            "type": "string"
+          }
+        },
+        "required": [
+          "level",
+          "pct",
+          "since_utc",
+          "hours",
+          "hub",
+          "generated_at_utc"
+        ],
+        "title": "HubStreak",
+        "type": "object"
+      },
       "HubSummary": {
         "properties": {
           "city": {
@@ -852,6 +890,27 @@
           "sources"
         ],
         "title": "Sources",
+        "type": "object"
+      },
+      "Streaks": {
+        "properties": {
+          "generated_at_utc": {
+            "title": "Generated At Utc",
+            "type": "string"
+          },
+          "streaks": {
+            "items": {
+              "$ref": "#/components/schemas/HubStreak"
+            },
+            "title": "Streaks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "generated_at_utc",
+          "streaks"
+        ],
+        "title": "Streaks",
         "type": "object"
       },
       "Summary": {
@@ -1594,6 +1653,48 @@
         ]
       }
     },
+    "/v1/hubs/{hub}/streak": {
+      "get": {
+        "operationId": "hub_streak_v1_hubs__hub__streak_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "hub",
+            "required": true,
+            "schema": {
+              "title": "Hub",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubStreak"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "How long this hub has been in its current band (a gap over 90 minutes between runs ends it)",
+        "tags": [
+          "history"
+        ]
+      }
+    },
     "/v1/hubs/{hub}/usual": {
       "get": {
         "operationId": "hub_usual_v1_hubs__hub__usual_get",
@@ -1869,6 +1970,27 @@
         "summary": "How reliable the weather and FAA feeds have been over the last 7 days",
         "tags": [
           "status"
+        ]
+      }
+    },
+    "/v1/streaks": {
+      "get": {
+        "operationId": "all_streaks_v1_streaks_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Streaks"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "How long each hub has been in its current band, longest first",
+        "tags": [
+          "history"
         ]
       }
     },
