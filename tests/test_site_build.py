@@ -377,3 +377,23 @@ def test_a_hub_csv_has_one_row_per_reading_in_its_json(tmp_path):
     doc = _json.loads((tmp_path / "hubs" / "ATL.json").read_text())
     rows = (tmp_path / "hubs" / "ATL.csv").read_text().splitlines()[1:]
     assert len(rows) == sum(len(s["readings"]) for s in doc["series"])
+
+
+def test_hub_csv_quotes_airline_names_with_commas_and_quotes_so_it_round_trips():
+    import csv
+    import io
+
+    from delay_radar import site_data
+    name = 'Odd, "Air" Lines'
+    doc = {"hub": "ATL", "series": [{"airline": name, "direction": "arrival",
+                                      "readings": [{"time_utc": "2026-12-29T05:00:00Z", "risk_pct": 7}]}]}
+    rows = list(csv.reader(io.StringIO(site_data.hub_csv(doc))))
+    assert rows[1] == ["ATL", name, "arrival", "2026-12-29T05:00:00Z", "7"]
+    assert all(len(r) == 5 for r in rows)
+
+
+def test_hub_csv_ends_with_one_newline_and_uses_unix_line_endings():
+    from delay_radar import site_data
+    text = site_data.hub_csv({"hub": "ATL", "series": [{"airline": "A", "direction": "arrival",
+                                                         "readings": [{"time_utc": "t", "risk_pct": 1}]}]})
+    assert text.endswith("\n") and not text.endswith("\n\n") and "\r" not in text
