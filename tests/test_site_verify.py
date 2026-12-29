@@ -10,6 +10,7 @@ GOOD = ('<html lang="en"><head><title>t</title></head><body><nav><a href="#a">A<
 def site(tmp_path, html=GOOD):
     for n in v.REQUIRED:
         (tmp_path / n).write_text("{}" if n.endswith((".json", ".webmanifest")) else "<a/>" if n in v.XML_FILES else "x")
+    (tmp_path / "feed.json").write_text('{"version": "https://jsonfeed.org/version/1.1", "items": [{"id": "a"}]}')
     (tmp_path / "index.html").write_text(html)
     return tmp_path
 
@@ -86,7 +87,7 @@ def test_links_to_files_on_the_site_must_point_at_real_files(tmp_path):
     (folder / "hubs").mkdir()
     (folder / "hubs" / "ATL.json").write_text("{}")
     (folder / "hubs" / "ATL.html").write_text(HUB_PAGE)
-    (folder / "hubs" / "ATL.csv").write_text("hub\n")
+    (folder / "hubs" / "ATL.csv").write_text("hub,airline,direction,time_utc,risk_pct\n")
     assert v.problems(folder) == []
 
 
@@ -99,7 +100,7 @@ def with_hub(folder, page=HUB_PAGE, json_too=True):
     (folder / "hubs" / "ATL.html").write_text(page)
     if json_too:
         (folder / "hubs" / "ATL.json").write_text("{}")
-        (folder / "hubs" / "ATL.csv").write_text("hub\n")
+        (folder / "hubs" / "ATL.csv").write_text("hub,airline,direction,time_utc,risk_pct\n")
     return folder
 
 
@@ -152,3 +153,19 @@ def test_a_hub_json_without_its_csv_is_reported(tmp_path):
     folder = with_hub(site(tmp_path))
     (folder / "hubs" / "ATL.csv").unlink()
     assert "hubs/ATL.csv is missing (hubs/ATL.json exists)" in v.problems(folder)
+
+
+def test_a_hub_csv_with_the_wrong_header_is_named(tmp_path):
+    folder = with_hub(site(tmp_path))
+    (folder / "hubs" / "ATL.csv").write_text("a,b\n")
+    assert any(p.startswith("hubs/ATL.csv: the first line should be hub,airline,") for p in v.problems(folder))
+
+
+def test_the_json_feed_must_say_which_version_it_is_and_have_an_item(tmp_path):
+    folder = site(tmp_path)
+    (folder / "feed.json").write_text('{"version": "https://jsonfeed.org/version/1.1", "items": [{"id": "a"}]}')
+    assert v.problems(folder) == []
+    (folder / "feed.json").write_text('{"version": "nope", "items": []}')
+    assert "feed.json is not a JSON Feed with at least one item" in v.problems(folder)
+    (folder / "feed.json").write_text("[1, 2]")                     # valid JSON, wrong shape: still a clear message
+    assert "feed.json is not a JSON Feed with at least one item" in v.problems(folder)

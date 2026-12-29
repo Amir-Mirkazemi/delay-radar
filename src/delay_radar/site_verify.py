@@ -13,6 +13,9 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 from delay_radar.site_build import OUT
+from delay_radar.site_data import HUB_CSV_COLUMNS
+
+HUB_CSV_HEADER = ",".join(HUB_CSV_COLUMNS)
 
 JSON_FILES = ("data.json", "history.json", "status.json", "quality.json", "badge.json", "quality-badge.json", "feed.json")
 XML_FILES = ("sitemap.xml", "feed.xml", "icon.svg")
@@ -88,6 +91,16 @@ def problems(folder: Path = OUT) -> list[str]:
                 json.loads(f.read_text())
             except ValueError as e:
                 out.append(f"{name} is not valid JSON: {e}")
+    feed = folder / "feed.json"
+    if feed.is_file():
+        try:
+            doc = json.loads(feed.read_text())
+        except ValueError:
+            doc = None                                              # not valid JSON: already reported above
+        else:
+            if not isinstance(doc, dict) or not str(doc.get("version", "")).startswith(
+                    "https://jsonfeed.org/version/") or not doc.get("items"):
+                out.append("feed.json is not a JSON Feed with at least one item")
     for name in XML_FILES:
         f = folder / name
         if f.is_file():
@@ -108,6 +121,10 @@ def problems(folder: Path = OUT) -> list[str]:
         out.append(f"hubs/{code}.html has no hubs/{code}.json beside it")
     sheets = {h.stem for h in (folder / "hubs").glob("*.csv")} if (folder / "hubs").is_dir() else set()
     out += [f"hubs/{code}.csv is missing (hubs/{code}.json exists)" for code in sorted({h.stem for h in hubs} - sheets)]
+    for code in sorted(sheets & {h.stem for h in hubs}):
+        first = (folder / "hubs" / f"{code}.csv").read_text().split("\n", 1)[0]
+        if first != HUB_CSV_HEADER:
+            out.append(f"hubs/{code}.csv: the first line should be {HUB_CSV_HEADER}")
     for code in sorted(pages):
         out += check_page((folder / "hubs" / f"{code}.html").read_text(), folder / "hubs", f"hubs/{code}.html")
     return out
