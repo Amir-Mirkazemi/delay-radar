@@ -156,6 +156,7 @@ def build(scored: pd.DataFrame, cfg: dict, live_metrics: dict, pipeline_metrics:
              "index.html": site_render.render(data, commit, quality_doc),
              "404.html": site_render.render_404(data.get("hubs")),
              "feed.xml": site_render.render_feed(data),
+             "feed.json": site_render.render_json_feed(data),
              "manifest.webmanifest": site_render.render_manifest(),
              "icon.svg": site_render.ICON_SVG,
              "security.txt": site_render.render_security(now),

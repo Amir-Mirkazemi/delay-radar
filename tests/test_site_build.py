@@ -290,7 +290,7 @@ def test_a_build_leaves_only_the_published_files(tmp_path):
     cfg = {"airlines": [{"name": "Delta", "hub": "ATL"}]}
     sb.build(scored(), cfg, LIVE, PIPE, tmp_path)
     assert sorted(p.name for p in tmp_path.iterdir()) == [
-        "404.html", "badge.json", "data.csv", "data.json", "feed.xml", "history.json", "icon.svg", "index.html",
+        "404.html", "badge.json", "data.csv", "data.json", "feed.json", "feed.xml", "history.json", "icon.svg", "index.html",
         "manifest.webmanifest", "quality-badge.json", "quality.json", "robots.txt", "security.txt", "sitemap.xml", "status.json"]
 
 

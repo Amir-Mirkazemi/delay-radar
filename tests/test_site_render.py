@@ -1,4 +1,5 @@
 import re
+import xml.etree.ElementTree as ET
 
 from delay_radar import site_render as sr
 from tests.test_site_data import AIRLINES, LIVE, PIPE, scored
@@ -781,3 +782,24 @@ def test_the_feed_entry_has_a_plain_text_summary_with_each_hub():
     entry = feed.find(ATOM + "entry")
     assert entry.find(ATOM + "summary").text == "Seattle is in the high band right now. Atl 10%. Dfw 11%."
     assert "<" not in entry.find(ATOM + "summary").text
+
+
+def test_the_json_feed_has_one_item_with_the_same_id_as_the_atom_entry():
+    import json as _json
+    data = {**_page_data(), "outlook": "Seattle is in the high band right now.", "hubs": _hubs("Low", "High")}
+    doc = _json.loads(sr.render_json_feed(data))
+    atom_id = ET.fromstring(sr.render_feed(data)).find(ATOM + "entry").find(ATOM + "id").text
+    assert doc["version"] == "https://jsonfeed.org/version/1.1" and doc["feed_url"] == sr.SITE + "feed.json"
+    assert len(doc["items"]) == 1 and doc["items"][0]["id"] == atom_id
+    assert doc["items"][0]["title"] == "Seattle is in the high band right now."
+    assert doc["items"][0]["date_modified"] == "2026-12-08T18:00:00Z"
+    assert "<script" not in doc["items"][0]["content_html"]
+
+
+def test_the_json_feed_escapes_city_names_and_survives_a_board_with_no_hubs():
+    import json as _json
+    hubs = _hubs("Low")
+    hubs[0]["city"] = "A<b>&"
+    html = _json.loads(sr.render_json_feed({**_page_data(), "hubs": hubs}))["items"][0]["content_html"]
+    assert "A&lt;b&gt;&amp;" in html and "<b>" not in html
+    assert _json.loads(sr.render_json_feed({**_page_data(), "hubs": []}))["items"][0]["title"]

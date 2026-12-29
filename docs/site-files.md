@@ -19,6 +19,7 @@ if a page loads anything from another site or contains a script. The shape of th
 | `badge.json` | A shields.io badge for the highest reading now | The README |
 | `quality-badge.json` | A shields.io badge for data health | The README |
 | `feed.xml` | An Atom feed: one new item when a hub changes band | Feed readers |
+| `feed.json` | The same single item as `feed.xml`, as a [JSON Feed](https://www.jsonfeed.org/version/1.1/), with the same item id | Feed readers, scripts |
 | `manifest.webmanifest` | The web app manifest, so a phone can add the board to its home screen | Browsers |
 | `icon.svg` | The radar icon the manifest points to | Browsers |
 | `security.txt` | Where to report a problem and when this file goes stale ([RFC 9116](https://www.rfc-editor.org/rfc/rfc9116)). It is at the root because the artifact upload skips hidden folders such as `.well-known` | Researchers |

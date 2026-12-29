@@ -615,6 +615,27 @@ def render_feed(data: dict) -> str:
             '</feed>\n')
 
 
+def render_json_feed(data: dict) -> str:
+    """The same single item as the Atom feed, as a JSON Feed 1.1 document (feed.json), for readers and scripts
+    that would rather not parse XML. It uses the same item id, so a reader that follows both sees one item."""
+    stamp = data["generated_at_utc"]
+    day = stamp[:10]
+    updated = f"{stamp[:10]}T{stamp[11:16]}:00Z" if len(stamp) >= 16 else stamp
+    hubs = data.get("hubs") or []
+    title = data.get("outlook") or "Delay Radar update"
+    host = SITE.split("//", 1)[1].split("/", 1)[0]
+    text = title + "".join(f' {h["city"]} {int(h["pct"])}%.' for h in hubs)
+    items = "".join(f'<li>{escape(h["city"])} ({escape(h["hub"])}): {int(h["pct"])}%, {escape(h["level"])}</li>'
+                    for h in hubs)
+    doc = {"version": "https://jsonfeed.org/version/1.1", "title": "Delay Radar",
+           "description": "When a hub changes delay band, one new item.",
+           "home_page_url": SITE, "feed_url": f"{SITE}feed.json", "language": "en",
+           "items": [{"id": f"tag:{host},{day}:{feed_state(data)}", "url": SITE, "title": title,
+                      "content_text": text, "content_html": f"<p>{escape(title)}</p><ul>{items}</ul>",
+                      "date_modified": updated}]}
+    return json.dumps(doc, indent=1) + "\n"
+
+
 SECURITY_VALID_DAYS = 90
 
 
