@@ -41,3 +41,25 @@ def test_the_python_range_includes_the_pinned_version():
 def test_the_package_is_found_under_src():
     assert load()["tool"]["setuptools"]["packages"]["find"]["where"] == ["src"]
     assert (ROOT / "src" / "delay_radar" / "__init__.py").exists()
+
+
+def test_each_extra_reads_one_of_the_pinned_requirements_files():
+    doc = load()
+    extras = doc["tool"]["setuptools"]["dynamic"]["optional-dependencies"]
+    assert {k: v["file"] for k, v in extras.items()} == {
+        "api": ["requirements-api.txt"], "warehouse": ["requirements-warehouse.txt"], "dev": ["requirements-dev.txt"]}
+    for files in extras.values():
+        for name in files["file"]:
+            assert (ROOT / name).is_file()
+
+
+def test_the_package_builds_metadata_with_the_extras(tmp_path):
+    import subprocess
+    import sys
+    import pytest
+    pytest.importorskip("setuptools")
+    out = subprocess.run([sys.executable, "-c", "from setuptools import setup; setup()", "--quiet", "egg_info",
+                          "--egg-base", str(tmp_path)], cwd=ROOT, capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr[-400:]
+    info = next(tmp_path.glob("*.egg-info/requires.txt")).read_text()
+    assert "[api]" in info and "[warehouse]" in info and "[dev]" in info
