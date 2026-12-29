@@ -325,7 +325,8 @@ def health():
 
 @app.get("/v1/hubs", response_model=HubList, tags=["risk"], summary="Every hub's worst reading right now")
 def hubs(level: str | None = Query(None, description="Only hubs in this band: Low, Moderate or High (any case)"),
-         sort: str = Query("name", description="Order: name (A to Z, the default), risk (highest first) or city")):
+         sort: str = Query("name", description="Order: name (A to Z, the default), risk (highest first) or city"),
+         min_pct: int = Query(0, ge=0, le=100, description="Only hubs whose worst reading is at least this percent")):
     if sort not in SORTS:
         raise HTTPException(422, "sort must be name, risk or city.")
     wanted = None
@@ -335,7 +336,7 @@ def hubs(level: str | None = Query(None, description="Only hubs in this band: Lo
             raise HTTPException(422, "level must be Low, Moderate or High.")
     data = fetch("data.json")
     rows = [{k: h[k] for k in ("hub", "city", "pct", "level")} for h in data["hubs"]
-            if wanted is None or h["level"] == wanted]
+            if (wanted is None or h["level"] == wanted) and h["pct"] >= min_pct]
     return {"generated_at_utc": data["generated_at_utc"], "hubs": sorted(rows, key=SORTS[sort])}
 
 

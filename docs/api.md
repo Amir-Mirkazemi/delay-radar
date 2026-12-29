@@ -16,7 +16,7 @@ weather-only model. It is a gauge, not a verdict for one flight.
 | `/v1/summary` | The outlook sentence, the network average and the highest reading. |
 | `/v1/network` | Average, how many readings are in each band, and the calmest reading. |
 | `/v1/bands` | Where Low, Moderate and High start. |
-| `/v1/hubs` | Every hub's worst reading. `?level=High` keeps one band; `?sort=risk` puts the highest first. |
+| `/v1/hubs` | Every hub's worst reading. `?level=High` keeps one band; `?sort=risk` puts the highest first; `?min_pct=20` keeps hubs at 20% or more. |
 | `/v1/compare?hubs=ATL,SEA` | Two to five hubs side by side, with the highest, the lowest and the gap. |
 | `/v1/hubs/{hub}` | One hub in full: airlines, what-if answers, usual comparison and 24 hours. |
 | `/v1/hubs/{hub}/airlines` | Each airline at the hub, departure and arrival, without the trend. |

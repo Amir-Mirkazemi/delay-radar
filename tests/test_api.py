@@ -381,3 +381,11 @@ def test_airlines_at_a_hub_drop_the_trend_and_keep_both_directions(client, tmp_p
     assert body["airlines"][0]["arrival"] == {"pct": 12, "level": "Low"}
     assert client.get("/v1/hubs/ZZZ/airlines").status_code == 404
     assert client.get("/v1/hubs/A1B/airlines").status_code == 422
+
+
+def test_min_pct_keeps_hubs_at_or_above_it_and_combines_with_level(client):
+    assert [h["hub"] for h in client.get("/v1/hubs?min_pct=21").json()["hubs"]] == ["ATL"]       # 21 counts
+    assert [h["hub"] for h in client.get("/v1/hubs?min_pct=22").json()["hubs"]] == []
+    assert [h["hub"] for h in client.get("/v1/hubs?min_pct=5&level=low").json()["hubs"]] == ["SEA"]
+    assert client.get("/v1/hubs?min_pct=-1").status_code == 422
+    assert client.get("/v1/hubs?min_pct=101").status_code == 422

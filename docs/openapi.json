@@ -1141,6 +1141,20 @@
               "title": "Sort",
               "type": "string"
             }
+          },
+          {
+            "description": "Only hubs whose worst reading is at least this percent",
+            "in": "query",
+            "name": "min_pct",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Only hubs whose worst reading is at least this percent",
+              "maximum": 100,
+              "minimum": 0,
+              "title": "Min Pct",
+              "type": "integer"
+            }
           }
         ],
         "responses": {
