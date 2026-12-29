@@ -2,6 +2,23 @@
 
 Notable changes, newest first. Dates are when the change was made.
 
+## 2026-12-29: how long a hub has been in its band, the biggest movers, and a tidier command line
+
+**New**
+- **Streaks.** Each hub page says how long the hub has been in its current band ("Seattle has been in the High band for 5.5 hours, since 13:10 UTC"). `data.json` has `streaks`, each hub file has `streak`, the API has `/v1/streaks` and `/v1/hubs/{hub}/streak`, and the digest, the terminal view and the weekly note show it too. A gap of more than 90 minutes between runs ends a streak, so an outage can only make it shorter than the truth (decision 15).
+- **Movers.** `python -m delay_radar movers` and `/v1/movers` rank the biggest three-hour rises and falls; the digest says which rose and fell most.
+- Hours on hub pages and in the terminal carry the zone name beside the clock ("8 p.m. PST"), daylight saving included.
+
+**Command line and API**
+- `python -m delay_radar help <command>`, `--version`, `completion bash|zsh`, `--n` for movers, `--hub` for streaks, `--json` for the hub view; `make streaks`, `make movers` and `make docs`. Every tool and its usage line is in the generated `docs/cli.md`.
+- The API describes itself better (tags, summaries, contact, a `Link` header to its docs) and its schema is tested. `docs/data-files.md` now lists the columns of the CSV files.
+- The version is written once, in the package, and `pyproject.toml` reads it from there.
+
+**Docs and checks**
+- New guide to reading a hub page; README entries for streaks; CONTRIBUTING says to run `make docs`.
+- New checks: every module has a docstring and no leftover markers, every document has one top heading, every decision has a status and its sections, every make target is declared phony, and the CSV and sitemap shapes. A cross-check makes the site check fail when a hub file and the board disagree about the build time.
+- Fixed: `docs/cli.md` was missing the newest options, and the `docs` targets were not declared phony.
+
 ## 2026-12-28: one front door for the tools, more of the data as files, and a bigger API
 
 **Tools**
