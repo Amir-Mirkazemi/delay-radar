@@ -1,0 +1,34 @@
+from datetime import date
+
+import pytest
+
+from delay_radar import localtime as lt
+from delay_radar.ingest.iem import HUB_TZ
+
+
+def test_the_same_utc_hour_moves_with_daylight_saving():
+    assert lt.local_hour(4, "SEA", date(2026, 1, 15)) == 20          # PST, UTC-8
+    assert lt.local_hour(4, "SEA", date(2026, 7, 15)) == 21          # PDT, UTC-7
+    assert lt.local_hour(4, "ATL", date(2026, 1, 15)) == 23          # EST, UTC-5, the day before
+    assert lt.local_hour(4, "DFW", date(2026, 7, 15)) == 23          # CDT, UTC-5
+
+
+def test_an_unknown_hub_has_no_local_time():
+    assert lt.local_hour(4, "ZZZ", date(2026, 1, 1)) is None
+    assert lt.local_clock(4, "ZZZ", date(2026, 1, 1)) is None
+
+
+@pytest.mark.parametrize("hour,words", [(0, "midnight"), (1, "1 a.m."), (11, "11 a.m."), (12, "noon"),
+                                        (13, "1 p.m."), (23, "11 p.m.")])
+def test_clock_words(hour, words):
+    assert lt.clock(hour) == words
+
+
+def test_every_known_hub_gives_an_hour_for_every_utc_hour():
+    for hub in HUB_TZ:
+        hours = {lt.local_hour(h, hub, date(2026, 12, 28)) for h in range(24)}
+        assert hours == set(range(24))                              # a shift of whole hours: a permutation
+
+
+def test_an_hour_of_24_wraps_to_midnight_utc():
+    assert lt.local_hour(24, "LAS", date(2026, 1, 15)) == lt.local_hour(0, "LAS", date(2026, 1, 15))
