@@ -4,6 +4,7 @@
 |---|---|
 | [how-it-works.md](how-it-works.md) | The idea in plain words |
 | [glossary.md](glossary.md) | What risk, band, run, usual and the other words mean |
+| [reading-a-hub-page.md](reading-a-hub-page.md) | What each part of a hub page means |
 | [architecture.md](architecture.md) | Every module and what it does |
 | [lineage.md](lineage.md) | Where each number on the page comes from |
 | [data-files.md](data-files.md) | The shape of each published JSON file (generated) |

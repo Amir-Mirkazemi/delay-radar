@@ -30,3 +30,11 @@ def test_the_band_edges_in_the_glossary_match_the_code():
     text = (DOCS / "glossary.md").read_text()
     assert f"Low is under {round(site_data.LOW * 100)}%" in text
     assert f"{round(site_data.HIGH * 100)}% or more" in text
+
+
+def test_the_hub_page_guide_covers_every_section_the_hub_page_has():
+    from pathlib import Path
+    text = (Path(__file__).resolve().parents[1] / "docs" / "reading-a-hub-page.md").read_text()
+    for part in ("The headline", "Higher than usual", "In the band for", "Times", "The last 24 hours",
+                 "The last 7 days", "What would change the number", "The other hubs", "If the page looks old"):
+        assert f"**{part}" in text, part
