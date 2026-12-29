@@ -74,3 +74,11 @@ def test_a_week_without_hours_or_a_bad_date_still_renders():
     assert "calmest" not in hub_text.render(DOC)
     doc = {**DOC, "generated_at_utc": "later", "week": {**DOC["week"], "calmest_hour_utc": 4, "busiest_hour_utc": 20}}
     assert "calmest around 04:00 UTC, busiest around 20:00 UTC" in hub_text.render(doc)
+
+
+def test_what_if_columns_line_up_whatever_the_label_lengths():
+    doc = {**DOC, "what_if": [{"label": "A", "pct": 5, "level": "Low", "change": 0},
+                              {"label": "A much longer label", "pct": 50, "level": "High", "change": 45}]}
+    rows = [ln for ln in hub_text.render(doc).splitlines() if ln.startswith("  A")]
+    assert len({ln.index("%") - len(ln.split("%")[0].split()[-1]) for ln in rows}) == 1
+    assert rows[1].endswith("50% (High, +45)")
