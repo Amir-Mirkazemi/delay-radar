@@ -1,0 +1,40 @@
+from delay_radar import movers as mv
+
+
+def row(hub, airline, dep, arr, d_change, a_change):
+    return {"hub": hub, "airline": airline, "departure": {"pct": dep, "level": "Moderate"},
+            "arrival": {"pct": arr, "level": "Low"}, "change_3h": {"departure": d_change, "arrival": a_change}}
+
+
+DATA = {"board": [row("ATL", "Delta", 20, 12, 8, -3), row("SEA", "Alaska", 25, 10, -9, 0),
+                  row("LAS", "Spirit", 31, 14, 8, 2), row("DFW", "American", 16, 11, 0, -1)]}
+
+
+def test_rows_skip_readings_that_did_not_move():
+    got = {(r["hub"], r["direction"]) for r in mv.rows(DATA)}
+    assert ("SEA", "arrival") not in got and ("DFW", "departure") not in got and ("ATL", "arrival") in got
+
+
+def test_biggest_rises_and_falls_come_first_and_ties_go_by_name():
+    found = mv.movers(DATA, n=2)
+    assert [(r["hub"], r["change"]) for r in found["rising"]] == [("ATL", 8), ("LAS", 8)]      # a tie: ATL before LAS
+    assert [(r["hub"], r["change"]) for r in found["falling"]] == [("SEA", -9), ("ATL", -3)]
+    assert len(mv.movers(DATA, n=10)["rising"]) == 3
+
+
+def test_rendering_names_each_move_and_handles_a_quiet_board():
+    text = mv.render(DATA, n=1)
+    assert "Rising:\n  Delta at ATL, departures: +8 points in 3 hours, now 20% (Moderate)" in text
+    assert "Falling:\n  Alaska at SEA, departures: -9 points" in text
+    assert mv.render({"board": []}) == "Nothing moved in the last 3 hours."
+    assert mv.render({}) == "Nothing moved in the last 3 hours."
+
+
+def test_main_prints_and_reports_a_bad_site(capsys):
+    assert mv.main([], get=lambda s, n: DATA) == 0
+    assert "Rising:" in capsys.readouterr().out
+
+    def broken(site, name):
+        raise OSError("down")
+    assert mv.main(["x"], get=broken) == 1
+    assert "Could not read data.json from x: OSError" in capsys.readouterr().err

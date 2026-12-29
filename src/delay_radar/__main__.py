@@ -26,6 +26,7 @@ COMMANDS = {
     "log-compact": "log_compact",
     "log-drift": "log_drift",
     "model-card": "model_card",
+    "movers": "movers",
     "site": "site_build",
     "site-check": "site_verify",
     "slo": "slo",
