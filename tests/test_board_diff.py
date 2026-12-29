@@ -51,3 +51,21 @@ def test_json_option_prints_the_same_changes_as_data(tmp_path, capsys):
     assert doc["from"] == "x" and doc["to"] == "y"
     assert [c["hub"] for c in doc["changes"]] == ["ATL"] and doc["changes"][0]["band"] is True
     assert bd.main([str(a), "--json"]) == 2
+
+
+def test_swapping_the_boards_reports_the_same_hubs_with_the_moves_reversed():
+    import random
+    rnd = random.Random(11)
+    for _ in range(100):
+        hubs = ["ATL", "DFW", "IAH", "LAS", "SEA"]
+        old = board("a", **{h: rnd.randrange(0, 60) for h in hubs})
+        new = board("b", **{h: rnd.randrange(0, 60) for h in hubs})
+        forward, back = bd.changes(old, new), bd.changes(new, old)
+        assert [r["hub"] for r in forward] == [r["hub"] for r in back]
+        assert [r["moved"] for r in forward] == [-r["moved"] for r in back]
+        assert [r["band"] for r in forward] == [r["band"] for r in back]
+
+
+def test_a_board_compared_with_itself_has_no_changes():
+    same = board("a", ATL=10, SEA=50)
+    assert bd.changes(same, same) == []

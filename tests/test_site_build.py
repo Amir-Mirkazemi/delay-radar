@@ -367,3 +367,13 @@ def test_hub_csv_is_header_only_for_a_hub_with_no_series():
     doc = {"hub": "ATL", "series": [{"airline": "Delta", "direction": "arrival",
                                       "readings": [{"time_utc": "2026-12-28T05:00:00Z", "risk_pct": 12}]}]}
     assert site_data.hub_csv(doc).splitlines()[1] == "ATL,Delta,arrival,2026-12-28T05:00:00Z,12"
+
+
+def test_a_hub_csv_has_one_row_per_reading_in_its_json(tmp_path):
+    import json as _json
+    cfg = {"airlines": [{"name": "Delta", "hub": "ATL"}],
+           "airports": {"ATL": {"city": "Atlanta", "lat": 33.6, "lon": -84.4}}}
+    sb.build(scored(), cfg, LIVE, PIPE, tmp_path)
+    doc = _json.loads((tmp_path / "hubs" / "ATL.json").read_text())
+    rows = (tmp_path / "hubs" / "ATL.csv").read_text().splitlines()[1:]
+    assert len(rows) == sum(len(s["readings"]) for s in doc["series"])
