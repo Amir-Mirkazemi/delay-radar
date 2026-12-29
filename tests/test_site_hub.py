@@ -154,3 +154,9 @@ def test_a_lone_hub_has_no_other_hubs_section():
     one = {**data, "hubs": [h for h in data["hubs"] if h["hub"] == "ATL"]}
     html = sh.render(one, docs["hubs/ATL.json"])
     assert 'id="others"' not in html and problems(html) == []
+
+
+def test_the_hub_page_offers_its_csv_in_the_head_and_the_footer():
+    html = page("SEA")
+    assert '<link rel="alternate" type="text/csv"' in html and 'href="SEA.csv"' in html and ">SEA.csv</a>" in html
+    assert "ATL.csv" not in html

@@ -123,6 +123,7 @@ def render(data: dict, doc: dict, commit: str | None = None) -> str:
 <link rel="icon" href="{sr.FAVICON}">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="alternate" type="application/json" title="{escape(city)} readings" href="{escape(hub)}.json">
+<link rel="alternate" type="text/csv" title="{escape(city)} readings as a table" href="{escape(hub)}.csv">
 <style>{sr.CSS}{HUB_CSS}</style></head>
 <body><a class="skip" href="#board">Skip to the readings</a>
 {hub_nav(data, hub)}
@@ -141,6 +142,7 @@ def render(data: dict, doc: dict, commit: str | None = None) -> str:
 {sr.what_if(scen)}
 {others_section(data, hub)}
 <footer><div><h2>This hub&rsquo;s files</h2><ul><li><a href="{escape(hub)}.json">{escape(hub)}.json</a></li>
+<li><a href="{escape(hub)}.csv">{escape(hub)}.csv</a></li>
 <li><a href="../history.json">history.json</a></li></ul></div>
 <div><h2>Code</h2><p><a href="{sr.REPO}">github.com/Amir-Mirkazemi/delay-radar</a>: code, tests and method.{sr.build_note(commit)}</p></div></footer>
 </main></body></html>
