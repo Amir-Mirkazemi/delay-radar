@@ -1,3 +1,4 @@
+"""Where the project lives and how config.yaml is read: the repository root, the data folders and the loader."""
 import os
 from pathlib import Path
 import yaml
