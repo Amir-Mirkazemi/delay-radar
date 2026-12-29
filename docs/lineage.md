@@ -31,6 +31,8 @@ from the saved files above.
 | `quality.json` | The log check, the drift check and the model checksum (`src/delay_radar/health.py`) |
 | `hubs/<HUB>.json` | Pieces of `data.json` and `history.json` for one hub, plus a one-line summary (`src/delay_radar/site_data.py`) |
 | `hubs/<HUB>.html` | The same hub as a page, rendered from `hubs/<HUB>.json` and `data.json` (`src/delay_radar/site_hub.py`) |
+| `hubs/<HUB>.csv` | The `series` of `hubs/<HUB>.json` flattened to one row per airline, direction and half hour (`hub_csv` in `src/delay_radar/site_data.py`) |
+| `feed.json` | The same single item as `feed.xml`, with the same id (`render_json_feed` in `src/delay_radar/site_render.py`) |
 | `feed.xml` | The outlook sentence and each hub's worst reading, one entry per band pattern (`src/delay_radar/site_render.py`) |
 | `data.csv`, `badge.json` | The board in other shapes |
 | `quality-badge.json` | `quality.json` as a shields.io badge (`src/delay_radar/health.py`) |

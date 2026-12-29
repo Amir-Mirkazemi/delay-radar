@@ -23,5 +23,6 @@ def test_every_file_and_module_it_names_exists():
 
 def test_every_published_file_is_explained():
     text = DOC.read_text()
-    for name in list(contracts.FILES) + ["data.csv", "badge.json", "quality-badge.json", "hubs/<HUB>.json"]:
+    for name in list(contracts.FILES) + ["data.csv", "badge.json", "quality-badge.json", "hubs/<HUB>.json",
+                                                    "hubs/<HUB>.csv", "feed.json"]:
         assert f"`{name}`" in text, name
