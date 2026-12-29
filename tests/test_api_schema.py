@@ -38,3 +38,12 @@ def test_every_successful_answer_names_a_schema():
 def test_summaries_are_one_line_and_do_not_end_with_a_full_stop():
     for path, method, op in operations():
         assert "\n" not in op["summary"] and not op["summary"].endswith("."), (path, op["summary"])
+
+
+def test_the_description_names_a_contact_and_describes_every_tag_in_use():
+    spec = json.loads(SPEC.read_text())
+    assert spec["info"]["contact"]["url"].startswith("https://github.com/")
+    described = {t["name"]: t["description"] for t in spec["tags"]}
+    used = {t for _, _, op in operations() for t in op["tags"]}
+    assert used <= set(described) and all(described[t] for t in used)
+    assert "/blob/main/docs/api.md" in spec["info"]["description"]

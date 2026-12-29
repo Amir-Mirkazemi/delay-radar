@@ -22,6 +22,7 @@ from pydantic import BaseModel, ConfigDict
 
 from delay_radar import movers, slo, warehouse
 from delay_radar.config import ROOT
+from delay_radar.site_render import REPO
 
 SITE = os.environ.get("DELAY_RADAR_SITE", "https://amir-mirkazemi.github.io/delay-radar")
 TTL_SECONDS = 60
@@ -297,7 +298,15 @@ app = FastAPI(
     version="1",
     summary="Airline delay risk at five US hubs, read-only.",
     description=("Risk means the chance a typical flight of an airline leaves or arrives 15 or more minutes late, "
-                 "from a weather-only model. It is a gauge, not a verdict for one flight. Numbers refresh every 30 minutes."),
+                 "from a weather-only model. It is a gauge, not a verdict for one flight. Numbers refresh every 30 minutes. "
+                 f"The guide is at {REPO}/blob/main/docs/api.md."),
+    contact={"name": "Delay Radar on GitHub", "url": REPO},
+    openapi_tags=[
+        {"name": "risk", "description": "The current readings: per hub, per airline, bands, comparisons and movers."},
+        {"name": "history", "description": "Readings over time: the last day, the week, streaks, and the warehouse's daily rollup."},
+        {"name": "status", "description": "Is the service, the data and the page healthy and fresh?"},
+        {"name": "model", "description": "What the live model is and how it did on its test data."},
+    ],
 )
 
 

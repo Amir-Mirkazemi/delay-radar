@@ -1226,7 +1226,11 @@
     }
   },
   "info": {
-    "description": "Risk means the chance a typical flight of an airline leaves or arrives 15 or more minutes late, from a weather-only model. It is a gauge, not a verdict for one flight. Numbers refresh every 30 minutes.",
+    "contact": {
+      "name": "Delay Radar on GitHub",
+      "url": "https://github.com/Amir-Mirkazemi/delay-radar"
+    },
+    "description": "Risk means the chance a typical flight of an airline leaves or arrives 15 or more minutes late, from a weather-only model. It is a gauge, not a verdict for one flight. Numbers refresh every 30 minutes. The guide is at https://github.com/Amir-Mirkazemi/delay-radar/blob/main/docs/api.md.",
     "summary": "Airline delay risk at five US hubs, read-only.",
     "title": "Delay Radar API",
     "version": "1"
@@ -2036,5 +2040,23 @@
         ]
       }
     }
-  }
+  },
+  "tags": [
+    {
+      "description": "The current readings: per hub, per airline, bands, comparisons and movers.",
+      "name": "risk"
+    },
+    {
+      "description": "Readings over time: the last day, the week, streaks, and the warehouse's daily rollup.",
+      "name": "history"
+    },
+    {
+      "description": "Is the service, the data and the page healthy and fresh?",
+      "name": "status"
+    },
+    {
+      "description": "What the live model is and how it did on its test data.",
+      "name": "model"
+    }
+  ]
 }
