@@ -81,6 +81,17 @@ def hour_words(utc_hour: int, doc: dict) -> str:
     return sr._hh(utc_hour) + (f" ({local})" if local else "")
 
 
+def streak_note(doc: dict) -> str:
+    """'It has been in the Moderate band for 5.5 hours, since 13:10 UTC.' Left out without a streak, and for a
+    streak of a single run, which says nothing yet."""
+    k = doc.get("streak")
+    if not k or not k["hours"]:
+        return ""
+    hours = f'{k["hours"]:g}'
+    return (f'<p class="note">{escape(doc["city"])} has been in the {escape(k["level"])} band for '
+            f'{hours} {"hour" if hours == "1" else "hours"}, since {escape(k["since_utc"][11:16])} UTC.</p>')
+
+
 def week_note(doc: dict) -> str:
     """The seven-day numbers for this hub in two plain sentences. Left out while the log is too young."""
     w = doc.get("week")
@@ -145,6 +156,7 @@ def render(data: dict, doc: dict, commit: str | None = None) -> str:
 <h1>{escape(city)} ({escape(hub)})</h1>
 <p class="hubline">{escape(sentence(doc))}</p>
 {usual_for(doc)}
+{streak_note(doc)}
 {sr._board(doc["airlines"], conditions)}
 {sr._legend(data.get("bands"))}
 <p class="note" style="margin-top:12px">Each number is for a typical flight of that airline at {escape(city)} this hour, not for a specific flight number.</p>

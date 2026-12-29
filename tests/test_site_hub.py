@@ -175,3 +175,21 @@ def test_an_unknown_hub_or_a_bad_date_falls_back_to_utc_only():
     doc = docs["hubs/SEA.json"]
     assert sh.hour_words(4, {**doc, "hub": "ZZZ"}) == "04:00 UTC"
     assert sh.hour_words(4, {**doc, "generated_at_utc": "not a date"}) == "04:00 UTC"
+
+
+def test_the_streak_sentence_says_the_band_how_long_and_since_when():
+    doc = {"city": "Seattle", "streak": {"level": "High", "pct": 34, "since_utc": "2026-12-29 13:10", "hours": 5.5}}
+    assert sh.streak_note(doc) == ('<p class="note">Seattle has been in the High band for 5.5 hours, '
+                                   'since 13:10 UTC.</p>')
+    one = {**doc, "streak": {**doc["streak"], "hours": 1.0}}
+    assert "for 1 hour," in sh.streak_note(one)
+
+
+def test_no_streak_or_a_streak_of_one_run_leaves_the_sentence_out_and_the_page_shows_it():
+    assert sh.streak_note({"city": "X", "streak": None}) == "" and sh.streak_note({"city": "X"}) == ""
+    assert sh.streak_note({"city": "X", "streak": {"level": "Low", "pct": 5, "since_utc": "2026-12-29 13:10",
+                                                    "hours": 0.0}}) == ""
+    data, docs = build_data()
+    doc = {**docs["hubs/SEA.json"], "streak": {"level": "High", "pct": 34, "since_utc": "2026-12-12 17:30",
+                                                "hours": 2.0}}
+    assert "Seattle has been in the High band for 2 hours, since 17:30 UTC." in sh.render(data, doc)
