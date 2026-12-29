@@ -126,6 +126,20 @@ class WhatIf(BaseModel):
     scenarios: list[WhatIfRow]
 
 
+class AirlineReading(BaseModel):
+    airline: str
+    local_hour: int
+    faa_program: bool
+    departure: Reading
+    arrival: Reading
+
+
+class Airlines(BaseModel):
+    hub: str
+    generated_at_utc: str
+    airlines: list[AirlineReading]
+
+
 class Version(BaseModel):
     api_version: str
     data_schema_version: int
@@ -380,6 +394,15 @@ def hub_detail(hub: str):
 def hub_readings(hub: str):
     doc = fetch(f"hubs/{code(hub)}.json")
     return {"hub": doc["hub"], "generated_at_utc": doc["generated_at_utc"], "series": doc.get("series", [])}
+
+
+@app.get("/v1/hubs/{hub}/airlines", response_model=Airlines, tags=["risk"],
+         summary="Each airline at a hub: its departure and arrival risk now, without the 24-hour trend")
+def hub_airlines(hub: str):
+    doc = fetch(f"hubs/{code(hub)}.json")
+    keep = ("airline", "local_hour", "faa_program", "departure", "arrival")
+    return {"hub": doc["hub"], "generated_at_utc": doc["generated_at_utc"],
+            "airlines": [{k: a[k] for k in keep} for a in doc.get("airlines", [])]}
 
 
 @app.get("/v1/hubs/{hub}/usual", response_model=Usual, tags=["history"],

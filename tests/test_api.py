@@ -367,3 +367,17 @@ def test_a_503_says_when_to_try_again_and_a_404_does_not(client, tmp_path):
     r = client.get("/v1/hubs")
     assert r.status_code == 503 and r.headers["retry-after"] == "60" and r.headers["cache-control"] == "no-store"
     assert "retry-after" not in client.get("/v1/hubs/ZZZ").headers
+
+
+def test_airlines_at_a_hub_drop_the_trend_and_keep_both_directions(client, tmp_path):
+    row = {"hub": "ATL", "airline": "Delta", "local_hour": 14, "faa_program": False,
+           "departure": {"pct": 20, "level": "Moderate"}, "arrival": {"pct": 12, "level": "Low"},
+           "trend": {"departure": [1, 2], "arrival": [3, 4]}, "change_3h": {"departure": 1, "arrival": 2}}
+    (tmp_path / "hubs" / "ATL.json").write_text(json.dumps({**HUB_DOC, "airlines": [row]}))
+    api._cache.clear()
+    body = client.get("/v1/hubs/atl/airlines").json()
+    assert body["hub"] == "ATL" and list(body["airlines"][0]) == ["airline", "local_hour", "faa_program",
+                                                                  "departure", "arrival"]
+    assert body["airlines"][0]["arrival"] == {"pct": 12, "level": "Low"}
+    assert client.get("/v1/hubs/ZZZ/airlines").status_code == 404
+    assert client.get("/v1/hubs/A1B/airlines").status_code == 422

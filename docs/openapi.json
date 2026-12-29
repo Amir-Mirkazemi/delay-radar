@@ -1,6 +1,63 @@
 {
   "components": {
     "schemas": {
+      "AirlineReading": {
+        "properties": {
+          "airline": {
+            "title": "Airline",
+            "type": "string"
+          },
+          "arrival": {
+            "$ref": "#/components/schemas/Reading"
+          },
+          "departure": {
+            "$ref": "#/components/schemas/Reading"
+          },
+          "faa_program": {
+            "title": "Faa Program",
+            "type": "boolean"
+          },
+          "local_hour": {
+            "title": "Local Hour",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "airline",
+          "local_hour",
+          "faa_program",
+          "departure",
+          "arrival"
+        ],
+        "title": "AirlineReading",
+        "type": "object"
+      },
+      "Airlines": {
+        "properties": {
+          "airlines": {
+            "items": {
+              "$ref": "#/components/schemas/AirlineReading"
+            },
+            "title": "Airlines",
+            "type": "array"
+          },
+          "generated_at_utc": {
+            "title": "Generated At Utc",
+            "type": "string"
+          },
+          "hub": {
+            "title": "Hub",
+            "type": "string"
+          }
+        },
+        "required": [
+          "hub",
+          "generated_at_utc",
+          "airlines"
+        ],
+        "title": "Airlines",
+        "type": "object"
+      },
       "Bands": {
         "properties": {
           "high_from": {
@@ -464,6 +521,24 @@
           "max_gap_hours"
         ],
         "title": "Objective",
+        "type": "object"
+      },
+      "Reading": {
+        "properties": {
+          "level": {
+            "title": "Level",
+            "type": "string"
+          },
+          "pct": {
+            "title": "Pct",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pct",
+          "level"
+        ],
+        "title": "Reading",
         "type": "object"
       },
       "ReadingPoint": {
@@ -1131,6 +1206,48 @@
           }
         },
         "summary": "One hub: its airlines, what-if answers, usual comparison and 24 hours",
+        "tags": [
+          "risk"
+        ]
+      }
+    },
+    "/v1/hubs/{hub}/airlines": {
+      "get": {
+        "operationId": "hub_airlines_v1_hubs__hub__airlines_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "hub",
+            "required": true,
+            "schema": {
+              "title": "Hub",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Airlines"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Each airline at a hub: its departure and arrival risk now, without the 24-hour trend",
         "tags": [
           "risk"
         ]
