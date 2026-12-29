@@ -54,3 +54,10 @@ def test_the_dev_requirements_are_pinned_and_ci_lints_with_the_same_ruff():
                 if line and not line.startswith("#"))
     assert set(pins) == {"ruff", "pytest-cov"}
     assert f"ruff=={pins['ruff']}" in (ROOT / ".github" / "workflows" / "ci.yml").read_text()
+
+
+def test_demo_check_builds_the_sample_site_then_runs_the_site_check_on_it():
+    make = (ROOT / "Makefile").read_text()
+    assert re.search(r"^demo-check: demo\s+##", make, re.M)
+    body = make.split("demo-check:", 1)[1].split("\n\n", 1)[0]
+    assert "site_verify site/demo" in body

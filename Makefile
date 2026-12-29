@@ -5,7 +5,7 @@ export PYTHONPATH := src
 PYTHON312 ?= python3.12
 COVERAGE_MIN ?= 90
 
-.PHONY: help setup doctor install test lint coverage check live-model live-compare what-if log-check log-drift log-compact export-log site site-check demo run status digest slo runs api openapi warehouse warehouse-freshness warehouse-docs warehouse-tables serve freshness clean
+.PHONY: help setup doctor install test lint coverage check live-model live-compare what-if log-check log-drift log-compact export-log site site-check demo demo-check run status digest slo runs api openapi warehouse warehouse-freshness warehouse-docs warehouse-tables serve freshness clean
 
 help:
 	@grep -E "^[a-z-]+:.*##" $(MAKEFILE_LIST) | awk -F":.*## " "{printf \"  %-12s %s\\n\", \$$1, \$$2}"
@@ -61,6 +61,9 @@ site-check: site  ## Build the page, then check the built files (links, ids, no 
 
 demo:  ## Build a SAMPLE site (invented weather, real model) into site/demo with no network
 	$(PY) -m delay_radar.demo
+
+demo-check: demo  ## Build the sample site, then check it like the real one (no network)
+	$(PY) -m delay_radar.site_verify site/demo
 
 run:  ## Run any tool by its short name (CMD=digest ARGS=...); `make run` alone lists them
 	$(PY) -m delay_radar $(CMD) $(ARGS)
