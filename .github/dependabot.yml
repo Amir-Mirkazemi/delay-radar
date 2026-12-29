@@ -18,6 +18,10 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
+    groups:                     # patch and minor bumps of the plain packages arrive as one pull request, not five
+      python-minor-and-patch:
+        update-types: ["minor", "patch"]
+        exclude-patterns: ["pandas", "numpy", "scipy", "pyarrow", "scikit-learn"]
     ignore:
       - dependency-name: pandas
         update-types: ["version-update:semver-major"]

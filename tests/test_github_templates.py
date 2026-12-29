@@ -87,3 +87,16 @@ def test_pull_request_checklist_covers_the_generated_docs_and_the_ci_layouts():
     assert "docs/api.md" in text and "COMMANDS" in text
     items = [ln for ln in text.splitlines() if ln.startswith("- [ ]")]
     assert len(items) == len(set(items)) >= 10
+
+
+def test_dependabot_groups_plain_packages_but_never_the_model_stack():
+    import yaml
+    cfg = yaml.safe_load((ROOT / ".github" / "dependabot.yml").read_text())
+    pip = next(u for u in cfg["updates"] if u["package-ecosystem"] == "pip")
+    group = pip["groups"]["python-minor-and-patch"]
+    assert set(group["update-types"]) == {"minor", "patch"}
+    stack = {"pandas", "numpy", "scipy", "pyarrow", "scikit-learn"}
+    assert set(group["exclude-patterns"]) == stack
+    ignored = {i["dependency-name"] for i in pip["ignore"]}
+    assert stack <= ignored                              # the stack stays hand-upgraded: ignored for major bumps too
+    assert {u["package-ecosystem"] for u in cfg["updates"]} == {"github-actions", "pip", "docker"}
