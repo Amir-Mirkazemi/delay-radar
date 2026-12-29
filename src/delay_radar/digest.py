@@ -3,10 +3,11 @@
     python -m delay_radar.digest [site url or folder]
 
 It reads `data.json` only and prints the outlook sentence, one line per hub (now, band, how that compares with
-its usual, its 7-day average) and the highest and calmest readings. Nothing is scored or logged here."""
+its usual, its 7-day average), the highest and calmest readings and the biggest 3-hour rise and fall.
+Nothing is scored or logged here."""
 import sys
 
-from delay_radar import status
+from delay_radar import movers, status
 
 
 def _reading(r: dict | None) -> str:
@@ -37,6 +38,10 @@ def digest(data: dict) -> str:
     net = data.get("network") or {}
     if net.get("calmest"):
         lines += [f'Calmest: {_reading(net["calmest"])}']
+    moved = movers.movers(data, n=1)
+    for title, key in (("Biggest rise", "rising"), ("Biggest fall", "falling")):
+        if moved[key]:
+            lines += [f"{title}: {movers.describe(moved[key][0])}"]
     if not hubs and not data.get("highest"):
         lines += ["", "No hub could be scored in this build."]
     return "\n".join(lines)

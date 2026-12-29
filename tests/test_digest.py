@@ -44,3 +44,13 @@ def test_main_prints_the_digest_or_fails_clearly(capsys):
         raise OSError("down")
     assert dg.main(["somewhere"], get=boom) == 1
     assert "Could not read data.json from somewhere: OSError" in capsys.readouterr().err
+
+
+def test_the_digest_names_the_biggest_rise_and_fall_when_something_moved():
+    board = {"board": [
+        {"hub": "SEA", "airline": "Alaska", "departure": {"pct": 34, "level": "High"},
+         "arrival": {"pct": 20, "level": "Moderate"}, "change_3h": {"departure": 7, "arrival": -4}}]}
+    out = dg.digest({**DATA, **board})
+    assert "Biggest rise: Alaska at SEA, departures: +7 points in 3 hours, now 34% (High)" in out
+    assert "Biggest fall: Alaska at SEA, arrivals: -4 points in 3 hours, now 20% (Moderate)" in out
+    assert "Biggest" not in dg.digest(DATA)                      # no board rows, so no moves to name
