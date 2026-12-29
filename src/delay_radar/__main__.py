@@ -14,6 +14,7 @@ import sys
 # command name -> module. One line per tool a person might type; the description is that module's own first line.
 COMMANDS = {
     "alert": "alert",
+    "diff": "board_diff",
     "daily": "daily",
     "demo": "demo",
     "digest": "digest",

@@ -1,0 +1,42 @@
+import json
+
+from delay_radar import board_diff as bd
+
+
+def board(stamp, **pcts):
+    levels = lambda p: "Low" if p < 15 else "Moderate" if p < 30 else "High"  # noqa: E731
+    return {"generated_at_utc": stamp, "hubs": [{"hub": h, "pct": p, "level": levels(p)} for h, p in pcts.items()]}
+
+
+def test_a_band_change_or_a_move_of_three_points_is_reported_and_small_noise_is_not():
+    old = board("2026-12-28 05:00", ATL=10, SEA=20, LAS=40, DFW=22)
+    new = board("2026-12-28 05:30", ATL=16, SEA=22, LAS=44, DFW=25)
+    rows = {r["hub"]: r for r in bd.changes(old, new)}
+    assert set(rows) == {"ATL", "LAS", "DFW"}                      # SEA moved 2 points inside its band
+    assert rows["ATL"]["band"] and not rows["LAS"]["band"] and rows["DFW"]["moved"] == 3
+
+
+def test_a_one_point_move_that_crosses_a_band_edge_still_counts():
+    rows = bd.changes(board("a", ATL=14), board("b", ATL=15))
+    assert len(rows) == 1 and rows[0]["band"] and rows[0]["moved"] == 1
+
+
+def test_hubs_that_appear_or_vanish_are_named():
+    rows = bd.changes(board("a", ATL=10), board("b", SEA=10))
+    assert [bd.describe(r) for r in rows] == ["ATL: no longer on the board (was 10%)",
+                                              "SEA: new on the board at 10% (Low)"]
+
+
+def test_render_says_so_when_nothing_moved():
+    out = bd.render(board("2026-12-28 05:00", ATL=10), board("2026-12-28 05:30", ATL=11))
+    assert out.splitlines() == ["Board 2026-12-28 05:00 to 2026-12-28 05:30 UTC", "No hub moved a band or by 3 points."]
+
+
+def test_main_reads_two_files_and_checks_its_arguments(tmp_path, capsys):
+    a, b = tmp_path / "a.json", tmp_path / "b.json"
+    a.write_text(json.dumps(board("x", ATL=10)))
+    b.write_text(json.dumps(board("y", ATL=20)))
+    assert bd.main([str(a), str(b)]) == 0
+    assert "ATL: 10% to 20% (+10 points, Low to Moderate)" in capsys.readouterr().out
+    assert bd.main([str(a)]) == 2
+    assert bd.main([str(a), str(tmp_path / "missing")]) == 1
