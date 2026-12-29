@@ -20,7 +20,7 @@ from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from delay_radar import slo, warehouse
+from delay_radar import movers, slo, warehouse
 from delay_radar.config import ROOT
 
 SITE = os.environ.get("DELAY_RADAR_SITE", "https://amir-mirkazemi.github.io/delay-radar")
@@ -147,6 +147,22 @@ class Index(BaseModel):
     docs: str
     openapi: str
     start_here: list[str]
+
+
+class Move(BaseModel):
+    hub: str
+    airline: str
+    direction: str
+    pct: int
+    level: str
+    change: int
+
+
+class Movers(BaseModel):
+    generated_at_utc: str
+    window_hours: int
+    rising: list[Move]
+    falling: list[Move]
 
 
 class Version(BaseModel):
@@ -375,6 +391,13 @@ def network():
         raise HTTPException(404, "This page has no network summary yet.")
     return {"generated_at_utc": data["generated_at_utc"],
             **{k: net[k] for k in ("average_pct", "level", "counts", "readings")}, "calmest": net.get("calmest")}
+
+
+@app.get("/v1/movers", response_model=Movers, tags=["risk"],
+         summary="The biggest rises and falls in the last three hours, across every airline and direction")
+def movers_endpoint(n: int = Query(3, ge=1, le=10, description="How many rises and how many falls to return")):
+    data = fetch("data.json")
+    return {"generated_at_utc": data["generated_at_utc"], "window_hours": 3, **movers.movers(data, n)}
 
 
 @app.get("/v1/bands", response_model=Bands, tags=["risk"],

@@ -462,3 +462,17 @@ def test_sorting_and_filtering_hubs_together(client, tmp_path):
     assert got("?sort=city") == ["ATL", "DFW", "LAS", "SEA"]
     assert got("?min_pct=20&sort=risk") == ["DFW", "LAS", "ATL"]
     assert got("?level=low&min_pct=10") == []
+
+
+def test_movers_ranks_the_three_hour_changes_and_takes_a_count(client, tmp_path):
+    def r(hub, dep, change):
+        return {"hub": hub, "airline": "X", "departure": {"pct": dep, "level": "Low"},
+                "arrival": {"pct": 5, "level": "Low"}, "change_3h": {"departure": change, "arrival": 0}}
+    (tmp_path / "data.json").write_text(json.dumps({**DATA, "board": [r("ATL", 10, 5), r("SEA", 12, 9), r("LAS", 8, -6)]}))
+    api._cache.clear()
+    body = client.get("/v1/movers?n=1").json()
+    assert body["window_hours"] == 3
+    assert [m["hub"] for m in body["rising"]] == ["SEA"] and [m["hub"] for m in body["falling"]] == ["LAS"]
+    assert [m["hub"] for m in client.get("/v1/movers").json()["rising"]] == ["SEA", "ATL"]
+    assert client.get("/v1/movers?n=0").status_code == 422 and client.get("/v1/movers?n=11").status_code == 422
+    assert client.get("/v1/movers").headers["etag"]
