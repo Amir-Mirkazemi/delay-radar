@@ -177,12 +177,13 @@ def hub_docs(data: dict, history_doc_: dict) -> dict[str, dict]:
         usual = next(({k: e[k] for k in ("usual_pct", "days", "change", "word")}
                       for e in data.get("usual") or [] if e["hub"] == hub), None)
         week = next(({k: e[k] for k in e if k != "hub"} for e in data.get("week") or [] if e["hub"] == hub), None)
+        streak = next(({k: e[k] for k in e if k != "hub"} for e in data.get("streaks") or [] if e["hub"] == hub), None)
         out[f"hubs/{hub}.json"] = {
             "schema_version": SCHEMA_VERSION, "generated_at_utc": data["generated_at_utc"],
             "hub": hub, "city": h["city"], "pct": h["pct"], "level": h["level"],
             "summary": hub_sentence(h["city"], h["level"], [r for r in data["board"] if r["hub"] == hub]),
             "airlines": [r for r in data["board"] if r["hub"] == hub],
-            "what_if": what_if, "usual": usual, "week": week,
+            "what_if": what_if, "usual": usual, "week": week, "streak": streak,
             "series": [{k: v for k, v in s.items() if k != "hub"}
                        for s in history_doc_.get("series", []) if s["hub"] == hub]}
     return out

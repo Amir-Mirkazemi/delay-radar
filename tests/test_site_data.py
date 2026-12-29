@@ -666,3 +666,12 @@ def test_streaks_pass_through_assemble_and_default_to_an_empty_list():
     rows = [{"hub": "ATL", "level": "Low", "pct": 9, "since_utc": "2026-12-29 10:00", "hours": 2.5}]
     assert sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08T18:00:00Z", streaks=rows)["streaks"] == rows
     assert sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08T18:00:00Z")["streaks"] == []
+
+
+def test_each_hub_file_carries_its_own_streak_or_none():
+    airports = {"ATL": {"city": "Atlanta", "lat": 33.6, "lon": -84.4}, "SEA": {"city": "Seattle", "lat": 47.4, "lon": -122.3}}
+    data = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08T18:00:00Z", airports=airports,
+                       streaks=[{"hub": "ATL", "level": "Low", "pct": 9, "since_utc": "2026-12-08 10:00", "hours": 8.0}])
+    docs = sd.hub_docs(data, {"series": []})
+    assert docs["hubs/ATL.json"]["streak"] == {"level": "Low", "pct": 9, "since_utc": "2026-12-08 10:00", "hours": 8.0}
+    assert all(d["streak"] is None for name, d in docs.items() if name != "hubs/ATL.json")

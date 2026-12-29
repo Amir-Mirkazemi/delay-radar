@@ -108,6 +108,7 @@ HUB = {
     "what_if": Maybe(ListOf({"key": STR, "label": STR, "pct": PCT, "level": LEVEL, "change": INT})),
     "usual": Maybe({"usual_pct": PCT, "days": INT, "change": INT, "word": STR}),
     "week": Maybe(WEEK_FIELDS),
+    "streak": Maybe(STREAK_FIELDS),
     "series": ListOf({"airline": STR, "direction": DIRECTION,
                       "readings": ListOf({"time_utc": STR, "risk_pct": PCT})}),
 }
