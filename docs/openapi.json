@@ -256,6 +256,57 @@
         "title": "Highest",
         "type": "object"
       },
+      "HubDocument": {
+        "additionalProperties": true,
+        "description": "The hub file as published. The fields every client needs are typed; the rest (airlines, series, week, ...)\npass through unchanged, and their shapes are in docs/data-files.md.",
+        "properties": {
+          "city": {
+            "title": "City",
+            "type": "string"
+          },
+          "generated_at_utc": {
+            "title": "Generated At Utc",
+            "type": "string"
+          },
+          "hub": {
+            "title": "Hub",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "string"
+          },
+          "pct": {
+            "title": "Pct",
+            "type": "integer"
+          },
+          "schema_version": {
+            "title": "Schema Version",
+            "type": "integer"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          }
+        },
+        "required": [
+          "schema_version",
+          "generated_at_utc",
+          "hub",
+          "city",
+          "pct",
+          "level"
+        ],
+        "title": "HubDocument",
+        "type": "object"
+      },
       "HubList": {
         "properties": {
           "generated_at_utc": {
@@ -405,6 +456,19 @@
           "start_here"
         ],
         "title": "Index",
+        "type": "object"
+      },
+      "Live": {
+        "properties": {
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "Live",
         "type": "object"
       },
       "ModelInfo": {
@@ -1160,7 +1224,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Live"
+                }
               }
             },
             "description": "Successful Response"
@@ -1332,7 +1398,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/HubDocument"
+                }
               }
             },
             "description": "Successful Response"

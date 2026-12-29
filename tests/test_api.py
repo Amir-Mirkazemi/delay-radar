@@ -476,3 +476,13 @@ def test_movers_ranks_the_three_hour_changes_and_takes_a_count(client, tmp_path)
     assert [m["hub"] for m in client.get("/v1/movers").json()["rising"]] == ["SEA", "ATL"]
     assert client.get("/v1/movers?n=0").status_code == 422 and client.get("/v1/movers?n=11").status_code == 422
     assert client.get("/v1/movers").headers["etag"]
+
+
+def test_the_hub_document_types_its_core_fields_and_passes_the_rest_through(client, tmp_path):
+    doc = {**HUB_DOC, "schema_version": 1, "summary": "ok", "week": {"days": 3}, "airlines": [{"airline": "Delta"}]}
+    (tmp_path / "hubs" / "ATL.json").write_text(json.dumps(doc))
+    api._cache.clear()
+    body = client.get("/v1/hubs/ATL").json()
+    assert body["week"] == {"days": 3} and body["airlines"] == [{"airline": "Delta"}] and body["summary"] == "ok"
+    assert (body["hub"], body["city"], body["pct"], body["level"]) == ("ATL", "Atlanta", 21, "Moderate")
+    assert client.get("/livez").json() == {"status": "ok"}

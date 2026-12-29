@@ -18,7 +18,7 @@ from pathlib import Path
 import requests
 from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from delay_radar import movers, slo, warehouse
 from delay_radar.config import ROOT
@@ -163,6 +163,23 @@ class Movers(BaseModel):
     window_hours: int
     rising: list[Move]
     falling: list[Move]
+
+
+class HubDocument(BaseModel):
+    """The hub file as published. The fields every client needs are typed; the rest (airlines, series, week, ...)
+    pass through unchanged, and their shapes are in docs/data-files.md."""
+    model_config = ConfigDict(extra="allow")
+    schema_version: int
+    generated_at_utc: str
+    hub: str
+    city: str
+    pct: int
+    level: str
+    summary: str | None = None
+
+
+class Live(BaseModel):
+    status: str
 
 
 class Version(BaseModel):
@@ -341,7 +358,7 @@ def index():
             "start_here": ["/v1/summary", "/v1/hubs?sort=risk", "/v1/compare?hubs=ATL,SEA", "/health"]}
 
 
-@app.get("/livez", tags=["status"], summary="Is this process up? (reads nothing, for container health checks)")
+@app.get("/livez", response_model=Live, tags=["status"], summary="Is this process up? (reads nothing, for container health checks)")
 def livez():
     """A probe for the container platform. It answers without reading any file or site, so an outage of the
     public page can never get a healthy API process restarted. Use /health for the state of the data."""
@@ -424,7 +441,7 @@ def compare(hubs: str = Query(..., description="Hub codes separated by commas, s
             "lowest": ranked[-1]["hub"], "spread_pts": ranked[0]["pct"] - ranked[-1]["pct"]}
 
 
-@app.get("/v1/hubs/{hub}", tags=["risk"], summary="One hub: its airlines, what-if answers, usual comparison and 24 hours")
+@app.get("/v1/hubs/{hub}", response_model=HubDocument, tags=["risk"], summary="One hub: its airlines, what-if answers, usual comparison and 24 hours")
 def hub_detail(hub: str):
     return fetch(f"hubs/{code(hub)}.json")
 
