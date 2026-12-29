@@ -32,3 +32,22 @@ def test_every_known_hub_gives_an_hour_for_every_utc_hour():
 
 def test_an_hour_of_24_wraps_to_midnight_utc():
     assert lt.local_hour(24, "LAS", date(2026, 1, 15)) == lt.local_hour(0, "LAS", date(2026, 1, 15))
+
+
+def test_local_time_is_whole_hours_behind_utc_all_year_for_every_hub():
+    import random
+    from datetime import timedelta
+    rnd = random.Random(3)
+    for _ in range(300):
+        hub = rnd.choice(sorted(HUB_TZ))
+        day = date(2026, 1, 1) + timedelta(days=rnd.randrange(365))
+        h = rnd.randrange(24)
+        lag = (h - lt.local_hour(h, hub, day)) % 24
+        assert 4 <= lag <= 8, (hub, day, h, lag)          # US Eastern to Pacific, standard or daylight time
+
+
+def test_the_two_clock_changes_are_visible_in_march_and_november():
+    assert lt.local_hour(12, "SEA", date(2026, 3, 7)) == 4        # still PST
+    assert lt.local_hour(12, "SEA", date(2026, 3, 9)) == 5        # PDT began on Sunday 8 March
+    assert lt.local_hour(12, "ATL", date(2026, 10, 31)) == 8      # EDT
+    assert lt.local_hour(12, "ATL", date(2026, 11, 2)) == 7       # EST began on Sunday 1 November
