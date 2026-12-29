@@ -75,3 +75,14 @@ def test_the_note_ends_with_right_now_lines_when_streaks_are_given_and_main_adds
     log(hub="ATL", days=3).assign(logged_at_utc=lambda d: d["logged_at_utc"].astype(str)).to_csv(path, index=False)
     assert wr.main([str(path)]) == 0
     assert "Right now:" in capsys.readouterr().out
+
+
+def test_right_now_lines_appear_only_when_streaks_are_given():
+    import pandas as pd
+
+    from delay_radar import weekly
+    df = pd.concat([log(hub="ATL", risk=lambda t: 0.10), log(hub="SEA", risk=lambda t: 0.40)])
+    rows = weekly.summarize(df)
+    assert "Right now:" not in wr.render(rows, date(2026, 12, 13))
+    note = wr.render(rows, date(2026, 12, 13), now=[{"hub": "SEA", "level": "High", "pct": 40, "since_utc": "2026-12-13 02:00", "hours": 3.0}])
+    assert "Right now:" in note and "- " in note.split("Right now:")[1] and "SEA" in note.split("Right now:")[1]
