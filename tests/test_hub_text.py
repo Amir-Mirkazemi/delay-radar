@@ -51,3 +51,15 @@ def test_main_reports_a_missing_file_in_one_line(capsys):
 
     assert hub_text.main(["ZZZ", "nowhere"], get=broken) == 1
     assert "Could not read hubs/ZZZ.json from nowhere: FileNotFoundError" in capsys.readouterr().err
+
+
+def test_the_week_line_gives_calmest_and_busiest_hours_on_the_hubs_clock():
+    doc = {**DOC, "week": {**DOC["week"], "calmest_hour_utc": 4, "busiest_hour_utc": 20}}
+    text = hub_text.render(doc)
+    assert "  calmest around 04:00 UTC (8 p.m. local), busiest around 20:00 UTC (noon local)" in text
+
+
+def test_a_week_without_hours_or_a_bad_date_still_renders():
+    assert "calmest" not in hub_text.render(DOC)
+    doc = {**DOC, "generated_at_utc": "later", "week": {**DOC["week"], "calmest_hour_utc": 4, "busiest_hour_utc": 20}}
+    assert "calmest around 04:00 UTC, busiest around 20:00 UTC" in hub_text.render(doc)

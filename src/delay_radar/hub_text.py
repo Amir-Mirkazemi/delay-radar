@@ -5,12 +5,27 @@
 Prints the hub's one-line summary, each airline's departure and arrival reading, how the reading compares with
 usual, the week, and what the live model says under made-up weather. Nothing is scored or logged here."""
 import sys
+from datetime import date
 
-from delay_radar import status
+from delay_radar import localtime, status
 
 
 def _usual(usual: dict | None) -> str | None:
     return f'Compared with usual for this hour: {usual["word"]}' if usual and usual.get("word") else None
+
+
+def _hours(week: dict, doc: dict) -> str:
+    """'calmest around 04:00 UTC (8 p.m. local), busiest around 20:00 UTC (noon local)'."""
+    try:
+        day = date.fromisoformat(doc["generated_at_utc"][:10])
+    except ValueError:
+        day = None
+
+    def one(hour: int) -> str:
+        local = localtime.local_clock(hour, doc["hub"], day) if day else None
+        return f"{hour:02d}:00 UTC" + (f" ({local} local)" if local else "")
+
+    return f'calmest around {one(week["calmest_hour_utc"])}, busiest around {one(week["busiest_hour_utc"])}'
 
 
 def render(doc: dict) -> str:
@@ -26,6 +41,8 @@ def render(doc: dict) -> str:
     if week:
         lines.append(f'Last {week["days"]} days: average {int(week["mean_pct"])}%, peak {int(week["max_pct"])}%, '
                      f'{int(week["share_high_pct"])}% of the time in the high band')
+        if "calmest_hour_utc" in week:
+            lines.append("  " + _hours(week, doc))
     if doc.get("what_if"):
         lines += ["", "If the weather were different (the model's answer, not a forecast):"]
         width = max(len(w["label"]) for w in doc["what_if"])
