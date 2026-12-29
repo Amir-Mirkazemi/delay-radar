@@ -2,6 +2,25 @@
 
 Notable changes, newest first. Dates are when the change was made.
 
+## 2026-12-28: one front door for the tools, more of the data as files, and a bigger API
+
+**Tools**
+- `python -m delay_radar` lists every tool by a short name and runs one (`python -m delay_radar status`); `make run CMD=digest` does the same, and `pip install -e .` adds a `delay-radar` command. `pyproject.toml` also offers the API, warehouse and dev packages as pip extras, read from the same pinned requirements files (decision 12).
+- New: `hub` prints one hub in plain text (or lists them all), `diff` shows which hubs changed band or moved 3 points between two copies of the board (`--json` for scripts), and `week-report` writes the last seven days as Markdown (`--hub` for one hub). Hours are shown on each hub's own clock as well as in UTC, daylight saving included.
+- `make demo-check` builds the sample site and runs the site check on it, and CI does the same in a new job.
+
+**Files the site publishes**
+- `hubs/<HUB>.csv`: each hub's last day of readings as a table, linked from its page. `feed.json`: the same single item as `feed.xml`, as a JSON Feed with the same id. Both come from data the build already has (decision 13), are in `docs/site-files.md` and `docs/lineage.md`, and the site check fails a build with a missing or malformed one.
+- Each hub page gives the calmest and busiest hours on the hub's own clock beside the UTC time.
+
+**API**
+- New: `/`, `/v1/bands`, `/v1/network`, `/v1/compare?hubs=ATL,SEA`, and per hub `/airlines`, `/usual` and `/what-if`. `/v1/hubs` can be sorted (`?sort=risk`) and filtered (`?min_pct=20`), and `/readings` takes `?airline=` and `?hours=`.
+- Every answer says `X-Content-Type-Options: nosniff`; a 503 says `Retry-After`. `docs/api.md` lists every endpoint and header, and a test fails if it drifts from `docs/openapi.json` (decision 14).
+
+**Repository**
+- Decisions 12 to 14, a glossary, an index of the docs, runbook entries, an issue form for "a number looks wrong", a `.gitattributes` that marks generated files, and tests that check every relative link in every Markdown file.
+- The model itself is unchanged. Nothing here claims it predicts better. The new files and endpoints appear on the live site after the next scheduled build.
+
 ## 2026-12-22: a page for every hub, a week view, a feed and a bigger API
 
 **The site**
