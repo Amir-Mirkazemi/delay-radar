@@ -100,3 +100,21 @@ def test_command_names_are_lower_case_words_and_listed_in_order():
     assert all(re.fullmatch(r"[a-z]+(-[a-z]+)*", n) for n in cli.COMMANDS)
     lines = [ln.split()[0] for ln in cli.listing().splitlines() if ln.startswith("  ")]
     assert lines == sorted(cli.COMMANDS), "the listing is alphabetical, so a command is easy to find"
+
+
+def test_help_for_a_command_prints_its_whole_docstring_and_every_command_has_one():
+    from delay_radar import __main__ as cli
+    for name in cli.COMMANDS:
+        text = cli.help_for(name)
+        assert len(text.splitlines()) >= 2 or len(text) > 40, name         # more than a bare title
+        assert text.splitlines()[0] == cli.describe(cli.COMMANDS[name]) or text.startswith(cli.describe(cli.COMMANDS[name])[:20])
+
+
+def test_help_prefix_works_with_help_flags_and_rejects_an_unknown_name(capsys):
+    from delay_radar import __main__ as cli
+    assert cli.main(["help", "movers"]) == 0
+    assert "Which readings moved most" in capsys.readouterr().out
+    assert cli.main(["movers", "--help"]) in (0, 1)                      # the tool itself decides; it must not crash
+    assert cli.main(["help", "nope"]) == 2
+    assert "Unknown command 'nope'" in capsys.readouterr().err
+    assert cli.main(["help"]) == 0 and "help <command>" in capsys.readouterr().out

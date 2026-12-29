@@ -47,9 +47,15 @@ def describe(module_name: str) -> str:
 
 def listing() -> str:
     width = max(len(name) for name in COMMANDS)
-    lines = ["Usage: python -m delay_radar <command> [arguments]", "", "Commands:"]
+    lines = ["Usage: python -m delay_radar <command> [arguments]", "More on one tool: python -m delay_radar help <command>", "", "Commands:"]
     lines += [f"  {name.ljust(width)}  {describe(module)}" for name, module in sorted(COMMANDS.items())]
     return "\n".join(lines)
+
+
+def help_for(name: str) -> str:
+    """A tool's whole module docstring: what it does, how to run it and what it reads."""
+    doc = importlib.import_module(f"delay_radar.{COMMANDS[name]}").__doc__ or ""
+    return inspect.cleandoc(doc) or name
 
 
 def run(name: str, args: list[str]) -> int:
@@ -63,6 +69,13 @@ def run(name: str, args: list[str]) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] in ("help", "-h", "--help") and len(argv) > 1:
+        name = argv[1]
+        if name not in COMMANDS:
+            print(f"Unknown command '{name}'. Run `python -m delay_radar` to list them.", file=sys.stderr)
+            return 2
+        print(help_for(name))
+        return 0
     if not argv or argv[0] in ("-h", "--help", "help", "list"):
         print(listing())
         return 0
