@@ -61,3 +61,21 @@ def test_the_sample_site_has_a_hub_page_for_each_hub_and_the_week_once_the_log_i
     assert sorted(p.stem for p in (site / "hubs").glob("*.html")) == sorted(codes)
     assert "Sample data" in (site / "hubs" / f"{codes[0]}.html").read_text()
     assert len(json.loads((site / "data.json").read_text())["week"]) in (0, len(codes))
+
+
+def test_the_sample_site_has_each_hub_csv_with_readings_and_a_valid_json_feed(site):
+    for hub in hubs(load_config()):
+        rows = (site / "hubs" / f"{hub}.csv").read_text().splitlines()
+        assert rows[0] == "hub,airline,direction,time_utc,risk_pct" and len(rows) > 1
+        assert all(r.startswith(f"{hub},") for r in rows[1:])
+    feed = json.loads((site / "feed.json").read_text())
+    assert feed["version"].startswith("https://jsonfeed.org/version/") and len(feed["items"]) == 1
+
+
+def test_the_terminal_hub_view_reads_a_sample_site_folder(site, capsys):
+    from delay_radar import hub_text
+    first = sorted(hubs(load_config()))[0]
+    assert hub_text.main([first, str(site)]) == 0
+    out = capsys.readouterr().out
+    assert f"({first})" in out and "If the weather were different" in out
+    assert hub_text.main([], get=lambda s, n: json.loads((site / n).read_text())) == 0
