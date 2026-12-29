@@ -45,3 +45,15 @@ def test_render_and_main_handle_an_empty_or_missing_log(tmp_path, capsys):
     bad.write_text("not,a,log\n1,2,3\n")
     assert st.main([str(bad)]) == 0                       # the loader treats an unreadable log as an empty one
     assert "No runs logged yet." in capsys.readouterr().out
+
+
+def test_hub_option_keeps_one_hub_and_bad_options_exit_2(tmp_path, capsys):
+    path = tmp_path / "log.csv"
+    both = pd.concat([log(hub="ATL", days=1), log(hub="SEA", days=1, risk=lambda t: 0.35)])
+    both.assign(logged_at_utc=both["logged_at_utc"].astype(str)).to_csv(path, index=False)
+    assert st.main([str(path), "--hub", "sea"]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("SEA") and "ATL" not in out
+    assert st.main([str(path), "--hub", "ZZ"]) == 2
+    assert "Usage: python -m delay_radar.streaks" in capsys.readouterr().err
+    assert st.main([str(path), "--hub", "LAS"]) == 0 and "No runs logged yet." in capsys.readouterr().out
