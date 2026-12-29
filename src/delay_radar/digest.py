@@ -25,10 +25,13 @@ def digest(data: dict) -> str:
     if hubs:
         usual = {u["hub"]: u["word"] for u in data.get("usual") or []}
         week = {w["hub"]: w for w in data.get("week") or []}
-        rows = [("Hub", "Now", "Band", "Compared with usual", "7-day average")]
+        streak = {k["hub"]: k for k in data.get("streaks") or []}
+        rows = [("Hub", "Now", "Band", "In band for", "Compared with usual", "7-day average")]
         for h in hubs:
             w = week.get(h["hub"])
-            rows.append((h["hub"], f'{int(h["pct"])}%', h["level"], usual.get(h["hub"], "-"),
+            k = streak.get(h["hub"])
+            rows.append((h["hub"], f'{int(h["pct"])}%', h["level"], f'{k["hours"]:g} h' if k else "-",
+                         usual.get(h["hub"], "-"),
                          f'{int(w["mean_pct"])}%' if w else "-"))
         widths = [max(len(r[i]) for r in rows) for i in range(len(rows[0]))]
         lines.append("")
