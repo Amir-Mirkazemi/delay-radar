@@ -74,3 +74,15 @@ def test_on_many_random_logs_a_streak_is_consistent_with_the_newest_run():
         assert row["hours"] >= 0
         assert row["level"] == site_data.level_of_pct(row["pct"])
         assert row["since_utc"] <= "2026-12-10 23:30"
+
+
+def test_a_hub_filter_that_matches_nothing_prints_the_empty_message_and_succeeds(tmp_path, capsys):
+    path = tmp_path / "log.csv"
+    log(days=1).to_csv(path, index=False)
+    assert st.main([str(path), "--hub", "ZZZ"]) == 0
+    assert capsys.readouterr().out.strip() == st.render([]).strip()
+
+
+def test_a_missing_hub_name_after_the_flag_is_a_usage_error(capsys):
+    assert st.main(["--hub"]) == 2
+    assert "Usage" in capsys.readouterr().err

@@ -64,3 +64,12 @@ def test_on_many_random_boards_rises_are_positive_falls_negative_and_both_are_so
         assert [r["change"] for r in found["rising"]] == sorted((r["change"] for r in found["rising"]), reverse=True)
         assert [r["change"] for r in found["falling"]] == sorted(r["change"] for r in found["falling"])
         assert mv.movers(board, n) == found                          # the same board always ranks the same way
+
+
+def test_describe_reads_as_one_plain_line_with_a_signed_change():
+    line = mv.describe({"airline": "Delta", "hub": "ATL", "direction": "departure", "change": -7, "pct": 12.4, "level": "Low"})
+    assert line == "Delta at ATL, departures: -7 points in 3 hours, now 12% (Low)"
+
+
+def test_render_says_so_when_nothing_moved():
+    assert mv.render({"board": []}) == "Nothing moved in the last 3 hours."
