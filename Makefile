@@ -5,7 +5,7 @@ export PYTHONPATH := src
 PYTHON312 ?= python3.12
 COVERAGE_MIN ?= 90
 
-.PHONY: help setup doctor install test lint coverage check live-model live-compare what-if log-check log-drift log-compact export-log site site-check demo demo-check run status digest slo streaks movers runs api openapi warehouse warehouse-freshness warehouse-docs warehouse-tables serve freshness clean
+.PHONY: help setup doctor install test lint coverage check live-model live-compare what-if log-check log-drift log-compact export-log site site-check demo demo-check run status digest slo streaks movers runs api openapi cli-docs data-docs docs warehouse warehouse-freshness warehouse-docs warehouse-tables serve freshness clean
 
 help:
 	@grep -E "^[a-z-]+:.*##" $(MAKEFILE_LIST) | awk -F":.*## " "{printf \"  %-12s %s\\n\", \$$1, \$$2}"

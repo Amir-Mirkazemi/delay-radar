@@ -78,3 +78,11 @@ def test_make_docs_regenerates_every_generated_doc_that_needs_no_network():
     attrs = (ROOT / ".gitattributes").read_text()
     for generated in ("docs/openapi.json", "docs/cli.md", "docs/data-files.md"):
         assert f"{generated} linguist-generated=true" in attrs
+
+
+def test_every_make_target_is_declared_phony():
+    import re
+    make = (ROOT / "Makefile").read_text()
+    phony = set(re.search(r"^\.PHONY:(.*)$", make, re.M).group(1).split())
+    targets = set(re.findall(r"^([a-z][a-z-]*):", make, re.M))
+    assert targets - phony == set(), sorted(targets - phony)
