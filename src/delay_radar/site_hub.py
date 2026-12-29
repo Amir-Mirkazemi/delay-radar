@@ -71,14 +71,14 @@ def readings_table(doc: dict) -> str:
 
 
 def hour_words(utc_hour: int, doc: dict) -> str:
-    """'04:00 UTC (8 p.m. local)'; just the UTC time when the hub's time zone is not known."""
+    """'04:00 UTC (8 p.m. PST)'; just the UTC time when the hub's time zone is not known."""
     stamp = doc["generated_at_utc"]
     try:
         day = date.fromisoformat(stamp[:10])
     except ValueError:
         return sr._hh(utc_hour)
-    local = localtime.local_clock(utc_hour, doc["hub"], day)
-    return sr._hh(utc_hour) + (f" ({local} local)" if local else "")
+    local = localtime.local_label(utc_hour, doc["hub"], day)
+    return sr._hh(utc_hour) + (f" ({local})" if local else "")
 
 
 def week_note(doc: dict) -> str:

@@ -16,15 +16,15 @@ def _usual(usual: dict | None) -> str | None:
 
 
 def _hours(week: dict, doc: dict) -> str:
-    """'calmest around 04:00 UTC (8 p.m. local), busiest around 20:00 UTC (noon local)'."""
+    """'calmest around 04:00 UTC (8 p.m. PST), busiest around 20:00 UTC (noon PST)'."""
     try:
         day = date.fromisoformat(doc["generated_at_utc"][:10])
     except ValueError:
         day = None
 
     def one(hour: int) -> str:
-        local = localtime.local_clock(hour, doc["hub"], day) if day else None
-        return f"{hour:02d}:00 UTC" + (f" ({local} local)" if local else "")
+        local = localtime.local_label(hour, doc["hub"], day) if day else None
+        return f"{hour:02d}:00 UTC" + (f" ({local})" if local else "")
 
     return f'calmest around {one(week["calmest_hour_utc"])}, busiest around {one(week["busiest_hour_utc"])}'
 
