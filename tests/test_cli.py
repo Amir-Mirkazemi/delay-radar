@@ -73,3 +73,14 @@ def test_make_run_is_a_target_and_the_readme_says_how_to_use_it():
     make = (root / "Makefile").read_text()
     assert "python -m delay_radar $(CMD)" in make.replace("$(PY) -m", "python -m")
     assert "make run CMD=digest" in (root / "README.md").read_text()
+
+
+def test_the_readme_names_the_terminal_commands_and_each_is_a_real_command():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    if not (root / "README.md").exists():
+        return
+    from delay_radar import __main__ as cli
+    text = (root / "README.md").read_text()
+    for name in ("hub", "diff"):
+        assert f"python -m delay_radar {name} " in text and name in cli.COMMANDS
