@@ -1,6 +1,6 @@
 """The last seven days as a short Markdown note, from the prediction log.
 
-    python -m delay_radar.week_report [path/to/log.csv]
+    python -m delay_radar.week_report [path/to/log.csv] [--hub ATL]
 
 One table (a row per hub: average, peak, time in the high band, calmest and busiest hour on that hub's own
 clock) and one sentence naming the calmest and the busiest hub. It reads only the page's own log through
@@ -40,14 +40,32 @@ def render(rows: list[dict], on: date) -> str:
     return "\n".join(lines) + "\n"
 
 
+def split_args(argv: list[str]) -> tuple[Path, str | None]:
+    """(log path, hub code or None) from `[log.csv] [--hub ATL]`. A bad option raises ValueError."""
+    args, hub = list(argv), None
+    if "--hub" in args:
+        i = args.index("--hub")
+        if i + 1 >= len(args) or len(args[i + 1]) != 3 or not args[i + 1].isalpha():
+            raise ValueError("--hub needs a 3-letter airport code, such as ATL")
+        hub = args[i + 1].upper()
+        del args[i:i + 2]
+    if len(args) > 1:
+        raise ValueError("at most one log path")
+    return (Path(args[0]) if args else log_path()), hub
+
+
 def main(argv: list[str]) -> int:
-    path = Path(argv[0]) if argv else log_path()
+    try:
+        path, hub = split_args(argv)
+    except ValueError as e:
+        print(f"{e}. Usage: python -m delay_radar.week_report [log.csv] [--hub ATL]", file=sys.stderr)
+        return 2
     try:
         log = hist.load(path)
     except (OSError, ValueError, KeyError, pd.errors.ParserError) as e:
         print(f"Could not read the log {path}: {type(e).__name__}", file=sys.stderr)
         return 1
-    rows = weekly.summarize(log)
+    rows = [r for r in weekly.summarize(log) if hub is None or r["hub"] == hub]
     on = log["logged_at_utc"].max().date() if len(log) else date.today()
     print(render(rows, on), end="")
     return 0

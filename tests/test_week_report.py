@@ -39,3 +39,24 @@ def test_a_tie_between_hubs_goes_to_the_earlier_name():
             {"hub": "ATL", "days": 3, "runs": 144, "mean_pct": 10, "max_pct": 10, "share_high_pct": 0,
              "calmest_hour_utc": 1, "busiest_hour_utc": 2}]
     assert "ATL was the calmest hub on average (10%) and ATL the busiest (10%)" in wr.render(rows, date(2026, 12, 13))
+
+
+def test_hub_option_keeps_one_hub(tmp_path, capsys):
+    import pandas as pd
+    path = tmp_path / "log.csv"
+    both = pd.concat([log(hub="ATL"), log(hub="SEA")])
+    both.assign(logged_at_utc=both["logged_at_utc"].astype(str)).to_csv(path, index=False)
+    assert wr.main([str(path), "--hub", "sea"]) == 0
+    out = capsys.readouterr().out
+    assert "| SEA |" in out and "| ATL |" not in out
+
+
+def test_bad_options_exit_2_with_the_usage(capsys):
+    for bad in (["--hub"], ["--hub", "ATLANTA"], ["a.csv", "b.csv"]):
+        assert wr.main(bad) == 2
+    assert "Usage: python -m delay_radar.week_report" in capsys.readouterr().err
+
+
+def test_split_args_defaults_to_the_real_log_and_no_hub():
+    from delay_radar.config import log_path
+    assert wr.split_args([]) == (log_path(), None)
