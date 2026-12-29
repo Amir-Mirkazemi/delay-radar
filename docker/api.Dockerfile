@@ -1,5 +1,5 @@
 # The read-only Delay Radar API as a small container (Cloud Run, Fly.io, anywhere that runs a container).
-FROM python:3.12-slim
+FROM python:3.15-slim
 WORKDIR /app
 COPY requirements.txt requirements-api.txt ./
 RUN pip install --no-cache-dir -r requirements.txt -r requirements-api.txt
