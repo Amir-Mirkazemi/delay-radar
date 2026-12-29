@@ -5,7 +5,7 @@ export PYTHONPATH := src
 PYTHON312 ?= python3.12
 COVERAGE_MIN ?= 90
 
-.PHONY: help setup doctor install test lint coverage check live-model live-compare what-if log-check log-drift log-compact export-log site site-check demo demo-check run status digest slo runs api openapi warehouse warehouse-freshness warehouse-docs warehouse-tables serve freshness clean
+.PHONY: help setup doctor install test lint coverage check live-model live-compare what-if log-check log-drift log-compact export-log site site-check demo demo-check run status digest slo streaks movers runs api openapi warehouse warehouse-freshness warehouse-docs warehouse-tables serve freshness clean
 
 help:
 	@grep -E "^[a-z-]+:.*##" $(MAKEFILE_LIST) | awk -F":.*## " "{printf \"  %-12s %s\\n\", \$$1, \$$2}"
@@ -73,6 +73,12 @@ status:  ## How is the live page doing? Reads the published quality.json (ARGS=f
 
 digest:  ## The board as plain text: outlook, a line per hub, highest and calmest (ARGS=folder-or-url)
 	$(PY) -m delay_radar.digest $(ARGS)
+
+streaks:  ## How long each hub has been in its current band (ARGS="path/to/log.csv --hub ATL")
+	$(PY) -m delay_radar.streaks $(ARGS)
+
+movers:  ## The biggest three-hour rises and falls on the board (ARGS="folder-or-url --n 5")
+	$(PY) -m delay_radar.movers $(ARGS)
 
 slo:  ## Did the page get a fresh reading in 95% of the last week's half-hour slots, with no gap over 3 hours? (ARGS=path/to/log.csv)
 	$(PY) -m delay_radar.slo $(ARGS)
