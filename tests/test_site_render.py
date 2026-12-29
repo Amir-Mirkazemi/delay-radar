@@ -804,3 +804,16 @@ def test_the_json_feed_escapes_city_names_and_survives_a_board_with_no_hubs():
     html = _json.loads(sr.render_json_feed({**_page_data(), "hubs": hubs}))["items"][0]["content_html"]
     assert "A&lt;b&gt;&amp;" in html and "<b>" not in html
     assert _json.loads(sr.render_json_feed({**_page_data(), "hubs": []}))["items"][0]["title"]
+
+
+def test_the_sitemap_lists_the_board_then_each_hub_in_the_order_given_with_one_date():
+    import re
+    xml = sr.render_sitemap("2026-12-29", ["SEA", "ATL"])
+    locs = re.findall(r"<loc>(.*?)</loc>", xml)
+    assert locs[0] == sr.SITE and locs[1:] == [f"{sr.SITE}hubs/SEA.html", f"{sr.SITE}hubs/ATL.html"]
+    assert set(re.findall(r"<lastmod>(.*?)</lastmod>", xml)) == {"2026-12-29"}
+
+
+def test_the_sitemap_with_no_hubs_is_just_the_board_and_robots_points_at_it():
+    assert sr.render_sitemap("2026-12-29").count("<url>") == 1
+    assert f"Sitemap: {sr.SITE}sitemap.xml" in sr.ROBOTS

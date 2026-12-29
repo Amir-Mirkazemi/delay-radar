@@ -71,3 +71,20 @@ def test_zone_names_change_with_daylight_saving_and_the_label_joins_clock_and_zo
 def test_the_zone_name_flips_on_the_day_of_the_clock_change():
     assert lt.zone_name(12, "SEA", date(2026, 3, 8)) == "PDT"      # 10:00 UTC onward is already daylight time
     assert lt.zone_name(12, "SEA", date(2026, 3, 7)) == "PST"
+
+
+def test_zone_names_follow_daylight_saving_for_a_west_and_an_east_hub():
+    assert lt.zone_name(4, "SEA", date(2026, 1, 15)) == "PST" and lt.zone_name(4, "SEA", date(2026, 7, 15)) == "PDT"
+    assert lt.zone_name(4, "ATL", date(2026, 1, 15)) == "EST" and lt.zone_name(4, "ATL", date(2026, 7, 15)) == "EDT"
+
+
+def test_the_label_joins_the_clock_and_the_zone_and_is_none_for_an_unknown_hub():
+    assert lt.local_label(4, "SEA", date(2026, 1, 15)) == "8 p.m. PST"
+    assert lt.local_label(8, "SEA", date(2026, 1, 15)) == "midnight PST"
+    assert lt.local_label(4, "ZZZ", date(2026, 1, 15)) is None and lt.zone_name(4, "ZZZ", date(2026, 1, 15)) is None
+
+
+def test_the_label_is_stable_across_the_spring_forward_day():
+    before = lt.local_label(10, "DFW", date(2026, 3, 7))
+    after = lt.local_label(10, "DFW", date(2026, 3, 9))
+    assert before.endswith("CST") and after.endswith("CDT") and before != after
