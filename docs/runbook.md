@@ -59,6 +59,13 @@ Run `make demo-check` to reproduce it without a network: if the sample site pass
 run is about the data (see "The page looks old" above). A CSV with only its header line is normal for a hub with no
 logged readings yet.
 
+## A streak looks too short
+
+"Seattle has been High for 20 minutes" when you know it was High all morning means the log has a hole: a run that
+failed or was skipped. A gap of more than 90 minutes between two runs ends a streak on purpose (decision 15).
+`python -m delay_radar log-check` lists the gaps, and `python -m delay_radar streaks` shows what the log says right
+now. A streak of one run is shown as "just now" on the terminal and left out of the page.
+
 ## What changed between two builds?
 
 Save `data.json` before a run (or take the published one), build again, then

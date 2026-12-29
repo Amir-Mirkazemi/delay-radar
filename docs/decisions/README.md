@@ -20,3 +20,4 @@ never rewritten, only marked as superseded by a later record.
 | [12](0012-one-front-door-for-the-tools.md) | One front door for the tools |
 | [13](0013-every-extra-file-is-derived-from-the-hub-document.md) | Every extra file is derived from data the build already assembled |
 | [14](0014-the-api-answers-from-published-files-only.md) | The API answers from the published files only |
+| [15](0015-a-gap-in-the-log-ends-a-streak.md) | A gap in the log ends a streak |

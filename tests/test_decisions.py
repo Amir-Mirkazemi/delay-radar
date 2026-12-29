@@ -36,3 +36,10 @@ def test_records_only_name_files_and_modules_that_exist():
     for p in records():
         for path in re.findall(r"`((?:src|docs|models)/[\w./-]+)`", p.read_text()):
             assert (ROOT / path).exists(), (p.name, path)
+
+
+def test_the_streak_decision_names_the_constant_and_the_file_it_describes():
+    from delay_radar import streaks
+    text = (FOLDER / "0015-a-gap-in-the-log-ends-a-streak.md").read_text()
+    assert "MAX_GAP" in text and "src/delay_radar/streaks.py" in text
+    assert streaks.MAX_GAP.total_seconds() == 90 * 60 and "90 minutes" in text
