@@ -344,3 +344,18 @@ def test_network_returns_the_summary_without_the_trend_line(client, tmp_path):
     api._cache.clear()
     body = client.get("/v1/network").json()
     assert body["average_pct"] == 15 and body["calmest"]["hub"] == "SEA" and "trend" not in body
+
+
+def test_usual_and_what_if_come_from_the_hub_file_and_are_404_when_absent(client, tmp_path):
+    assert client.get("/v1/hubs/ATL/usual").status_code == 404
+    assert client.get("/v1/hubs/ATL/what-if").status_code == 404
+    doc = {**HUB_DOC, "usual": {"usual_pct": 15, "days": 4, "change": 6, "word": "higher than usual"},
+           "what_if": [{"key": "fog", "label": "Dense fog", "pct": 30, "level": "High", "change": 9, "extra": 1}]}
+    (tmp_path / "hubs" / "ATL.json").write_text(json.dumps(doc))
+    api._cache.clear()
+    usual = client.get("/v1/hubs/atl/usual").json()
+    assert usual["usual_pct"] == 15 and usual["pct"] == 21 and usual["word"] == "higher than usual"
+    what_if = client.get("/v1/hubs/ATL/what-if").json()
+    assert what_if["scenarios"] == [{"key": "fog", "label": "Dense fog", "pct": 30, "level": "High", "change": 9}]
+    assert "not a forecast" in what_if["note"]
+    assert client.get("/v1/hubs/A1B/usual").status_code == 422

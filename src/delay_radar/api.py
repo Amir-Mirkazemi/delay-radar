@@ -101,6 +101,31 @@ class Network(BaseModel):
     calmest: Highest | None
 
 
+class Usual(BaseModel):
+    hub: str
+    generated_at_utc: str
+    pct: int
+    usual_pct: int
+    days: int
+    change: int
+    word: str
+
+
+class WhatIfRow(BaseModel):
+    key: str
+    label: str
+    pct: int
+    level: str
+    change: int
+
+
+class WhatIf(BaseModel):
+    hub: str
+    generated_at_utc: str
+    note: str
+    scenarios: list[WhatIfRow]
+
+
 class Version(BaseModel):
     api_version: str
     data_schema_version: int
@@ -353,6 +378,25 @@ def hub_detail(hub: str):
 def hub_readings(hub: str):
     doc = fetch(f"hubs/{code(hub)}.json")
     return {"hub": doc["hub"], "generated_at_utc": doc["generated_at_utc"], "series": doc.get("series", [])}
+
+
+@app.get("/v1/hubs/{hub}/usual", response_model=Usual, tags=["history"],
+         summary="Is this hub's number high for this time of day? Compared with the page's own earlier days")
+def hub_usual(hub: str):
+    doc = fetch(f"hubs/{code(hub)}.json")
+    if not doc.get("usual"):
+        raise HTTPException(404, f"No comparison for {doc['hub']} yet: it needs three earlier days at this hour.")
+    return {"hub": doc["hub"], "generated_at_utc": doc["generated_at_utc"], "pct": doc["pct"], **doc["usual"]}
+
+
+@app.get("/v1/hubs/{hub}/what-if", response_model=WhatIf, tags=["risk"],
+         summary="What the model says for the hub's worst reading if the weather were different")
+def hub_what_if(hub: str):
+    doc = fetch(f"hubs/{code(hub)}.json")
+    if not doc.get("what_if"):
+        raise HTTPException(404, f"No what-if answers for {doc['hub']} on this page.")
+    return {"hub": doc["hub"], "generated_at_utc": doc["generated_at_utc"],
+            "note": "The model's answer for made-up weather, not a forecast.", "scenarios": doc["what_if"]}
 
 
 @app.get("/v1/hubs/{hub}/week", response_model=Week, tags=["history"],

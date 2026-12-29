@@ -675,6 +675,49 @@
         "title": "Summary",
         "type": "object"
       },
+      "Usual": {
+        "properties": {
+          "change": {
+            "title": "Change",
+            "type": "integer"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "generated_at_utc": {
+            "title": "Generated At Utc",
+            "type": "string"
+          },
+          "hub": {
+            "title": "Hub",
+            "type": "string"
+          },
+          "pct": {
+            "title": "Pct",
+            "type": "integer"
+          },
+          "usual_pct": {
+            "title": "Usual Pct",
+            "type": "integer"
+          },
+          "word": {
+            "title": "Word",
+            "type": "string"
+          }
+        },
+        "required": [
+          "hub",
+          "generated_at_utc",
+          "pct",
+          "usual_pct",
+          "days",
+          "change",
+          "word"
+        ],
+        "title": "Usual",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -808,6 +851,70 @@
           "busiest_hour_utc"
         ],
         "title": "Week",
+        "type": "object"
+      },
+      "WhatIf": {
+        "properties": {
+          "generated_at_utc": {
+            "title": "Generated At Utc",
+            "type": "string"
+          },
+          "hub": {
+            "title": "Hub",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "scenarios": {
+            "items": {
+              "$ref": "#/components/schemas/WhatIfRow"
+            },
+            "title": "Scenarios",
+            "type": "array"
+          }
+        },
+        "required": [
+          "hub",
+          "generated_at_utc",
+          "note",
+          "scenarios"
+        ],
+        "title": "WhatIf",
+        "type": "object"
+      },
+      "WhatIfRow": {
+        "properties": {
+          "change": {
+            "title": "Change",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "string"
+          },
+          "pct": {
+            "title": "Pct",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "pct",
+          "level",
+          "change"
+        ],
+        "title": "WhatIfRow",
         "type": "object"
       }
     }
@@ -1127,6 +1234,48 @@
         ]
       }
     },
+    "/v1/hubs/{hub}/usual": {
+      "get": {
+        "operationId": "hub_usual_v1_hubs__hub__usual_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "hub",
+            "required": true,
+            "schema": {
+              "title": "Hub",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Usual"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Is this hub's number high for this time of day? Compared with the page's own earlier days",
+        "tags": [
+          "history"
+        ]
+      }
+    },
     "/v1/hubs/{hub}/week": {
       "get": {
         "operationId": "hub_week_v1_hubs__hub__week_get",
@@ -1166,6 +1315,48 @@
         "summary": "A hub's last seven days from the page's own log: average, peak, time high, calmest and busiest hour",
         "tags": [
           "history"
+        ]
+      }
+    },
+    "/v1/hubs/{hub}/what-if": {
+      "get": {
+        "operationId": "hub_what_if_v1_hubs__hub__what_if_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "hub",
+            "required": true,
+            "schema": {
+              "title": "Hub",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatIf"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "What the model says for the hub's worst reading if the weather were different",
+        "tags": [
+          "risk"
         ]
       }
     },
