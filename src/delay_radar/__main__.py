@@ -33,6 +33,7 @@ COMMANDS = {
     "sources": "sources",
     "status": "status",
     "week-report": "week_report",
+    "streaks": "streaks",
     "what-if": "scenarios",
 }
 
