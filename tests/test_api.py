@@ -333,3 +333,14 @@ def test_compare_needs_two_to_five_known_hubs(client):
     assert client.get("/v1/compare?hubs=ATL,SEA,A1B").status_code == 422
     assert client.get("/v1/compare?hubs=ATL,ZZZ").status_code == 404
     assert "ZZZ" in client.get("/v1/compare?hubs=ATL,ZZZ").json()["detail"]
+
+
+def test_network_returns_the_summary_without_the_trend_line(client, tmp_path):
+    assert client.get("/v1/network").status_code == 404                # the small test board has none
+    net = {"average_pct": 15, "level": "Moderate", "counts": {"Low": 1, "Moderate": 1, "High": 0}, "readings": 2,
+           "calmest": {"hub": "SEA", "airline": "Alaska", "direction": "arrival", "pct": 9, "level": "Low"},
+           "trend": [1, 2, 3]}
+    (tmp_path / "data.json").write_text(json.dumps({**DATA, "network": net}))
+    api._cache.clear()
+    body = client.get("/v1/network").json()
+    assert body["average_pct"] == 15 and body["calmest"]["hub"] == "SEA" and "trend" not in body

@@ -92,6 +92,15 @@ class Compared(BaseModel):
     spread_pts: int
 
 
+class Network(BaseModel):
+    generated_at_utc: str
+    average_pct: int
+    level: str
+    counts: dict[str, int]
+    readings: int
+    calmest: Highest | None
+
+
 class Version(BaseModel):
     api_version: str
     data_schema_version: int
@@ -297,6 +306,17 @@ def summary():
     return {"generated_at_utc": data["generated_at_utc"], "outlook": data.get("outlook"),
             "average_pct": net.get("average_pct"), "level": net.get("level"),
             "counts": net.get("counts") or {lv: 0 for lv in LEVELS}, "highest": data.get("highest")}
+
+
+@app.get("/v1/network", response_model=Network, tags=["risk"],
+         summary="The network as a whole: average, band counts, number of readings and the calmest reading")
+def network():
+    data = fetch("data.json")
+    net = data.get("network")
+    if not net:
+        raise HTTPException(404, "This page has no network summary yet.")
+    return {"generated_at_utc": data["generated_at_utc"],
+            **{k: net[k] for k in ("average_pct", "level", "counts", "readings")}, "calmest": net.get("calmest")}
 
 
 @app.get("/v1/bands", response_model=Bands, tags=["risk"],

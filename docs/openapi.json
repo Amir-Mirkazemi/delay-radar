@@ -359,6 +359,53 @@
         "title": "ModelInfo",
         "type": "object"
       },
+      "Network": {
+        "properties": {
+          "average_pct": {
+            "title": "Average Pct",
+            "type": "integer"
+          },
+          "calmest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Highest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "generated_at_utc": {
+            "title": "Generated At Utc",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "string"
+          },
+          "readings": {
+            "title": "Readings",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "generated_at_utc",
+          "average_pct",
+          "level",
+          "counts",
+          "readings",
+          "calmest"
+        ],
+        "title": "Network",
+        "type": "object"
+      },
       "Objective": {
         "properties": {
           "coverage_pct": {
@@ -1161,6 +1208,27 @@
         "summary": "How good is the model, and which file is it?",
         "tags": [
           "model"
+        ]
+      }
+    },
+    "/v1/network": {
+      "get": {
+        "operationId": "network_v1_network_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Network"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "The network as a whole: average, band counts, number of readings and the calmest reading",
+        "tags": [
+          "risk"
         ]
       }
     },
