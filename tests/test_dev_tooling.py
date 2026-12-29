@@ -61,3 +61,11 @@ def test_demo_check_builds_the_sample_site_then_runs_the_site_check_on_it():
     assert re.search(r"^demo-check: demo\s+##", make, re.M)
     body = make.split("demo-check:", 1)[1].split("\n\n", 1)[0]
     assert "site_verify site/demo" in body
+
+
+def test_ci_has_a_demo_site_job_that_builds_and_checks_the_sample_site():
+    ci = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text())
+    job = ci["jobs"]["demo-site"]
+    runs = " ".join(s.get("run", "") for s in job["steps"])
+    assert "delay_radar.demo site/demo" in runs and "delay_radar.site_verify site/demo" in runs
+    assert job["timeout-minutes"] <= 20
