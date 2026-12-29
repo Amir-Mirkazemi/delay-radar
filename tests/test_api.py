@@ -448,3 +448,17 @@ def test_compare_with_five_hubs_and_ties_and_the_order_asked(client, tmp_path):
     assert body["lowest"] == "SEA"                                      # a tie at the bottom goes to the later code
     assert client.get("/v1/compare?hubs=ATL,DFW,IAH,LAS,SEA,ABQ").status_code == 422      # six is one too many
     assert client.get("/v1/compare?hubs=ATL,DFW,IAH,LAS,SEA,ATL").status_code == 200     # a repeat is not a sixth
+
+
+def test_sorting_and_filtering_hubs_together(client, tmp_path):
+    hubs = [{"hub": h, "city": c, "pct": p, "level": lv} for h, c, p, lv in
+            [("ATL", "Atlanta", 20, "Moderate"), ("DFW", "Dallas", 35, "High"), ("LAS", "Las Vegas", 31, "High"),
+             ("SEA", "Seattle", 9, "Low")]]
+    (tmp_path / "data.json").write_text(json.dumps({**DATA, "hubs": hubs}))
+    api._cache.clear()
+    got = lambda q: [h["hub"] for h in client.get("/v1/hubs" + q).json()["hubs"]]  # noqa: E731
+    assert got("?level=high&sort=risk") == ["DFW", "LAS"]
+    assert got("?level=high&sort=city") == ["DFW", "LAS"]
+    assert got("?sort=city") == ["ATL", "DFW", "LAS", "SEA"]
+    assert got("?min_pct=20&sort=risk") == ["DFW", "LAS", "ATL"]
+    assert got("?level=low&min_pct=10") == []
