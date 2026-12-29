@@ -207,3 +207,12 @@ you need and ignore the rest. Inside a list, a path such as `board.departure.pct
 | `slo.coverage_pct` | number from 0 to 100 or null |
 | `slo.longest_gap_hours` | number |
 | `slo.met` | true or false |
+
+## CSV files
+
+The CSV files have a header row, `\n` line endings and values quoted only when they need it.
+
+| File | Columns |
+|---|---|
+| `data.csv` | `generated_at_utc`, `hub`, `airline`, `local_hour`, `direction`, `risk_pct`, `level`, `faa_program` |
+| `hubs/<HUB>.csv` | `hub`, `airline`, `direction`, `time_utc`, `risk_pct` |

@@ -244,6 +244,12 @@ def markdown() -> str:
         lines += [f"## {name}", "", "| Key | Type |", "|---|---|"]
         lines += [f"| `{k}` | {t} |" for k, t in rows]
         lines.append("")
+    from delay_radar import site_data          # imported here: site_data does not need contracts, but nor the reverse
+    lines += ["## CSV files", "",
+              "The CSV files have a header row, `\\n` line endings and values quoted only when they need it.", "",
+              "| File | Columns |", "|---|---|",
+              f"| `data.csv` | {', '.join(f'`{c}`' for c in site_data.CSV_COLUMNS)} |",
+              f"| `hubs/<HUB>.csv` | {', '.join(f'`{c}`' for c in site_data.HUB_CSV_COLUMNS)} |", ""]
     return "\n".join(lines)
 
 

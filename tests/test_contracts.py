@@ -131,3 +131,11 @@ def test_a_bad_hub_file_is_refused_by_require():
     import pytest
     with pytest.raises(c.ContractError, match="hubs/"):
         c.require({"hubs/ATL.json": {"hub": "ATL"}})
+
+
+def test_the_generated_doc_lists_the_columns_of_both_csv_files():
+    from delay_radar import site_data
+    text = c.markdown()
+    assert "## CSV files" in text
+    for col in site_data.CSV_COLUMNS + site_data.HUB_CSV_COLUMNS:
+        assert f"`{col}`" in text.split("## CSV files", 1)[1]
