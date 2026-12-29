@@ -1,6 +1,6 @@
 # The daily pipeline as a one-shot container (Cloud Run job, a Kubernetes CronJob, or `docker run`).
 # It fetches the log, validates it, builds the dbt warehouse, writes yesterday's Parquet partition and a report.
-FROM python:3.12-slim
+FROM python:3.15-slim
 WORKDIR /app
 COPY requirements.txt requirements-warehouse.txt ./
 RUN pip install --no-cache-dir -r requirements.txt -r requirements-warehouse.txt
