@@ -79,3 +79,11 @@ def test_data_looks_wrong_form_is_valid_and_asks_for_the_build_time():
             assert len(b["attributes"]["options"]) >= 2
     required = {b["id"] for b in form["body"] if b.get("validations", {}).get("required")}
     assert {"where", "build-time", "what-happened"} <= required
+
+
+def test_pull_request_checklist_covers_the_generated_docs_and_the_ci_layouts():
+    text = (ROOT / ".github" / "pull_request_template.md").read_text()
+    assert "make openapi" in text and "make cli-docs" in text and "Docker image" in text
+    assert "docs/api.md" in text and "COMMANDS" in text
+    items = [ln for ln in text.splitlines() if ln.startswith("- [ ]")]
+    assert len(items) == len(set(items)) >= 10
