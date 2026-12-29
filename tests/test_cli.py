@@ -118,3 +118,11 @@ def test_help_prefix_works_with_help_flags_and_rejects_an_unknown_name(capsys):
     assert cli.main(["help", "nope"]) == 2
     assert "Unknown command 'nope'" in capsys.readouterr().err
     assert cli.main(["help"]) == 0 and "help <command>" in capsys.readouterr().out
+
+
+def test_version_flag_prints_the_package_version(capsys):
+    import delay_radar
+    from delay_radar import __main__ as cli
+    for flag in ("--version", "-V"):
+        assert cli.main([flag]) == 0
+        assert capsys.readouterr().out.strip() == f"delay-radar {delay_radar.__version__}"

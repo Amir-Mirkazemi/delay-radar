@@ -85,7 +85,7 @@ python -m delay_radar.freshness [URL] [--max-minutes 180]
 ### hub
 
 ```
-python -m delay_radar.hub_text SEA [site url or folder]
+python -m delay_radar.hub_text SEA [site url or folder] [--json]
 python -m delay_radar.hub_text                  # no hub named: list every hub, highest first
 ```
 
@@ -116,7 +116,7 @@ python -m delay_radar.model_card
 ### movers
 
 ```
-python -m delay_radar.movers [site url or folder]
+python -m delay_radar.movers [site url or folder] [--n 5]
 ```
 
 ### site-check
@@ -147,7 +147,7 @@ python -m delay_radar.status [site url or folder]
 ### streaks
 
 ```
-python -m delay_radar.streaks [path/to/log.csv]
+python -m delay_radar.streaks [path/to/log.csv] [--hub ATL]
 ```
 
 ### week-report

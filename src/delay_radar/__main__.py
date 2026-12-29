@@ -76,6 +76,10 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         print(help_for(name))
         return 0
+    if argv and argv[0] in ("--version", "-V"):
+        from delay_radar import __version__
+        print(f"delay-radar {__version__}")
+        return 0
     if not argv or argv[0] in ("-h", "--help", "help", "list"):
         print(listing())
         return 0
