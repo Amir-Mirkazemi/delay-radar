@@ -1,0 +1,53 @@
+"""One hub in plain text for a terminal, from the published `hubs/<HUB>.json`.
+
+    python -m delay_radar.hub_text SEA [site url or folder]
+
+Prints the hub's one-line summary, each airline's departure and arrival reading, how the reading compares with
+usual, the week, and what the live model says under made-up weather. Nothing is scored or logged here."""
+import sys
+
+from delay_radar import status
+
+
+def _usual(usual: dict | None) -> str | None:
+    return f'Compared with usual for this hour: {usual["word"]}' if usual and usual.get("word") else None
+
+
+def render(doc: dict) -> str:
+    """The hub document as text. Parts the document does not have are left out."""
+    lines = [f'{doc["city"]} ({doc["hub"]}), {doc["generated_at_utc"]} UTC', doc.get("summary") or ""]
+    lines = [x for x in lines if x]
+    for a in doc.get("airlines") or []:
+        lines.append(f'{a["airline"]}: departures {int(a["departure"]["pct"])}% ({a["departure"]["level"]}), '
+                     f'arrivals {int(a["arrival"]["pct"])}% ({a["arrival"]["level"]})')
+    if _usual(doc.get("usual")):
+        lines.append(_usual(doc["usual"]))
+    week = doc.get("week")
+    if week:
+        lines.append(f'Last {week["days"]} days: average {int(week["mean_pct"])}%, peak {int(week["max_pct"])}%, '
+                     f'{int(week["share_high_pct"])}% of the time in the high band')
+    if doc.get("what_if"):
+        lines += ["", "If the weather were different (the model's answer, not a forecast):"]
+        width = max(len(w["label"]) for w in doc["what_if"])
+        for w in doc["what_if"]:
+            change = f'{w["change"]:+d}' if w.get("change") else "no change"
+            lines.append(f'  {w["label"].ljust(width)}  {int(w["pct"])}% ({w["level"]}, {change})')
+    return "\n".join(lines)
+
+
+def main(argv: list[str], get=status.fetch) -> int:
+    if not argv:
+        print("Usage: python -m delay_radar.hub_text HUB [site url or folder]", file=sys.stderr)
+        return 2
+    hub = argv[0].upper()
+    site = argv[1] if len(argv) > 1 else status.SITE
+    try:
+        print(render(get(site, f"hubs/{hub}.json")))
+    except (OSError, ValueError, KeyError) as e:
+        print(f"Could not read hubs/{hub}.json from {site}: {type(e).__name__}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

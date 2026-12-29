@@ -20,6 +20,7 @@ COMMANDS = {
     "doctor": "doctor",
     "export-log": "log_export",
     "freshness": "freshness",
+    "hub": "hub_text",
     "log-check": "log_check",
     "log-compact": "log_compact",
     "log-drift": "log_drift",
