@@ -51,3 +51,10 @@ def test_the_two_clock_changes_are_visible_in_march_and_november():
     assert lt.local_hour(12, "SEA", date(2026, 3, 9)) == 5        # PDT began on Sunday 8 March
     assert lt.local_hour(12, "ATL", date(2026, 10, 31)) == 8      # EDT
     assert lt.local_hour(12, "ATL", date(2026, 11, 2)) == 7       # EST began on Sunday 1 November
+
+
+def test_local_hour_agrees_with_an_independent_offset_table():
+    offsets = {"ATL": (-5, -4), "DFW": (-6, -5), "IAH": (-6, -5), "LAS": (-8, -7), "SEA": (-8, -7)}   # standard, daylight
+    for hub, (std, dst) in offsets.items():
+        assert lt.local_hour(12, hub, date(2026, 1, 20)) == (12 + std) % 24
+        assert lt.local_hour(12, hub, date(2026, 7, 20)) == (12 + dst) % 24
