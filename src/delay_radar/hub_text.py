@@ -36,6 +36,9 @@ def render(doc: dict) -> str:
     for a in doc.get("airlines") or []:
         lines.append(f'{a["airline"]}: departures {int(a["departure"]["pct"])}% ({a["departure"]["level"]}), '
                      f'arrivals {int(a["arrival"]["pct"])}% ({a["arrival"]["level"]})')
+    k = doc.get("streak")
+    if k and k["hours"]:
+        lines.append(f'In the {k["level"]} band for {k["hours"]:g} hours, since {k["since_utc"][11:16]} UTC')
     if _usual(doc.get("usual")):
         lines.append(_usual(doc["usual"]))
     week = doc.get("week")

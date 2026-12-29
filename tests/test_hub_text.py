@@ -82,3 +82,10 @@ def test_what_if_columns_line_up_whatever_the_label_lengths():
     rows = [ln for ln in hub_text.render(doc).splitlines() if ln.startswith("  A")]
     assert len({ln.index("%") - len(ln.split("%")[0].split()[-1]) for ln in rows}) == 1
     assert rows[1].endswith("50% (High, +45)")
+
+
+def test_the_terminal_view_says_how_long_the_hub_has_been_in_its_band():
+    doc = {**DOC, "streak": {"level": "Moderate", "pct": 22, "since_utc": "2026-12-28 01:30", "hours": 3.5}}
+    assert "In the Moderate band for 3.5 hours, since 01:30 UTC" in hub_text.render(doc)
+    assert "band for" not in hub_text.render(DOC)
+    assert "band for" not in hub_text.render({**DOC, "streak": {**doc["streak"], "hours": 0.0}})
