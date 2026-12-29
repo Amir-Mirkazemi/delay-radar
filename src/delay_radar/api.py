@@ -407,9 +407,14 @@ def hub_detail(hub: str):
 
 @app.get("/v1/hubs/{hub}/readings", response_model=Readings, tags=["history"],
          summary="Every logged reading at a hub in the last 24 hours, per airline and direction, oldest first")
-def hub_readings(hub: str):
+def hub_readings(hub: str, airline: str | None = Query(None, description="Only this airline (any case), such as Delta")):
     doc = fetch(f"hubs/{code(hub)}.json")
-    return {"hub": doc["hub"], "generated_at_utc": doc["generated_at_utc"], "series": doc.get("series", [])}
+    series = doc.get("series", [])
+    if airline is not None:
+        series = [s for s in series if s["airline"].lower() == airline.strip().lower()]
+        if not series:
+            raise HTTPException(404, f"No readings for {airline} at {doc['hub']}.")
+    return {"hub": doc["hub"], "generated_at_utc": doc["generated_at_utc"], "series": series}
 
 
 @app.get("/v1/hubs/{hub}/airlines", response_model=Airlines, tags=["risk"],

@@ -406,3 +406,17 @@ def test_every_answer_says_not_to_sniff_the_type_even_a_304_and_an_error(client)
     again = client.get("/v1/hubs", headers={"If-None-Match": ok.headers["etag"]})
     assert again.status_code == 304 and again.headers["x-content-type-options"] == "nosniff"
     assert client.get("/v1/hubs/ZZZ").headers["x-content-type-options"] == "nosniff"
+
+
+def test_readings_can_be_limited_to_one_airline_case_insensitively(client, tmp_path):
+    def s(airline, direction):
+        return {"airline": airline, "direction": direction,
+                "readings": [{"time_utc": "2026-12-19T10:00:00Z", "risk_pct": 21}]}
+    (tmp_path / "hubs" / "ATL.json").write_text(json.dumps(
+        {**HUB_DOC, "series": [s("Delta", "departure"), s("Delta", "arrival"), s("Other", "departure")]}))
+    api._cache.clear()
+    both = client.get("/v1/hubs/ATL/readings?airline=delta").json()["series"]
+    assert [x["direction"] for x in both] == ["departure", "arrival"] and {x["airline"] for x in both} == {"Delta"}
+    assert len(client.get("/v1/hubs/ATL/readings").json()["series"]) == 3
+    missing = client.get("/v1/hubs/ATL/readings?airline=Nobody")
+    assert missing.status_code == 404 and "Nobody" in missing.json()["detail"]
