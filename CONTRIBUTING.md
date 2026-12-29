@@ -48,11 +48,15 @@ Docker image.
 - **A new published file** (anything `site_build.py` writes) needs a row in
   [docs/site-files.md](docs/site-files.md), an entry in `REQUIRED` in `src/delay_radar/site_verify.py` so a
   missing or broken one stops a publish, and a line in the list in `tests/test_site_build.py`. A test builds the
-  whole site and fails if the catalogue and the folder disagree.
+  whole site and fails if the catalogue and the folder disagree. A file that exists once per hub (like
+  `hubs/<HUB>.csv`) is written from the hub document in `site_data.hub_docs`, so it cannot disagree with the JSON.
 - **A change to the page's markup or CSS** shows up as a diff in `tests/fixtures/golden_page.html`. Regenerate it
   with `UPDATE_GOLDEN=1 python -m pytest tests/test_golden_page.py`, then read the diff before committing.
 - **A new API endpoint** needs a response model, a test, and `make openapi` to rewrite `docs/openapi.json` (a test
   fails if it is stale).
+- **A new command-line tool** is one module with a `main` and a docstring whose first line says what it does. Add
+  it to `COMMANDS` in `src/delay_radar/__main__.py` so `python -m delay_radar` lists it (a test checks the list is
+  alphabetical and every entry runs), and name the module in `docs/architecture.md`.
 - **A new module** under `src/delay_radar` must be named in `docs/architecture.md`; a test checks.
 - **A choice that shapes the project** gets a short record in [docs/decisions](docs/decisions/README.md).
 - **After retraining the model**, run `python -m delay_radar.registry` (training does it for you) so the

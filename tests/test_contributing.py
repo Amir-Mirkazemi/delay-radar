@@ -49,3 +49,11 @@ def test_the_guide_and_the_pull_request_template_name_commands_and_files_that_ex
 def test_the_setup_steps_name_real_targets_and_the_pinned_python():
     assert "make setup" in TEXT and "make doctor" in TEXT and "Python 3.12" in TEXT
     assert (ROOT / ".python-version").read_text().strip() == "3.12"
+
+
+def test_the_guide_explains_how_to_add_a_command_and_the_file_it_names_exists():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    text = (root / "CONTRIBUTING.md").read_text()
+    assert "**A new command-line tool**" in text and "COMMANDS" in text
+    assert "COMMANDS" in (root / "src" / "delay_radar" / "__main__.py").read_text()
