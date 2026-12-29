@@ -17,3 +17,6 @@ never rewritten, only marked as superseded by a later record.
 | [9](0009-never-show-stale-weather-to-hide-an-outage.md) | Never show stale weather to hide an outage |
 | [10](0010-one-static-page-per-hub-still-no-scripts.md) | One static page per hub, still no scripts |
 | [11](0011-the-week-comes-from-the-pages-own-log.md) | The seven-day summary comes from the page's own log |
+| [12](0012-one-front-door-for-the-tools.md) | One front door for the tools |
+| [13](0013-every-extra-file-is-derived-from-the-hub-document.md) | Every extra file is derived from data the build already assembled |
+| [14](0014-the-api-answers-from-published-files-only.md) | The API answers from the published files only |
