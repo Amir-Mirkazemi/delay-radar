@@ -47,6 +47,7 @@ flowchart LR
 - `src/delay_radar/live_score.py` turns the feeds into one risk per hub, airline and direction, and appends to the log.
 - `src/delay_radar/registry.py` records the saved model's checksum, size and headline metrics in `models/registry.json`, and `live_model.load_bundle` refuses a file that no longer matches.
 - `src/delay_radar/scenarios.py` asks the same model the same question under made-up weather.
+- `src/delay_radar/__main__.py` is the front door: `python -m delay_radar <command>` runs any of the tools below by a short name and lists them when run with none.
 - `src/delay_radar/digest.py` prints the board as plain text (the outlook, a line per hub, the highest and calmest readings) from the published data.json.
 - `src/delay_radar/status.py` prints how the live page is doing from the published quality.json: health, age, objective, feeds, incidents.
 - `src/delay_radar/slo.py` measures how many half-hour slots in the last week got a run, against a written objective.

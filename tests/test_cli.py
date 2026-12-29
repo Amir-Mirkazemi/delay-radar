@@ -1,0 +1,65 @@
+import importlib
+
+import pytest
+
+from delay_radar import __main__ as cli
+
+
+def test_every_command_names_a_module_with_a_main():
+    for name, module in cli.COMMANDS.items():
+        mod = importlib.import_module(f"delay_radar.{module}")
+        assert callable(getattr(mod, "main", None)), f"{name} -> {module} has no main"
+
+
+def test_every_command_has_a_description():
+    for module in cli.COMMANDS.values():
+        assert cli.describe(module), module
+
+
+def test_no_arguments_lists_the_commands(capsys):
+    assert cli.main([]) == 0
+    out = capsys.readouterr().out
+    assert "Usage: python -m delay_radar" in out
+    assert all(name in out for name in cli.COMMANDS)
+
+
+@pytest.mark.parametrize("word", ["help", "--help", "-h", "list"])
+def test_help_words_list_the_commands(word, capsys):
+    assert cli.main([word]) == 0
+    assert "Commands:" in capsys.readouterr().out
+
+
+def test_an_unknown_command_suggests_the_closest(capsys):
+    assert cli.main(["digst"]) == 2
+    assert "Did you mean 'digest'?" in capsys.readouterr().err
+
+
+def test_an_unknown_command_with_no_close_match_still_points_to_the_list(capsys):
+    assert cli.main(["zzzzzz"]) == 2
+    err = capsys.readouterr().err
+    assert "Unknown command" in err and "Did you mean" not in err
+
+
+def test_arguments_after_the_name_go_to_the_tool(monkeypatch):
+    seen = {}
+
+    def fake_main(argv):
+        seen["argv"] = argv
+        return 3
+
+    monkeypatch.setattr(importlib.import_module("delay_radar.digest"), "main", fake_main)
+    assert cli.main(["digest", "some/folder"]) == 3
+    assert seen["argv"] == ["some/folder"]
+
+
+def test_a_tool_that_takes_no_arguments_is_called_without_them(monkeypatch):
+    calls = []
+    monkeypatch.setattr(importlib.import_module("delay_radar.doctor"), "main", lambda: calls.append(1) or 0)
+    assert cli.main(["doctor"]) == 0 and calls == [1]
+
+
+def test_a_tool_that_returns_text_or_nothing_counts_as_success(monkeypatch):
+    monkeypatch.setattr(importlib.import_module("delay_radar.digest"), "main", lambda argv: "printed already")
+    assert cli.main(["digest"]) == 0
+    monkeypatch.setattr(importlib.import_module("delay_radar.digest"), "main", lambda argv: None)
+    assert cli.main(["digest"]) == 0
