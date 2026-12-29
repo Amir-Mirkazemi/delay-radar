@@ -60,3 +60,18 @@ def test_bad_options_exit_2_with_the_usage(capsys):
 def test_split_args_defaults_to_the_real_log_and_no_hub():
     from delay_radar.config import log_path
     assert wr.split_args([]) == (log_path(), None)
+
+
+def test_the_note_ends_with_right_now_lines_when_streaks_are_given_and_main_adds_them(tmp_path, capsys):
+    now = [{"hub": "ATL", "level": "Low", "pct": 10, "since_utc": "2026-12-12 20:00", "hours": 3.5}]
+    note = wr.render([], date(2026, 12, 13), now)
+    assert "Right now:" not in note                                    # a young log gets only the young-log note
+    rows = [{"hub": "ATL", "days": 3, "runs": 144, "mean_pct": 10, "max_pct": 10, "share_high_pct": 0,
+             "calmest_hour_utc": 1, "busiest_hour_utc": 2}]
+    note = wr.render(rows, date(2026, 12, 13), now)
+    assert note.rstrip().endswith("- ATL  Low (10%) for 3.5 h, since 2026-12-12 20:00 UTC")
+    assert "Right now:" not in wr.render(rows, date(2026, 12, 13))
+    path = tmp_path / "log.csv"
+    log(hub="ATL", days=3).assign(logged_at_utc=lambda d: d["logged_at_utc"].astype(str)).to_csv(path, index=False)
+    assert wr.main([str(path)]) == 0
+    assert "Right now:" in capsys.readouterr().out
