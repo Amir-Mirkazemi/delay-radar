@@ -398,3 +398,11 @@ def test_the_root_points_at_the_docs_and_every_start_here_path_is_a_real_route(c
     routes = {r.path for r in api.app.routes}
     for path in body["start_here"]:
         assert path.split("?")[0] in routes, path
+
+
+def test_every_answer_says_not_to_sniff_the_type_even_a_304_and_an_error(client):
+    ok = client.get("/v1/hubs")
+    assert ok.headers["x-content-type-options"] == "nosniff"
+    again = client.get("/v1/hubs", headers={"If-None-Match": ok.headers["etag"]})
+    assert again.status_code == 304 and again.headers["x-content-type-options"] == "nosniff"
+    assert client.get("/v1/hubs/ZZZ").headers["x-content-type-options"] == "nosniff"
