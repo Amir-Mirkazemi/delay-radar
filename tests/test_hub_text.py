@@ -89,3 +89,10 @@ def test_the_terminal_view_says_how_long_the_hub_has_been_in_its_band():
     assert "In the Moderate band for 3.5 hours, since 01:30 UTC" in hub_text.render(doc)
     assert "band for" not in hub_text.render(DOC)
     assert "band for" not in hub_text.render({**DOC, "streak": {**doc["streak"], "hours": 0.0}})
+
+
+def test_json_option_prints_the_hub_file_itself(capsys):
+    import json
+    assert hub_text.main(["SEA", "--json"], get=lambda s, n: DOC) == 0
+    assert json.loads(capsys.readouterr().out) == DOC
+    assert hub_text.main(["--json", "SEA", "somewhere"], get=lambda s, n: DOC) == 0
