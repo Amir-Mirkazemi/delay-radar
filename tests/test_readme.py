@@ -81,3 +81,12 @@ def test_the_readme_lists_the_hub_csv_columns_the_build_writes_and_the_two_feeds
     text = (ROOT / "README.md").read_text()
     assert ", ".join(f"`{c}`" for c in site_data.HUB_CSV_COLUMNS[:-1]) + " and `" + site_data.HUB_CSV_COLUMNS[-1] + "`" in text
     assert "hubs/ATL.csv" in text and "feed.json" in text and "feed.xml" in text
+
+
+def test_the_readme_points_at_the_generated_cli_reference_and_names_the_newer_tools():
+    from delay_radar import __main__ as cli
+    text = (ROOT / "README.md").read_text()
+    assert "[docs/cli.md](docs/cli.md)" in text
+    for name in ("movers", "streaks", "completion"):
+        assert f"python -m delay_radar {name}" in text or "delay_radar completion" in text
+        assert name in cli.COMMANDS
