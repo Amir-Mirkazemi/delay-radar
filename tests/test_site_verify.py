@@ -1,4 +1,6 @@
 
+import json
+
 import pytest
 
 from delay_radar import site_verify as v
@@ -169,3 +171,33 @@ def test_the_json_feed_must_say_which_version_it_is_and_have_an_item(tmp_path):
     assert "feed.json is not a JSON Feed with at least one item" in v.problems(folder)
     (folder / "feed.json").write_text("[1, 2]")                     # valid JSON, wrong shape: still a clear message
     assert "feed.json is not a JSON Feed with at least one item" in v.problems(folder)
+
+
+def test_a_hub_file_that_names_another_hub_or_another_build_time_is_reported(tmp_path):
+    folder = with_hub(site(tmp_path))
+    (folder / "data.json").write_text(json.dumps({"generated_at_utc": "2026-12-29 10:00"}))
+    (folder / "hubs" / "ATL.json").write_text(json.dumps({"hub": "SEA", "generated_at_utc": "2026-12-29 09:30"}))
+    found = v.problems(folder)
+    assert "hubs/ATL.json says it is hub SEA" in found
+    assert "hubs/ATL.json was built at 2026-12-29 09:30 but data.json at 2026-12-29 10:00" in found
+
+
+def test_agreeing_or_silent_hub_files_are_not_reported(tmp_path):
+    folder = with_hub(site(tmp_path))
+    (folder / "data.json").write_text(json.dumps({"generated_at_utc": "2026-12-29 10:00"}))
+    (folder / "hubs" / "ATL.json").write_text(json.dumps({"hub": "ATL", "generated_at_utc": "2026-12-29 10:00"}))
+    assert v.cross_checks(folder) == []
+    (folder / "hubs" / "ATL.json").write_text("{}")                  # says nothing: nothing to disagree with
+    assert v.cross_checks(folder) == []
+
+
+def test_the_two_feeds_must_carry_the_same_item_id(tmp_path):
+    folder = site(tmp_path)
+    atom = '<feed xmlns="http://www.w3.org/2005/Atom"><entry><id>tag:x,2026:a</id></entry></feed>'
+    (folder / "feed.xml").write_text(atom)
+    (folder / "feed.json").write_text(json.dumps({"version": "https://jsonfeed.org/version/1.1",
+                                                  "items": [{"id": "tag:x,2026:a"}]}))
+    assert v.cross_checks(folder) == []
+    (folder / "feed.json").write_text(json.dumps({"version": "https://jsonfeed.org/version/1.1",
+                                                  "items": [{"id": "tag:x,2026:b"}]}))
+    assert v.cross_checks(folder) == ["feed.json and feed.xml carry different item ids"]

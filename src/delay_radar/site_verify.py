@@ -81,6 +81,41 @@ def check_page(html: str, folder: Path | None = None, name: str = "index.html") 
     return out
 
 
+def _json_or_none(path: Path):
+    try:
+        return json.loads(path.read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def cross_checks(folder: Path) -> list[str]:
+    """Files that should agree with each other, checked when both say something: each hub file names its own hub
+    and carries the board's build time, and the two feeds carry the same item id. A file that is missing or
+    has no such field is not reported here (the other checks do that)."""
+    out = []
+    board = _json_or_none(folder / "data.json")
+    stamp = board.get("generated_at_utc") if isinstance(board, dict) else None
+    for f in sorted((folder / "hubs").glob("*.json")) if (folder / "hubs").is_dir() else []:
+        doc = _json_or_none(f)
+        if not isinstance(doc, dict):
+            continue
+        if doc.get("hub") not in (None, f.stem):
+            out.append(f"hubs/{f.name} says it is hub {doc['hub']}")
+        if stamp and doc.get("generated_at_utc") not in (None, stamp):
+            out.append(f"hubs/{f.name} was built at {doc['generated_at_utc']} but data.json at {stamp}")
+    feed = _json_or_none(folder / "feed.json")
+    atom = folder / "feed.xml"
+    if isinstance(feed, dict) and feed.get("items") and atom.is_file():
+        try:
+            ids = [e.findtext("{http://www.w3.org/2005/Atom}id") for e in
+                   ET.fromstring(atom.read_text()).iter("{http://www.w3.org/2005/Atom}entry")]
+        except ET.ParseError:
+            return out                                              # reported as invalid XML already
+        if ids and feed["items"][0].get("id") not in ids:
+            out.append("feed.json and feed.xml carry different item ids")
+    return out
+
+
 def problems(folder: Path = OUT) -> list[str]:
     out = [f"{n} is missing" for n in REQUIRED if not (folder / n).is_file()]
     hubs = sorted((folder / "hubs").glob("*.json")) if (folder / "hubs").is_dir() else []
@@ -101,6 +136,7 @@ def problems(folder: Path = OUT) -> list[str]:
             if not isinstance(doc, dict) or not str(doc.get("version", "")).startswith(
                     "https://jsonfeed.org/version/") or not doc.get("items"):
                 out.append("feed.json is not a JSON Feed with at least one item")
+    out += cross_checks(folder)
     for name in XML_FILES:
         f = folder / name
         if f.is_file():
