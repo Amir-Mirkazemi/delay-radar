@@ -38,3 +38,10 @@ def test_the_hub_page_guide_covers_every_section_the_hub_page_has():
     for part in ("The headline", "Higher than usual", "In the band for", "Times", "The last 24 hours",
                  "The last 7 days", "What would change the number", "The other hubs", "If the page looks old"):
         assert f"**{part}" in text, part
+
+
+def test_every_document_starts_with_one_level_one_heading():
+    for path in sorted(DOCS.glob("*.md")):
+        lines = path.read_text().splitlines()
+        assert lines and lines[0].startswith("# "), path.name
+        assert sum(1 for line in lines if line.startswith("# ")) == 1, f"{path.name} has more than one h1"
