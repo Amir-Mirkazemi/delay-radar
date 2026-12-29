@@ -301,3 +301,16 @@ def test_readings_are_the_hub_files_series_and_empty_when_the_log_is_young(clien
     assert [r["risk_pct"] for r in body["series"][0]["readings"]] == [18, 21] and "x" not in body["series"][0]["readings"][1]
     assert client.get("/v1/hubs/ZZZ/readings").status_code == 404
     assert client.get("/v1/hubs/ATLANTA/readings").status_code == 422
+
+
+def test_hubs_can_be_sorted_by_risk_or_city_and_a_bad_sort_is_rejected(client):
+    assert [h["hub"] for h in client.get("/v1/hubs?sort=risk").json()["hubs"]] == ["ATL", "SEA"]
+    assert [h["hub"] for h in client.get("/v1/hubs?sort=city").json()["hubs"]] == ["ATL", "SEA"]
+    assert [h["hub"] for h in client.get("/v1/hubs").json()["hubs"]] == ["ATL", "SEA"]
+    assert client.get("/v1/hubs?sort=best").status_code == 422
+
+
+def test_sorting_by_risk_breaks_ties_by_hub_code():
+    rows = [{"hub": "SEA", "pct": 20, "city": "Seattle"}, {"hub": "ATL", "pct": 20, "city": "Atlanta"},
+            {"hub": "LAS", "pct": 31, "city": "Las Vegas"}]
+    assert [h["hub"] for h in sorted(rows, key=api.SORTS["risk"])] == ["LAS", "ATL", "SEA"]

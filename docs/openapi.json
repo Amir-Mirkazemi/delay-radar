@@ -773,6 +773,18 @@
               "description": "Only hubs in this band: Low, Moderate or High (any case)",
               "title": "Level"
             }
+          },
+          {
+            "description": "Order: name (A to Z, the default), risk (highest first) or city",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "name",
+              "description": "Order: name (A to Z, the default), risk (highest first) or city",
+              "title": "Sort",
+              "type": "string"
+            }
           }
         ],
         "responses": {

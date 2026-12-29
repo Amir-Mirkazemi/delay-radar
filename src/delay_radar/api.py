@@ -45,6 +45,8 @@ class HubList(BaseModel):
 
 
 LEVELS = ("Low", "Moderate", "High")
+# How /v1/hubs can be ordered. Ties on risk fall back to the hub code, so the order never wobbles between calls.
+SORTS = {"name": lambda h: h["hub"], "risk": lambda h: (-h["pct"], h["hub"]), "city": lambda h: (h["city"], h["hub"])}
 
 
 class Highest(BaseModel):
@@ -258,16 +260,19 @@ def health():
 
 
 @app.get("/v1/hubs", response_model=HubList, tags=["risk"], summary="Every hub's worst reading right now")
-def hubs(level: str | None = Query(None, description="Only hubs in this band: Low, Moderate or High (any case)")):
+def hubs(level: str | None = Query(None, description="Only hubs in this band: Low, Moderate or High (any case)"),
+         sort: str = Query("name", description="Order: name (A to Z, the default), risk (highest first) or city")):
+    if sort not in SORTS:
+        raise HTTPException(422, "sort must be name, risk or city.")
     wanted = None
     if level is not None:
         wanted = level.strip().capitalize()
         if wanted not in LEVELS:
             raise HTTPException(422, "level must be Low, Moderate or High.")
     data = fetch("data.json")
-    return {"generated_at_utc": data["generated_at_utc"],
-            "hubs": [{k: h[k] for k in ("hub", "city", "pct", "level")} for h in data["hubs"]
-                     if wanted is None or h["level"] == wanted]}
+    rows = [{k: h[k] for k in ("hub", "city", "pct", "level")} for h in data["hubs"]
+            if wanted is None or h["level"] == wanted]
+    return {"generated_at_utc": data["generated_at_utc"], "hubs": sorted(rows, key=SORTS[sort])}
 
 
 @app.get("/v1/summary", response_model=Summary, tags=["risk"],
