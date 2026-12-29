@@ -63,3 +63,13 @@ def test_a_tool_that_returns_text_or_nothing_counts_as_success(monkeypatch):
     assert cli.main(["digest"]) == 0
     monkeypatch.setattr(importlib.import_module("delay_radar.digest"), "main", lambda argv: None)
     assert cli.main(["digest"]) == 0
+
+
+def test_make_run_is_a_target_and_the_readme_says_how_to_use_it():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    if not (root / "Makefile").exists():
+        return
+    make = (root / "Makefile").read_text()
+    assert "python -m delay_radar $(CMD)" in make.replace("$(PY) -m", "python -m")
+    assert "make run CMD=digest" in (root / "README.md").read_text()
