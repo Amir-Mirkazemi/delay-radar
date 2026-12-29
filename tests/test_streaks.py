@@ -57,3 +57,20 @@ def test_hub_option_keeps_one_hub_and_bad_options_exit_2(tmp_path, capsys):
     assert st.main([str(path), "--hub", "ZZ"]) == 2
     assert "Usage: python -m delay_radar.streaks" in capsys.readouterr().err
     assert st.main([str(path), "--hub", "LAS"]) == 0 and "No runs logged yet." in capsys.readouterr().out
+
+
+def test_on_many_random_logs_a_streak_is_consistent_with_the_newest_run():
+    import random
+
+    from delay_radar import site_data
+    rnd = random.Random(9)
+    for _ in range(60):
+        levels = [rnd.choice((0.05, 0.2, 0.4)) for _ in range(48)]
+        df = log(days=1, risk=lambda t, lv=levels: lv[t.hour * 2 + t.minute // 30])
+        keep = [i for i in range(len(df)) if rnd.random() > 0.15]
+        (row,) = st.streaks(df.iloc[keep]) if keep else [None]
+        if row is None:
+            continue
+        assert row["hours"] >= 0
+        assert row["level"] == site_data.level_of_pct(row["pct"])
+        assert row["since_utc"] <= "2026-12-10 23:30"

@@ -49,3 +49,18 @@ def test_n_option_sets_how_many_and_bad_options_exit_2(capsys):
     for bad in (["--n"], ["--n", "0"], ["--n", "11"], ["--n", "x"], ["a", "b"]):
         assert mv.main(bad, get=lambda s, n: DATA) == 2
     assert "Usage: python -m delay_radar.movers" in capsys.readouterr().err
+
+
+def test_on_many_random_boards_rises_are_positive_falls_negative_and_both_are_sorted():
+    import random
+    rnd = random.Random(5)
+    for _ in range(150):
+        board = {"board": [row(h, "X", rnd.randrange(100), rnd.randrange(100), rnd.randrange(-20, 21), rnd.randrange(-20, 21))
+                           for h in ("ATL", "DFW", "IAH", "LAS", "SEA")]}
+        n = rnd.randrange(1, 11)
+        found = mv.movers(board, n)
+        assert len(found["rising"]) <= n and len(found["falling"]) <= n
+        assert all(r["change"] > 0 for r in found["rising"]) and all(r["change"] < 0 for r in found["falling"])
+        assert [r["change"] for r in found["rising"]] == sorted((r["change"] for r in found["rising"]), reverse=True)
+        assert [r["change"] for r in found["falling"]] == sorted(r["change"] for r in found["falling"])
+        assert mv.movers(board, n) == found                          # the same board always ranks the same way
