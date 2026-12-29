@@ -38,6 +38,7 @@ weather-only model. It is a gauge, not a verdict for one flight.
 - Good answers carry `Cache-Control: public, max-age=60` and an `ETag`; send `If-None-Match` to get a 304.
   Errors say `no-store`.
 - Every response has an `X-Request-ID`. A short id you send is kept; anything else is replaced.
+- Every response, including a 304 and an error, says `X-Content-Type-Options: nosniff`. A 503 also says `Retry-After: 60`.
 - Browser access is off until `DELAY_RADAR_CORS_ORIGINS` names who may call.
 - Set `DELAY_RADAR_SITE` to a folder to serve a local build instead of the public page.
 

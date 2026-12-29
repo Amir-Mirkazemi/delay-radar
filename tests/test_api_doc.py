@@ -29,3 +29,11 @@ def test_the_example_calls_use_real_paths():
     for path in re.findall(r"localhost:8000(/[^\s\"?]*)", text):
         template = re.sub(r"/(?:[A-Z]{3})(?=/|$)", "/{hub}", path)
         assert path in spec["paths"] or template in spec["paths"], path
+
+
+def test_the_guide_names_the_headers_the_api_really_sends():
+    from delay_radar import api
+    text = (ROOT / "docs" / "api.md").read_text()
+    for header in ("X-Request-ID", "ETag", "Cache-Control", "X-Content-Type-Options", "Retry-After"):
+        assert header in text, header
+    assert f"max-age={api.TTL_SECONDS}" in text and f"Retry-After: {api.TTL_SECONDS}" in text
