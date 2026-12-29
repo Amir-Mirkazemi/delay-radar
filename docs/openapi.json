@@ -1410,6 +1410,20 @@
               "description": "Only this airline (any case), such as Delta",
               "title": "Airline"
             }
+          },
+          {
+            "description": "Only the newest this many hours of readings",
+            "in": "query",
+            "name": "hours",
+            "required": false,
+            "schema": {
+              "default": 24,
+              "description": "Only the newest this many hours of readings",
+              "maximum": 24,
+              "minimum": 1,
+              "title": "Hours",
+              "type": "integer"
+            }
           }
         ],
         "responses": {

@@ -420,3 +420,18 @@ def test_readings_can_be_limited_to_one_airline_case_insensitively(client, tmp_p
     assert len(client.get("/v1/hubs/ATL/readings").json()["series"]) == 3
     missing = client.get("/v1/hubs/ATL/readings?airline=Nobody")
     assert missing.status_code == 404 and "Nobody" in missing.json()["detail"]
+
+
+def test_hours_keeps_only_the_newest_readings_measured_from_the_latest_one(client, tmp_path):
+    times = ["2026-12-19T04:00:00Z", "2026-12-19T07:30:00Z", "2026-12-19T09:30:00Z", "2026-12-19T10:00:00Z"]
+    series = [{"airline": "Delta", "direction": "departure",
+               "readings": [{"time_utc": t, "risk_pct": 10 + i} for i, t in enumerate(times)]}]
+    (tmp_path / "hubs" / "ATL.json").write_text(json.dumps({**HUB_DOC, "series": series}))
+    api._cache.clear()
+    kept = lambda q: [r["time_utc"] for r in client.get(f"/v1/hubs/ATL/readings{q}").json()["series"][0]["readings"]]  # noqa: E731
+    assert kept("") == times
+    assert kept("?hours=3") == times[1:]                     # newer than 07:00, so 07:30 stays and 04:00 goes
+    assert kept("?hours=1") == times[2:]                     # newer than 09:00: 09:30 and 10:00
+    assert kept("?hours=24") == times
+    assert client.get("/v1/hubs/ATL/readings?hours=0").status_code == 422
+    assert client.get("/v1/hubs/ATL/readings?hours=25").status_code == 422

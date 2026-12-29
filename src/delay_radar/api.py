@@ -12,6 +12,7 @@ import os
 import re
 import time
 import uuid
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import requests
@@ -407,13 +408,21 @@ def hub_detail(hub: str):
 
 @app.get("/v1/hubs/{hub}/readings", response_model=Readings, tags=["history"],
          summary="Every logged reading at a hub in the last 24 hours, per airline and direction, oldest first")
-def hub_readings(hub: str, airline: str | None = Query(None, description="Only this airline (any case), such as Delta")):
+def hub_readings(hub: str, airline: str | None = Query(None, description="Only this airline (any case), such as Delta"),
+                 hours: int = Query(24, ge=1, le=24, description="Only the newest this many hours of readings")):
     doc = fetch(f"hubs/{code(hub)}.json")
     series = doc.get("series", [])
     if airline is not None:
         series = [s for s in series if s["airline"].lower() == airline.strip().lower()]
         if not series:
             raise HTTPException(404, f"No readings for {airline} at {doc['hub']}.")
+    if hours < 24:
+        newest = max((r["time_utc"] for s in series for r in s["readings"]), default=None)
+        if newest is not None:
+            cutoff = (datetime.fromisoformat(newest.replace("Z", "+00:00")) - timedelta(hours=hours))
+            series = [{**s, "readings": [r for r in s["readings"]
+                                         if datetime.fromisoformat(r["time_utc"].replace("Z", "+00:00")) > cutoff]}
+                      for s in series]
     return {"hub": doc["hub"], "generated_at_utc": doc["generated_at_utc"], "series": series}
 
 
