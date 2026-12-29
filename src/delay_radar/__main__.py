@@ -31,6 +31,7 @@ COMMANDS = {
     "slo": "slo",
     "sources": "sources",
     "status": "status",
+    "week-report": "week_report",
     "what-if": "scenarios",
 }
 

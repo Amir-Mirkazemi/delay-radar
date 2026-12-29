@@ -49,6 +49,7 @@ flowchart LR
 - `src/delay_radar/scenarios.py` asks the same model the same question under made-up weather.
 - `src/delay_radar/__main__.py` is the front door: `python -m delay_radar <command>` runs any of the tools below by a short name and lists them when run with none.
 - `src/delay_radar/digest.py` prints the board as plain text (the outlook, a line per hub, the highest and calmest readings) from the published data.json.
+- `src/delay_radar/week_report.py` writes the last seven days as a short Markdown note from the prediction log, with each hub's calmest and busiest hour on its own clock.
 - `src/delay_radar/board_diff.py` compares two copies of `data.json` and prints each hub that changed band or moved by 3 points or more.
 - `src/delay_radar/localtime.py` turns a UTC hour into the clock on the wall at a hub (daylight saving included), for the hub pages.
 - `src/delay_radar/hub_text.py` prints one hub in plain text (its airlines, usual, week and what-if answers) from the published `hubs/<HUB>.json`.
