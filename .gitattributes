@@ -1,0 +1,7 @@
+# Keep line endings the same on every machine, and tell GitHub which files are written by tools.
+* text=auto eol=lf
+*.png binary
+docs/openapi.json linguist-generated=true
+docs/data-files.md linguist-generated=true
+docs/warehouse.md linguist-generated=true
+tests/fixtures/golden_page.html linguist-generated=true
