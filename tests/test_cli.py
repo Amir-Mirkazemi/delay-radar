@@ -84,3 +84,19 @@ def test_the_readme_names_the_terminal_commands_and_each_is_a_real_command():
     text = (root / "README.md").read_text()
     for name in ("hub", "diff"):
         assert f"python -m delay_radar {name} " in text and name in cli.COMMANDS
+
+
+def test_every_command_has_a_one_line_description_that_fits_the_listing():
+    from delay_radar import __main__ as cli
+    for name, module in cli.COMMANDS.items():
+        text = cli.describe(module)
+        assert text and "\n" not in text and len(text) <= 120, (name, text)
+
+
+def test_command_names_are_lower_case_words_and_listed_in_order():
+    import re
+
+    from delay_radar import __main__ as cli
+    assert all(re.fullmatch(r"[a-z]+(-[a-z]+)*", n) for n in cli.COMMANDS)
+    lines = [ln.split()[0] for ln in cli.listing().splitlines() if ln.startswith("  ")]
+    assert lines == sorted(cli.COMMANDS), "the listing is alphabetical, so a command is easy to find"
