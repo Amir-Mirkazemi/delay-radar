@@ -1,7 +1,7 @@
 """What changed between two copies of the board? Reads two `data.json` files (or sites) and prints each hub that
 moved a band or by 3 points or more.
 
-    python -m delay_radar.board_diff OLD NEW        # each a data.json path, a site folder or a site url
+    python -m delay_radar.board_diff OLD NEW [--json]   # each a data.json path, a site folder or a site url
 
 Useful after a failed or odd run: save `data.json` before, build, and see exactly what moved. It reads only the
 published board, never the log or the model."""
@@ -56,11 +56,15 @@ def render(old: dict, new: dict) -> str:
 
 
 def main(argv: list[str]) -> int:
+    as_json = "--json" in argv
+    argv = [a for a in argv if a != "--json"]
     if len(argv) != 2:
-        print("Usage: python -m delay_radar.board_diff OLD NEW", file=sys.stderr)
+        print("Usage: python -m delay_radar.board_diff OLD NEW [--json]", file=sys.stderr)
         return 2
     try:
-        print(render(load(argv[0]), load(argv[1])))
+        old, new = load(argv[0]), load(argv[1])
+        print(json.dumps({"from": old.get("generated_at_utc"), "to": new.get("generated_at_utc"),
+                          "changes": changes(old, new)}, indent=1) if as_json else render(old, new))
     except (OSError, ValueError, KeyError) as e:
         print(f"Could not read a board: {type(e).__name__}: {e}", file=sys.stderr)
         return 1

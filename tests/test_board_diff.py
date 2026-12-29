@@ -40,3 +40,14 @@ def test_main_reads_two_files_and_checks_its_arguments(tmp_path, capsys):
     assert "ATL: 10% to 20% (+10 points, Low to Moderate)" in capsys.readouterr().out
     assert bd.main([str(a)]) == 2
     assert bd.main([str(a), str(tmp_path / "missing")]) == 1
+
+
+def test_json_option_prints_the_same_changes_as_data(tmp_path, capsys):
+    a, b = tmp_path / "a.json", tmp_path / "b.json"
+    a.write_text(json.dumps(board("x", ATL=10, SEA=20)))
+    b.write_text(json.dumps(board("y", ATL=20, SEA=21)))
+    assert bd.main([str(a), str(b), "--json"]) == 0
+    doc = json.loads(capsys.readouterr().out)
+    assert doc["from"] == "x" and doc["to"] == "y"
+    assert [c["hub"] for c in doc["changes"]] == ["ATL"] and doc["changes"][0]["band"] is True
+    assert bd.main([str(a), "--json"]) == 2
