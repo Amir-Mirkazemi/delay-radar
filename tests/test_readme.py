@@ -90,3 +90,10 @@ def test_the_readme_points_at_the_generated_cli_reference_and_names_the_newer_to
     for name in ("movers", "streaks", "completion"):
         assert f"python -m delay_radar {name}" in text or "delay_radar completion" in text
         assert name in cli.COMMANDS
+
+
+def test_the_readme_explains_streaks_and_links_the_decision_that_exists():
+    text = (ROOT / "README.md").read_text()
+    assert "**How long has a hub been High?**" in text and "/v1/streaks" in text
+    assert (ROOT / "docs" / "decisions" / "0015-a-gap-in-the-log-ends-a-streak.md").exists()
+    assert "(docs/decisions/0015-a-gap-in-the-log-ends-a-streak.md)" in text
