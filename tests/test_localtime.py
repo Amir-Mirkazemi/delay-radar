@@ -58,3 +58,16 @@ def test_local_hour_agrees_with_an_independent_offset_table():
     for hub, (std, dst) in offsets.items():
         assert lt.local_hour(12, hub, date(2026, 1, 20)) == (12 + std) % 24
         assert lt.local_hour(12, hub, date(2026, 7, 20)) == (12 + dst) % 24
+
+
+def test_zone_names_change_with_daylight_saving_and_the_label_joins_clock_and_zone():
+    assert lt.zone_name(4, "SEA", date(2026, 1, 15)) == "PST" and lt.zone_name(4, "SEA", date(2026, 7, 15)) == "PDT"
+    assert lt.zone_name(4, "ATL", date(2026, 1, 15)) == "EST" and lt.zone_name(4, "DFW", date(2026, 7, 15)) == "CDT"
+    assert lt.local_label(4, "SEA", date(2026, 1, 15)) == "8 p.m. PST"
+    assert lt.local_label(20, "SEA", date(2026, 1, 15)) == "noon PST"
+    assert lt.zone_name(4, "ZZZ", date(2026, 1, 1)) is None and lt.local_label(4, "ZZZ", date(2026, 1, 1)) is None
+
+
+def test_the_zone_name_flips_on_the_day_of_the_clock_change():
+    assert lt.zone_name(12, "SEA", date(2026, 3, 8)) == "PDT"      # 10:00 UTC onward is already daylight time
+    assert lt.zone_name(12, "SEA", date(2026, 3, 7)) == "PST"

@@ -31,3 +31,18 @@ def local_clock(utc_hour: int, hub: str, on: date) -> str | None:
     """'8 p.m.' for the hub's wall clock, or None when the hub's time zone is not known."""
     hour = local_hour(utc_hour, hub, on)
     return None if hour is None else clock(hour)
+
+
+def zone_name(utc_hour: int, hub: str, on: date) -> str | None:
+    """The time zone's short name at that moment ('PST', 'PDT', 'EST', 'CDT'), or None for an unknown hub."""
+    zone = HUB_TZ.get(hub)
+    if zone is None:
+        return None
+    moment = datetime(on.year, on.month, on.day, int(utc_hour) % 24, tzinfo=timezone.utc)
+    return moment.astimezone(ZoneInfo(zone)).tzname()
+
+
+def local_label(utc_hour: int, hub: str, on: date) -> str | None:
+    """'8 p.m. PST': the hub's wall clock with its zone name, or None when the hub's zone is not known."""
+    words = local_clock(utc_hour, hub, on)
+    return None if words is None else f"{words} {zone_name(utc_hour, hub, on)}"
