@@ -96,3 +96,14 @@ def test_json_option_prints_the_hub_file_itself(capsys):
     assert hub_text.main(["SEA", "--json"], get=lambda s, n: DOC) == 0
     assert json.loads(capsys.readouterr().out) == DOC
     assert hub_text.main(["--json", "SEA", "somewhere"], get=lambda s, n: DOC) == 0
+
+
+def test_the_usage_line_mentions_the_json_option(capsys):
+    assert hub_text.main(["-x"], get=lambda s, n: DOC) == 2
+    assert "[--json]" in capsys.readouterr().err
+
+
+def test_a_lowercase_hub_code_asks_for_the_uppercase_file():
+    seen = []
+    hub_text.main(["sea"], get=lambda s, n: seen.append(n) or DOC)
+    assert seen == ["hubs/SEA.json"]

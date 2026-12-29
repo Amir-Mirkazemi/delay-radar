@@ -71,7 +71,7 @@ def main(argv: list[str], get=status.fetch) -> int:
     argv = [a for a in argv if a != "--json"]
     if not argv or argv[0].startswith("-"):
         if argv and argv[0] != "--list":
-            print("Usage: python -m delay_radar.hub_text [HUB] [site url or folder]", file=sys.stderr)
+            print("Usage: python -m delay_radar.hub_text [HUB] [site url or folder] [--json]", file=sys.stderr)
             return 2
         site = argv[1] if len(argv) > 1 else status.SITE
         try:
