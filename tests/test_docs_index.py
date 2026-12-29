@@ -20,7 +20,8 @@ def test_the_docs_index_links_every_document_and_nothing_missing():
 
 def test_the_glossary_defines_the_words_the_page_uses():
     text = (DOCS / "glossary.md").read_text()
-    for word in ("Risk", "Band", "Hub", "Run", "Log", "Usual", "What-if", "Contract", "Stale"):
+    for word in ("Risk", "Band", "Hub", "Run", "Log", "Usual", "What-if", "Streak", "Mover", "Local time", "Contract",
+                 "Stale"):
         assert f"**{word}.**" in text, word
 
 

@@ -18,6 +18,16 @@ comparison and the quality checks are all computed from it.
 
 **What-if.** The same model asked again with made-up weather (clear, fog, gusts, thunderstorm). Not a forecast.
 
+**Streak.** How long a hub has been in its current band, counted back through the log. A gap of more than 90
+minutes between runs ends it, because a skipped run means we do not know what happened in between
+(`src/delay_radar/streaks.py`).
+
+**Mover.** A reading whose three-hour change is among the biggest rises or falls on the board
+(`src/delay_radar/movers.py`, `/v1/movers`).
+
+**Local time.** A UTC hour as the clock on the wall at a hub, with its zone name (8 p.m. PST), daylight saving
+included. The UTC time is always shown beside it.
+
 **Contract.** The checked shape of a published JSON file (`docs/data-files.md`). A build that breaks one writes
 nothing.
 
