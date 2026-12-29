@@ -500,3 +500,10 @@ def test_streaks_are_listed_longest_first_and_per_hub(client, tmp_path):
     assert one["hub"] == "SEA" and one["hours"] == 8.0 and one["level"] == "High"
     assert client.get("/v1/hubs/ATL/streak").status_code == 404          # that hub file has no streak
     assert client.get("/v1/hubs/A1B/streak").status_code == 422
+
+
+def test_every_answer_points_at_the_docs_and_the_machine_readable_description(client):
+    for path in ("/v1/hubs", "/v1/hubs/ZZZ", "/livez"):
+        link = client.get(path).headers["link"]
+        assert '</docs>; rel="service-doc"' in link and '</openapi.json>; rel="service-desc"' in link
+    assert client.get("/docs").status_code == 200 and client.get("/openapi.json").status_code == 200

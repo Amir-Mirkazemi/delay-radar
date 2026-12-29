@@ -38,3 +38,7 @@ def test_the_guide_names_the_headers_the_api_really_sends():
     for header in ("X-Request-ID", "ETag", "Cache-Control", "X-Content-Type-Options", "Retry-After"):
         assert header in text, header
     assert f"max-age={api.TTL_SECONDS}" in text and f"Retry-After: {api.TTL_SECONDS}" in text
+
+
+def test_the_guide_mentions_the_link_header():
+    assert "`Link` header" in (ROOT / "docs" / "api.md").read_text()

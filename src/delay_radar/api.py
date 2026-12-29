@@ -342,6 +342,7 @@ async def request_id(request, call_next):
     rid = given if REQUEST_ID.fullmatch(given) else uuid.uuid4().hex[:16]
     response = await call_next(request)
     response.headers["X-Request-ID"] = rid
+    response.headers["Link"] = '</docs>; rel="service-doc", </openapi.json>; rel="service-desc"'
     response.headers["X-Content-Type-Options"] = "nosniff"       # JSON stays JSON, whatever a browser guesses
     return response
 
