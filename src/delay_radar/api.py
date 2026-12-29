@@ -78,6 +78,20 @@ class Week(BaseModel):
     busiest_hour_utc: int
 
 
+class Bands(BaseModel):
+    low_below: int
+    high_from: int
+    levels: list[str]
+
+
+class Compared(BaseModel):
+    generated_at_utc: str
+    hubs: list[HubSummary]
+    highest: str
+    lowest: str
+    spread_pts: int
+
+
 class Version(BaseModel):
     api_version: str
     data_schema_version: int
@@ -283,6 +297,30 @@ def summary():
     return {"generated_at_utc": data["generated_at_utc"], "outlook": data.get("outlook"),
             "average_pct": net.get("average_pct"), "level": net.get("level"),
             "counts": net.get("counts") or {lv: 0 for lv in LEVELS}, "highest": data.get("highest")}
+
+
+@app.get("/v1/bands", response_model=Bands, tags=["risk"],
+         summary="Where Low, Moderate and High start, in percent")
+def bands():
+    data = fetch("data.json")
+    return {**data["bands"], "levels": list(LEVELS)}
+
+
+@app.get("/v1/compare", response_model=Compared, tags=["risk"],
+         summary="Two to five hubs side by side, with the highest, the lowest and the gap between them")
+def compare(hubs: str = Query(..., description="Hub codes separated by commas, such as ATL,SEA")):
+    wanted = list(dict.fromkeys(code(h.strip()) for h in hubs.split(",") if h.strip()))
+    if not 2 <= len(wanted) <= 5:
+        raise HTTPException(422, "Give between 2 and 5 different hub codes, separated by commas.")
+    data = fetch("data.json")
+    by_code = {h["hub"]: h for h in data["hubs"]}
+    missing = [h for h in wanted if h not in by_code]
+    if missing:
+        raise HTTPException(404, "Not on the board: " + ", ".join(missing))
+    rows = [{k: by_code[h][k] for k in ("hub", "city", "pct", "level")} for h in wanted]
+    ranked = sorted(rows, key=SORTS["risk"])
+    return {"generated_at_utc": data["generated_at_utc"], "hubs": rows, "highest": ranked[0]["hub"],
+            "lowest": ranked[-1]["hub"], "spread_pts": ranked[0]["pct"] - ranked[-1]["pct"]}
 
 
 @app.get("/v1/hubs/{hub}", tags=["risk"], summary="One hub: its airlines, what-if answers, usual comparison and 24 hours")

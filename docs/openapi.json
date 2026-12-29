@@ -1,6 +1,68 @@
 {
   "components": {
     "schemas": {
+      "Bands": {
+        "properties": {
+          "high_from": {
+            "title": "High From",
+            "type": "integer"
+          },
+          "levels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Levels",
+            "type": "array"
+          },
+          "low_below": {
+            "title": "Low Below",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "low_below",
+          "high_from",
+          "levels"
+        ],
+        "title": "Bands",
+        "type": "object"
+      },
+      "Compared": {
+        "properties": {
+          "generated_at_utc": {
+            "title": "Generated At Utc",
+            "type": "string"
+          },
+          "highest": {
+            "title": "Highest",
+            "type": "string"
+          },
+          "hubs": {
+            "items": {
+              "$ref": "#/components/schemas/HubSummary"
+            },
+            "title": "Hubs",
+            "type": "array"
+          },
+          "lowest": {
+            "title": "Lowest",
+            "type": "string"
+          },
+          "spread_pts": {
+            "title": "Spread Pts",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "generated_at_utc",
+          "hubs",
+          "highest",
+          "lowest",
+          "spread_pts"
+        ],
+        "title": "Compared",
+        "type": "object"
+      },
       "Daily": {
         "properties": {
           "days": {
@@ -749,6 +811,71 @@
         "summary": "Is this process up? (reads nothing, for container health checks)",
         "tags": [
           "status"
+        ]
+      }
+    },
+    "/v1/bands": {
+      "get": {
+        "operationId": "bands_v1_bands_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bands"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Where Low, Moderate and High start, in percent",
+        "tags": [
+          "risk"
+        ]
+      }
+    },
+    "/v1/compare": {
+      "get": {
+        "operationId": "compare_v1_compare_get",
+        "parameters": [
+          {
+            "description": "Hub codes separated by commas, such as ATL,SEA",
+            "in": "query",
+            "name": "hubs",
+            "required": true,
+            "schema": {
+              "description": "Hub codes separated by commas, such as ATL,SEA",
+              "title": "Hubs",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Compared"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Two to five hubs side by side, with the highest, the lowest and the gap between them",
+        "tags": [
+          "risk"
         ]
       }
     },

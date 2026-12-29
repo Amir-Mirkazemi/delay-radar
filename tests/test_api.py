@@ -11,7 +11,7 @@ from delay_radar import api  # noqa: E402
 
 HUB_DOC = {"schema_version": 1, "generated_at_utc": "2026-12-19T10:00:00Z", "hub": "ATL", "city": "Atlanta", "pct": 21,
            "level": "Moderate", "airlines": [], "what_if": None, "usual": None, "series": []}
-DATA = {"generated_at_utc": "2026-12-19T10:00:00Z",
+DATA = {"generated_at_utc": "2026-12-19T10:00:00Z", "bands": {"low_below": 15, "high_from": 30},
         "hubs": [{"hub": "ATL", "city": "Atlanta", "pct": 21, "level": "Moderate", "extra": 1},
                  {"hub": "SEA", "city": "Seattle", "pct": 9, "level": "Low"}]}
 QUALITY = {"ok": False, "problems": ["silent hubs: LAS"], "generated_at_utc": "2026-12-19T10:00:00Z", "log": {"runs": 44}}
@@ -314,3 +314,22 @@ def test_sorting_by_risk_breaks_ties_by_hub_code():
     rows = [{"hub": "SEA", "pct": 20, "city": "Seattle"}, {"hub": "ATL", "pct": 20, "city": "Atlanta"},
             {"hub": "LAS", "pct": 31, "city": "Las Vegas"}]
     assert [h["hub"] for h in sorted(rows, key=api.SORTS["risk"])] == ["LAS", "ATL", "SEA"]
+
+
+def test_bands_say_where_each_level_starts(client):
+    assert client.get("/v1/bands").json() == {"low_below": 15, "high_from": 30, "levels": ["Low", "Moderate", "High"]}
+
+
+def test_compare_ranks_the_hubs_and_gives_the_gap(client):
+    body = client.get("/v1/compare?hubs=sea,ATL").json()
+    assert [h["hub"] for h in body["hubs"]] == ["SEA", "ATL"]          # in the order asked
+    assert (body["highest"], body["lowest"], body["spread_pts"]) == ("ATL", "SEA", 12)
+
+
+def test_compare_needs_two_to_five_known_hubs(client):
+    assert client.get("/v1/compare").status_code == 422
+    assert client.get("/v1/compare?hubs=ATL").status_code == 422
+    assert client.get("/v1/compare?hubs=ATL,atl").status_code == 422        # the same hub twice is one hub
+    assert client.get("/v1/compare?hubs=ATL,SEA,A1B").status_code == 422
+    assert client.get("/v1/compare?hubs=ATL,ZZZ").status_code == 404
+    assert "ZZZ" in client.get("/v1/compare?hubs=ATL,ZZZ").json()["detail"]
