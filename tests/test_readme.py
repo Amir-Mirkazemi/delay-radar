@@ -74,3 +74,10 @@ def test_the_data_quality_badge_points_at_a_file_the_build_writes():
 
     from delay_radar import site_build
     assert "quality-badge.json" in README and "quality-badge.json" in inspect.getsource(site_build.build)
+
+
+def test_the_readme_lists_the_hub_csv_columns_the_build_writes_and_the_two_feeds():
+    from delay_radar import site_data
+    text = (ROOT / "README.md").read_text()
+    assert ", ".join(f"`{c}`" for c in site_data.HUB_CSV_COLUMNS[:-1]) + " and `" + site_data.HUB_CSV_COLUMNS[-1] + "`" in text
+    assert "hubs/ATL.csv" in text and "feed.json" in text and "feed.xml" in text

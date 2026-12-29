@@ -190,6 +190,8 @@ The board is also published as a spreadsheet-friendly CSV, one row per airline, 
 
 The last 24 hours of readings are published too, for anyone who wants to draw their own chart: https://amir-mirkazemi.github.io/delay-radar/history.json. It has `schema_version`, `generated_at_utc`, `hours` and `series`, a list with one entry per hub, airline and direction holding `readings` (`time_utc` in ISO 8601 UTC and `risk_pct`, oldest first). It is empty until the prediction log has history.
 
+Each hub's last day of readings is also a CSV, for example https://amir-mirkazemi.github.io/delay-radar/hubs/ATL.csv, with the columns `hub`, `airline`, `direction`, `time_utc` and `risk_pct` (oldest first, header only while there is no history). The feed that announces a hub changing band comes in two forms with the same item id: `feed.xml` (Atom) and https://amir-mirkazemi.github.io/delay-radar/feed.json (JSON Feed).
+
 Each hub also has its own small file, for example https://amir-mirkazemi.github.io/delay-radar/hubs/ATL.json, so you can read one airport without parsing all of `data.json`. It has `hub`, `city`, `pct`, `level`, `airlines` (that hub's board rows), `what_if` (the made-up-weather answers, or null), `usual` (the comparison with its usual for this hour, or null) and `series` (its last 24 hours of readings). Each is checked against its own contract on every build.
 
 https://amir-mirkazemi.github.io/delay-radar/quality.json says whether the data behind the page looks healthy: `ok`, a list of `problems` in words, the log's size and span, the drift verdict and whether the model file matches its checksum. A monitor can alert on `ok` being false. `make log-check` and `make log-drift` give the long versions.
