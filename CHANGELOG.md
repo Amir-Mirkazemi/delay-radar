@@ -17,6 +17,7 @@ Notable changes, newest first. Dates are when the change was made.
 **Docs and checks**
 - New guide to reading a hub page; README entries for streaks; CONTRIBUTING says to run `make docs`.
 - New checks: every module has a docstring and no leftover markers, every document has one top heading, every decision has a status and its sections, every make target is declared phony, and the CSV and sitemap shapes. A cross-check makes the site check fail when a hub file and the board disagree about the build time.
+- CI installs ruff from `requirements-dev.txt` instead of a second hard-coded version, so a dependabot bump of that file passes.
 - Fixed: `docs/cli.md` was missing the newest options, and the `docs` targets were not declared phony.
 
 ## 2026-12-28: one front door for the tools, more of the data as files, and a bigger API

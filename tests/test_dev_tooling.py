@@ -53,7 +53,9 @@ def test_the_dev_requirements_are_pinned_and_ci_lints_with_the_same_ruff():
     pins = dict(line.split("==") for line in (ROOT / "requirements-dev.txt").read_text().splitlines()
                 if line and not line.startswith("#"))
     assert set(pins) == {"ruff", "pytest-cov"}
-    assert f"ruff=={pins['ruff']}" in (ROOT / ".github" / "workflows" / "ci.yml").read_text()
+    ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
+    # CI installs the pins from the file, so a dependabot bump of requirements-dev.txt cannot leave CI on another ruff
+    assert "pip install -r requirements-dev.txt" in ci and "ruff==" not in ci
 
 
 def test_demo_check_builds_the_sample_site_then_runs_the_site_check_on_it():
