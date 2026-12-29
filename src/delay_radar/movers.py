@@ -1,6 +1,6 @@
 """Which readings moved most in the last three hours: the biggest risers and the biggest fallers on the board.
 
-    python -m delay_radar.movers [site url or folder]
+    python -m delay_radar.movers [site url or folder] [--n 5]
 
 Each airline at each hub has a departure and an arrival reading with a three-hour change in points
 (`change_3h` in `data.json`). This ranks those changes. A change of 0 never makes the list, and a ranking of
@@ -47,10 +47,28 @@ def render(data: dict, n: int = 3) -> str:
     return "\n".join(lines)
 
 
+def split_args(argv: list[str]) -> tuple[str, int]:
+    """(site, n) from `[site] [--n 5]`; n is 1 to 10. A bad option raises ValueError."""
+    args, n = list(argv), 3
+    if "--n" in args:
+        i = args.index("--n")
+        if i + 1 >= len(args) or not args[i + 1].isdigit() or not 1 <= int(args[i + 1]) <= 10:
+            raise ValueError("--n needs a whole number from 1 to 10")
+        n = int(args[i + 1])
+        del args[i:i + 2]
+    if len(args) > 1:
+        raise ValueError("at most one site")
+    return (args[0] if args else status.SITE), n
+
+
 def main(argv: list[str], get=status.fetch) -> int:
-    site = argv[0] if argv else status.SITE
     try:
-        print(render(get(site, "data.json")))
+        site, n = split_args(argv)
+    except ValueError as e:
+        print(f"{e}. Usage: python -m delay_radar.movers [site url or folder] [--n 5]", file=sys.stderr)
+        return 2
+    try:
+        print(render(get(site, "data.json"), n))
     except (OSError, ValueError, KeyError) as e:
         print(f"Could not read data.json from {site}: {type(e).__name__}", file=sys.stderr)
         return 1

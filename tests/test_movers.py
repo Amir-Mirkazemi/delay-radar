@@ -38,3 +38,14 @@ def test_main_prints_and_reports_a_bad_site(capsys):
         raise OSError("down")
     assert mv.main(["x"], get=broken) == 1
     assert "Could not read data.json from x: OSError" in capsys.readouterr().err
+
+
+def test_n_option_sets_how_many_and_bad_options_exit_2(capsys):
+    assert mv.split_args([]) == (mv.status.SITE, 3)
+    assert mv.split_args(["somewhere", "--n", "5"]) == ("somewhere", 5)
+    assert mv.main(["--n", "1"], get=lambda s, n: DATA) == 0
+    out = capsys.readouterr().out
+    assert out.count("points in 3 hours") == 2                    # one rise and one fall
+    for bad in (["--n"], ["--n", "0"], ["--n", "11"], ["--n", "x"], ["a", "b"]):
+        assert mv.main(bad, get=lambda s, n: DATA) == 2
+    assert "Usage: python -m delay_radar.movers" in capsys.readouterr().err
