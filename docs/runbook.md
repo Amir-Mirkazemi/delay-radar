@@ -50,6 +50,23 @@ above). The page comes back on the first build that scores it. `make site-check`
 `make digest` prints the hubs the published `data.json` has. The week on a hub page and in `data.json` is empty
 until the log has two days of runs, which is normal on a young log.
 
+## A hub's CSV or the JSON feed is missing or fails the check
+
+`hubs/<HUB>.csv` is written beside `hubs/<HUB>.json` from the same document, and `feed.json` beside `feed.xml` from
+the same board, so a missing one means the build did not finish rendering, not that a source failed. The check names
+the file ("hubs/ATL.csv is missing", "the first line should be hub,airline,..." or "feed.json is not a JSON Feed").
+Run `make demo-check` to reproduce it without a network: if the sample site passes, the code is fine and the failed
+run is about the data (see "The page looks old" above). A CSV with only its header line is normal for a hub with no
+logged readings yet.
+
+## What changed between two builds?
+
+Save `data.json` before a run (or take the published one), build again, then
+`python -m delay_radar diff old/data.json new/data.json`. It names each hub that changed band or moved 3 points or
+more, and each hub that appeared or vanished, which is the first thing to look at when a page "jumped".
+`python -m delay_radar hub SEA` prints one hub from the published page, and
+`python -m delay_radar week-report` writes the last seven days as Markdown from the log.
+
 ## Numbers look odd
 
 - `make what-if` shows what the model says for each hub under calm, fog, gusty and storm weather. A hub whose answer does not move is a hint that its weather input is stuck.
