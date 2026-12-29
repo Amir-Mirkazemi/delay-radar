@@ -19,7 +19,7 @@ def written(folder: Path) -> set[str]:
     for p in folder.rglob("*"):
         if p.is_file():
             rel = p.relative_to(folder).as_posix()
-            names.add(re.sub(r"^hubs/[A-Z]{3}\.(html|json)$", r"hubs/<HUB>.\1", rel))
+            names.add(re.sub(r"^hubs/[A-Z]{3}\.(html|json|csv)$", r"hubs/<HUB>.\1", rel))
     return names
 
 

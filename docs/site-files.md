@@ -10,6 +10,7 @@ if a page loads anything from another site or contains a script. The shape of th
 | `index.html` | The board: outlook, map, radar, readings, the last 24 hours and 7 days, what-if table, how the model reacts, how far to trust it, questions | People |
 | `hubs/<HUB>.html` | One page per hub (for example `hubs/ATL.html`): that hub's readings, weather, usual, the last day with a table behind it, the week, what-if answers and the other hubs | People, search engines |
 | `hubs/<HUB>.json` | The same hub as data: airlines, what-if, usual, week and the day's readings | Scripts, the API |
+| `hubs/<HUB>.csv` | The same hub's last day of readings as a table: one row per airline, direction and half hour | Spreadsheets |
 | `data.json` | The whole board as data, including the outlook sentence and the weekly summary | Scripts, the API, the pages |
 | `data.csv` | The board as a table, one row per airline, hub and direction | Spreadsheets |
 | `history.json` | The last day of logged readings for every hub, airline and direction | Scripts |

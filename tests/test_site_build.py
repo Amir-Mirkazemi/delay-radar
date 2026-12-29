@@ -308,7 +308,8 @@ def test_a_build_writes_a_page_beside_each_hub_file(tmp_path):
            "airports": {"ATL": {"city": "Atlanta", "lat": 33.6, "lon": -84.4},
                         "SEA": {"city": "Seattle", "lat": 47.4, "lon": -122.3}}}
     sb.build(scored(), cfg, LIVE, PIPE, tmp_path, commit="abc1234")
-    assert sorted(p.name for p in (tmp_path / "hubs").iterdir()) == ["ATL.html", "ATL.json", "SEA.html", "SEA.json"]
+    assert sorted(p.name for p in (tmp_path / "hubs").iterdir()) == [
+        "ATL.csv", "ATL.html", "ATL.json", "SEA.csv", "SEA.html", "SEA.json"]
     page = (tmp_path / "hubs" / "SEA.html").read_text()
     assert "<h1>Seattle (SEA)</h1>" in page and "Delta" not in page and "abc1234" in page
 
@@ -349,3 +350,20 @@ def test_read_week_summarizes_the_log_and_gives_nothing_for_a_missing_or_unreada
     assert sb.read_week(tmp_path / "nope.csv") == []
     (tmp_path / "bad.csv").write_text("not,a,log\n1,2,3\n")
     assert sb.read_week(tmp_path / "bad.csv") == []
+
+
+def test_each_hub_gets_a_csv_of_its_readings_beside_its_json(tmp_path):
+    cfg = {"airlines": [{"name": "Delta", "hub": "ATL"}],
+           "airports": {"ATL": {"city": "Atlanta", "lat": 33.6, "lon": -84.4}}}
+    sb.build(scored(), cfg, LIVE, PIPE, tmp_path)
+    lines = (tmp_path / "hubs" / "ATL.csv").read_text().splitlines()
+    assert lines[0] == "hub,airline,direction,time_utc,risk_pct"
+    assert all(line.startswith("hub") or line.startswith("ATL,Delta,") for line in lines)
+
+
+def test_hub_csv_is_header_only_for_a_hub_with_no_series():
+    from delay_radar import site_data
+    assert site_data.hub_csv({"hub": "ATL", "series": []}) == "hub,airline,direction,time_utc,risk_pct\n"
+    doc = {"hub": "ATL", "series": [{"airline": "Delta", "direction": "arrival",
+                                      "readings": [{"time_utc": "2026-12-28T05:00:00Z", "risk_pct": 12}]}]}
+    assert site_data.hub_csv(doc).splitlines()[1] == "ATL,Delta,arrival,2026-12-28T05:00:00Z,12"

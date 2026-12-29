@@ -152,6 +152,7 @@ def build(scored: pd.DataFrame, cfg: dict, live_metrics: dict, pipeline_metrics:
              "quality.json": json.dumps(quality_doc, indent=1),
              **{n: json.dumps(d, separators=(",", ":")) for n, d in hubs.items()},
              **{n.replace(".json", ".html"): site_hub.render(data, d, commit) for n, d in hubs.items()},
+             **{n.replace(".json", ".csv"): site_data.hub_csv(d) for n, d in hubs.items()},
              "index.html": site_render.render(data, commit, quality_doc),
              "404.html": site_render.render_404(data.get("hubs")),
              "feed.xml": site_render.render_feed(data),

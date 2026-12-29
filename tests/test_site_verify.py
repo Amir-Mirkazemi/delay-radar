@@ -86,6 +86,7 @@ def test_links_to_files_on_the_site_must_point_at_real_files(tmp_path):
     (folder / "hubs").mkdir()
     (folder / "hubs" / "ATL.json").write_text("{}")
     (folder / "hubs" / "ATL.html").write_text(HUB_PAGE)
+    (folder / "hubs" / "ATL.csv").write_text("hub\n")
     assert v.problems(folder) == []
 
 
@@ -98,6 +99,7 @@ def with_hub(folder, page=HUB_PAGE, json_too=True):
     (folder / "hubs" / "ATL.html").write_text(page)
     if json_too:
         (folder / "hubs" / "ATL.json").write_text("{}")
+        (folder / "hubs" / "ATL.csv").write_text("hub\n")
     return folder
 
 
@@ -144,3 +146,9 @@ def test_the_ok_line_counts_hub_pages_and_says_nothing_extra_without_any(tmp_pat
     (folder / "hubs" / "SEA.html").write_text(HUB_PAGE)
     (folder / "hubs" / "SEA.json").write_text("{}")
     assert v.ok_line(folder).endswith("(2 hub pages).")
+
+
+def test_a_hub_json_without_its_csv_is_reported(tmp_path):
+    folder = with_hub(site(tmp_path))
+    (folder / "hubs" / "ATL.csv").unlink()
+    assert "hubs/ATL.csv is missing (hubs/ATL.json exists)" in v.problems(folder)

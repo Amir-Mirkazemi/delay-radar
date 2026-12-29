@@ -106,6 +106,8 @@ def problems(folder: Path = OUT) -> list[str]:
         out.append(f"hubs/{code}.html is missing (hubs/{code}.json exists)")
     for code in sorted(pages - {h.stem for h in hubs}):
         out.append(f"hubs/{code}.html has no hubs/{code}.json beside it")
+    sheets = {h.stem for h in (folder / "hubs").glob("*.csv")} if (folder / "hubs").is_dir() else set()
+    out += [f"hubs/{code}.csv is missing (hubs/{code}.json exists)" for code in sorted({h.stem for h in hubs} - sheets)]
     for code in sorted(pages):
         out += check_page((folder / "hubs" / f"{code}.html").read_text(), folder / "hubs", f"hubs/{code}.html")
     return out

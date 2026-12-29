@@ -401,6 +401,20 @@ def board_csv(data: dict) -> str:
     return out.getvalue()
 
 
+HUB_CSV_COLUMNS = ["hub", "airline", "direction", "time_utc", "risk_pct"]
+
+
+def hub_csv(doc: dict) -> str:
+    """One hub's last day of readings as a CSV (hubs/<HUB>.csv), oldest first, for a spreadsheet."""
+    out = io.StringIO()
+    w = csv.writer(out, lineterminator="\n")
+    w.writerow(HUB_CSV_COLUMNS)
+    for s in doc.get("series") or []:
+        for r in s["readings"]:
+            w.writerow([doc["hub"], s["airline"], s["direction"], r["time_utc"], r["risk_pct"]])
+    return out.getvalue()
+
+
 BADGE_COLORS = {"Low": "brightgreen", "Moderate": "yellow", "High": "red"}
 
 
