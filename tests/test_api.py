@@ -507,3 +507,16 @@ def test_every_answer_points_at_the_docs_and_the_machine_readable_description(cl
         link = client.get(path).headers["link"]
         assert '</docs>; rel="service-doc"' in link and '</openapi.json>; rel="service-desc"' in link
     assert client.get("/docs").status_code == 200 and client.get("/openapi.json").status_code == 200
+
+
+def test_streaks_are_an_empty_list_when_the_board_has_none(client, tmp_path):
+    (tmp_path / "data.json").write_text(json.dumps({k: v for k, v in DATA.items() if k != "streaks"}))
+    api._cache.clear()
+    body = client.get("/v1/streaks").json()
+    assert body["streaks"] == [] and body["generated_at_utc"] == DATA["generated_at_utc"]
+
+
+def test_the_movers_count_is_checked_and_defaults_to_a_short_list(client):
+    assert client.get("/v1/movers?n=0").status_code == 422
+    assert client.get("/v1/movers?n=abc").status_code == 422
+    assert client.get("/v1/movers").status_code == 200
