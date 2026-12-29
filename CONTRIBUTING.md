@@ -57,6 +57,9 @@ Docker image.
 - **A new command-line tool** is one module with a `main` and a docstring whose first line says what it does. Add
   it to `COMMANDS` in `src/delay_radar/__main__.py` so `python -m delay_radar` lists it (a test checks the list is
   alphabetical and every entry runs), and name the module in `docs/architecture.md`.
+- **Not sure which generated doc is stale?** `make docs` rewrites `docs/openapi.json`, `docs/cli.md` and
+  `docs/data-files.md` in one go; then `git diff docs` shows what changed. Run it before you push a change to a tool,
+  an endpoint or a data file.
 - **A new module** under `src/delay_radar` must be named in `docs/architecture.md`; a test checks.
 - **A choice that shapes the project** gets a short record in [docs/decisions](docs/decisions/README.md).
 - **After retraining the model**, run `python -m delay_radar.registry` (training does it for you) so the

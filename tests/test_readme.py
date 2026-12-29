@@ -97,3 +97,7 @@ def test_the_readme_explains_streaks_and_links_the_decision_that_exists():
     assert "**How long has a hub been High?**" in text and "/v1/streaks" in text
     assert (ROOT / "docs" / "decisions" / "0015-a-gap-in-the-log-ends-a-streak.md").exists()
     assert "(docs/decisions/0015-a-gap-in-the-log-ends-a-streak.md)" in text
+
+
+def test_the_readme_links_the_hub_page_guide():
+    assert "(docs/reading-a-hub-page.md)" in (ROOT / "README.md").read_text()

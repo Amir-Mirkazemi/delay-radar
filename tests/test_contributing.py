@@ -57,3 +57,9 @@ def test_the_guide_explains_how_to_add_a_command_and_the_file_it_names_exists():
     text = (root / "CONTRIBUTING.md").read_text()
     assert "**A new command-line tool**" in text and "COMMANDS" in text
     assert "COMMANDS" in (root / "src" / "delay_radar" / "__main__.py").read_text()
+
+
+def test_contributing_points_at_make_docs_for_stale_generated_docs():
+    from pathlib import Path
+    text = (Path(__file__).resolve().parents[1] / "CONTRIBUTING.md").read_text()
+    assert "`make docs`" in text and "docs/cli.md" in text
