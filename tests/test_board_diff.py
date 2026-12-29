@@ -79,3 +79,10 @@ def test_the_render_adds_a_line_when_the_number_of_hubs_in_each_band_changed():
     same_bands = bd.render(board("a", ATL=10, SEA=20), board("b", ATL=12, SEA=21))
     assert "Hubs by band" not in same_bands
     assert "Hubs by band" not in bd.render({}, new)                       # nothing to compare with
+
+
+def test_band_counts_always_has_the_three_bands_in_order_and_adds_up():
+    from delay_radar import board_diff as bd
+    assert list(bd.band_counts({})) == ["Low", "Moderate", "High"] and sum(bd.band_counts({}).values()) == 0
+    board = {"hubs": [{"level": "High"}, {"level": "Low"}, {"level": "High"}]}
+    assert bd.band_counts(board) == {"Low": 1, "Moderate": 0, "High": 2}
