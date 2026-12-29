@@ -8,6 +8,7 @@
 | [lineage.md](lineage.md) | Where each number on the page comes from |
 | [data-files.md](data-files.md) | The shape of each published JSON file (generated) |
 | [site-files.md](site-files.md) | Every file the site publishes |
+| [cli.md](cli.md) | Every command-line tool and how to run it (generated) |
 | [api.md](api.md) | The read-only API, with [openapi.json](openapi.json) |
 | [model-card.md](model-card.md) | What the model is, what it is for and its limits |
 | [warehouse.md](warehouse.md) | The DuckDB and dbt tables (generated) |

@@ -49,6 +49,7 @@ flowchart LR
 - `src/delay_radar/scenarios.py` asks the same model the same question under made-up weather.
 - `src/delay_radar/__main__.py` is the front door: `python -m delay_radar <command>` runs any of the tools below by a short name and lists them when run with none.
 - `src/delay_radar/digest.py` prints the board as plain text (the outlook, a line per hub, the highest and calmest readings) from the published data.json.
+- `src/delay_radar/cli_reference.py` writes `docs/cli.md`, the list of tools with their usage lines, from the front door's own table.
 - `src/delay_radar/completion.py` prints a bash or zsh completion script built from the front door's own table of tools.
 - `src/delay_radar/streaks.py` says how long each hub has been in its current band, from the log (a gap over 90 minutes ends a streak).
 - `src/delay_radar/movers.py` ranks the biggest three-hour rises and falls among the board's readings.

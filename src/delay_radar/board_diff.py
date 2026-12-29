@@ -1,5 +1,6 @@
-"""What changed between two copies of the board? Reads two `data.json` files (or sites) and prints each hub that
-moved a band or by 3 points or more.
+"""What changed between two copies of the board? Which hubs moved a band or 3 points
+
+Reads two `data.json` files (or sites) and prints each hub that moved a band or by 3 points or more.
 
     python -m delay_radar.board_diff OLD NEW [--json]   # each a data.json path, a site folder or a site url
 

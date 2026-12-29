@@ -83,6 +83,9 @@ runs:  ## Compare past training runs (ARGS=changes shows what changed; ARGS="mlf
 openapi:  ## Rewrite docs/openapi.json from the API code (a test fails when it is out of date)
 	$(PY) -m delay_radar.api
 
+cli-docs:  ## Rewrite docs/cli.md from the table of tools (a test fails when it is out of date)
+	$(PY) -m delay_radar.cli_reference
+
 api:  ## Run the read-only HTTP API on http://localhost:8000 (docs at /docs; needs requirements-api.txt)
 	$(PY) -m uvicorn delay_radar.api:app --port 8000 --reload
 
