@@ -371,6 +371,42 @@
         "title": "Incidents",
         "type": "object"
       },
+      "Index": {
+        "properties": {
+          "api_version": {
+            "title": "Api Version",
+            "type": "string"
+          },
+          "docs": {
+            "title": "Docs",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "openapi": {
+            "title": "Openapi",
+            "type": "string"
+          },
+          "start_here": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Start Here",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "api_version",
+          "docs",
+          "openapi",
+          "start_here"
+        ],
+        "title": "Index",
+        "type": "object"
+      },
       "ModelInfo": {
         "properties": {
           "accuracy": {
@@ -1002,6 +1038,27 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/": {
+      "get": {
+        "operationId": "index__get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Index"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Where to start: the docs and the main endpoints",
+        "tags": [
+          "status"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "health_health_get",

@@ -11,6 +11,7 @@ weather-only model. It is a gauge, not a verdict for one flight.
 
 | Path | What it answers |
 | --- | --- |
+| `/` | Where to start: the docs link and the main endpoints. |
 | `/livez` | Is this process up? Reads nothing. |
 | `/health` | Is the data behind the numbers healthy? |
 | `/v1/summary` | The outlook sentence, the network average and the highest reading. |

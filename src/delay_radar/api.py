@@ -140,6 +140,14 @@ class Airlines(BaseModel):
     airlines: list[AirlineReading]
 
 
+class Index(BaseModel):
+    name: str
+    api_version: str
+    docs: str
+    openapi: str
+    start_here: list[str]
+
+
 class Version(BaseModel):
     api_version: str
     data_schema_version: int
@@ -307,6 +315,12 @@ def fetch(name: str):
         raise HTTPException(503, f"Could not read {name}: {type(e).__name__}") from e
     _cache[name] = (now, value)
     return value
+
+
+@app.get("/", response_model=Index, tags=["status"], summary="Where to start: the docs and the main endpoints")
+def index():
+    return {"name": "Delay Radar API", "api_version": app.version, "docs": "/docs", "openapi": "/openapi.json",
+            "start_here": ["/v1/summary", "/v1/hubs?sort=risk", "/v1/compare?hubs=ATL,SEA", "/health"]}
 
 
 @app.get("/livez", tags=["status"], summary="Is this process up? (reads nothing, for container health checks)")
