@@ -1,0 +1,41 @@
+name: A number looks wrong
+description: A hub's reading, the week, the usual comparison or a file does not match what the weather or the docs say
+labels: [data]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A risk is the model's chance that a typical flight of one airline is 15+ minutes late, from weather only.
+        It does not know about crews, aircraft or air-traffic delays, so "my flight was late and it said Low" is
+        not a bug. A number that contradicts the weather, a stuck value or a file that disagrees with the page is.
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did you see it?
+      options:
+        - The board page
+        - A hub page
+        - data.json or a hub JSON or CSV file
+        - The API
+        - The terminal tools
+    validations:
+      required: true
+  - type: input
+    id: hub
+    attributes:
+      label: Hub (3-letter code)
+      placeholder: SEA
+  - type: input
+    id: build-time
+    attributes:
+      label: Build time shown on the page (UTC)
+      description: The "Updated ..." line, or generated_at_utc in the file.
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What did you see, and what did you expect?
+      description: Paste the number and, if you can, the weather you compared it with.
+    validations:
+      required: true

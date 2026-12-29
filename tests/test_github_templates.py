@@ -64,3 +64,18 @@ def test_security_policy_names_the_checks_it_claims_exist():
     assert "Report a vulnerability" in text
     assert (ROOT / "src" / "delay_radar" / "site_verify.py").exists() and "site_verify" in text
     assert "SHA-256" in text and (ROOT / "src" / "delay_radar" / "registry.py").exists()
+
+
+def test_data_looks_wrong_form_is_valid_and_asks_for_the_build_time():
+    form = yaml.safe_load((TEMPLATES / "data_looks_wrong.yml").read_text())
+    assert form["name"] and form["description"] and form["labels"] == ["data"]
+    ids = [b["id"] for b in form["body"] if "id" in b]
+    assert len(ids) == len(set(ids)) and {"where", "build-time", "what-happened"} <= set(ids)
+    for b in form["body"]:
+        assert b["type"] in {"markdown", "textarea", "input", "dropdown", "checkboxes"}
+        if b["type"] != "markdown":
+            assert b["attributes"]["label"]
+        if b["type"] == "dropdown":
+            assert len(b["attributes"]["options"]) >= 2
+    required = {b["id"] for b in form["body"] if b.get("validations", {}).get("required")}
+    assert {"where", "build-time", "what-happened"} <= required
