@@ -359,3 +359,11 @@ def test_usual_and_what_if_come_from_the_hub_file_and_are_404_when_absent(client
     assert what_if["scenarios"] == [{"key": "fog", "label": "Dense fog", "pct": 30, "level": "High", "change": 9}]
     assert "not a forecast" in what_if["note"]
     assert client.get("/v1/hubs/A1B/usual").status_code == 422
+
+
+def test_a_503_says_when_to_try_again_and_a_404_does_not(client, tmp_path):
+    (tmp_path / "data.json").write_text("not json")
+    api._cache.clear()
+    r = client.get("/v1/hubs")
+    assert r.status_code == 503 and r.headers["retry-after"] == "60" and r.headers["cache-control"] == "no-store"
+    assert "retry-after" not in client.get("/v1/hubs/ZZZ").headers

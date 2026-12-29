@@ -243,6 +243,8 @@ async def cache_header(request, call_next):
         return out
     if response.status_code >= 400:
         response.headers["Cache-Control"] = "no-store"
+    if response.status_code == 503:
+        response.headers["Retry-After"] = str(TTL_SECONDS)       # the server-side cache is the soonest it can differ
     return response
 
 
