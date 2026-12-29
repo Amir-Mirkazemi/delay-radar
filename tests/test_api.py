@@ -435,3 +435,16 @@ def test_hours_keeps_only_the_newest_readings_measured_from_the_latest_one(clien
     assert kept("?hours=24") == times
     assert client.get("/v1/hubs/ATL/readings?hours=0").status_code == 422
     assert client.get("/v1/hubs/ATL/readings?hours=25").status_code == 422
+
+
+def test_compare_with_five_hubs_and_ties_and_the_order_asked(client, tmp_path):
+    hubs = [{"hub": h, "city": h, "pct": p, "level": "Moderate"} for h, p in
+            [("ATL", 20), ("DFW", 20), ("IAH", 25), ("LAS", 5), ("SEA", 5)]]
+    (tmp_path / "data.json").write_text(json.dumps({**DATA, "hubs": hubs}))
+    api._cache.clear()
+    body = client.get("/v1/compare?hubs=SEA,LAS,IAH,DFW,ATL").json()
+    assert [h["hub"] for h in body["hubs"]] == ["SEA", "LAS", "IAH", "DFW", "ATL"]
+    assert body["highest"] == "IAH" and body["spread_pts"] == 20
+    assert body["lowest"] == "SEA"                                      # a tie at the bottom goes to the later code
+    assert client.get("/v1/compare?hubs=ATL,DFW,IAH,LAS,SEA,ABQ").status_code == 422      # six is one too many
+    assert client.get("/v1/compare?hubs=ATL,DFW,IAH,LAS,SEA,ATL").status_code == 200     # a repeat is not a sixth
