@@ -2,8 +2,11 @@ import importlib
 import tomllib
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 PYPROJECT = ROOT / "pyproject.toml"
+pytestmark = pytest.mark.skipif(not PYPROJECT.exists(), reason="repo-only files are not in the Docker image")
 
 
 def load():
