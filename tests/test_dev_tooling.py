@@ -69,3 +69,12 @@ def test_ci_has_a_demo_site_job_that_builds_and_checks_the_sample_site():
     runs = " ".join(s.get("run", "") for s in job["steps"])
     assert "delay_radar.demo site/demo" in runs and "delay_radar.site_verify site/demo" in runs
     assert job["timeout-minutes"] <= 20
+
+
+def test_make_docs_regenerates_every_generated_doc_that_needs_no_network():
+    make = (ROOT / "Makefile").read_text()
+    assert re.search(r"^docs: openapi cli-docs data-docs\s+##", make, re.M)
+    assert "$(PY) -m delay_radar.contracts" in make.split("data-docs:", 1)[1].split("\n\n", 1)[0]
+    attrs = (ROOT / ".gitattributes").read_text()
+    for generated in ("docs/openapi.json", "docs/cli.md", "docs/data-files.md"):
+        assert f"{generated} linguist-generated=true" in attrs

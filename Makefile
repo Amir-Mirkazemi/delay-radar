@@ -83,6 +83,11 @@ runs:  ## Compare past training runs (ARGS=changes shows what changed; ARGS="mlf
 openapi:  ## Rewrite docs/openapi.json from the API code (a test fails when it is out of date)
 	$(PY) -m delay_radar.api
 
+data-docs:  ## Rewrite docs/data-files.md from the contracts (a test fails when it is out of date)
+	$(PY) -m delay_radar.contracts
+
+docs: openapi cli-docs data-docs  ## Rewrite every generated doc that needs no network: the OpenAPI file, the CLI list and the data files
+
 cli-docs:  ## Rewrite docs/cli.md from the table of tools (a test fails when it is out of date)
 	$(PY) -m delay_radar.cli_reference
 
