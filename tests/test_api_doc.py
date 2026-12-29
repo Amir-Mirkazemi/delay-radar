@@ -32,6 +32,7 @@ def test_the_example_calls_use_real_paths():
 
 
 def test_the_guide_names_the_headers_the_api_really_sends():
+    pytest.importorskip("fastapi")                  # the main CI job does not install the API packages
     from delay_radar import api
     text = (ROOT / "docs" / "api.md").read_text()
     for header in ("X-Request-ID", "ETag", "Cache-Control", "X-Content-Type-Options", "Retry-After"):
