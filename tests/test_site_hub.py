@@ -131,7 +131,7 @@ def test_the_hub_page_says_how_the_week_went_when_there_is_data():
     html = sh.render(data, {**docs["hubs/ATL.json"], "week": WEEK})
     assert "Over 6 days of readings, Atlanta averaged <b>11%</b>, peaked at <b>40%</b>" in html
     assert "spent <b>4%</b> of runs in the high band" in html
-    assert "calmest around 03:00 UTC and busiest around 18:00 UTC" in html
+    assert "calmest around 03:00 UTC (10 p.m. local) and busiest around 18:00 UTC (1 p.m. local)" in html
     assert problems(html) == []
 
 
@@ -160,3 +160,18 @@ def test_the_hub_page_offers_its_csv_in_the_head_and_the_footer():
     html = page("SEA")
     assert '<link rel="alternate" type="text/csv"' in html and 'href="SEA.csv"' in html and ">SEA.csv</a>" in html
     assert "ATL.csv" not in html
+
+
+def test_the_week_sentence_gives_each_hour_in_utc_and_on_the_hubs_own_clock():
+    data, docs = build_data()
+    doc = {**docs["hubs/SEA.json"], "week": {"days": 3, "runs": 72, "mean_pct": 20, "max_pct": 30,
+                                            "share_high_pct": 5, "calmest_hour_utc": 4, "busiest_hour_utc": 20}}
+    note = sh.week_note(doc)
+    assert "04:00 UTC (8 p.m. local)" in note and "20:00 UTC (noon local)" in note       # December: PST, UTC-8
+
+
+def test_an_unknown_hub_or_a_bad_date_falls_back_to_utc_only():
+    data, docs = build_data()
+    doc = docs["hubs/SEA.json"]
+    assert sh.hour_words(4, {**doc, "hub": "ZZZ"}) == "04:00 UTC"
+    assert sh.hour_words(4, {**doc, "generated_at_utc": "not a date"}) == "04:00 UTC"

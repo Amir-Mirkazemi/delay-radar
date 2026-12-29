@@ -4,8 +4,10 @@ The board answers "where is it bad right now". A hub page answers "what is going
 its readings, weather, what-if answers, how it compares with its usual, and the last 24 hours, with
 a table of every reading behind the strip. Like the board it is one file with inline CSS, no scripts
 and no outside requests, and every number on it is already in `data.json` and `hubs/<HUB>.json`."""
+from datetime import date
 from html import escape
 
+from delay_radar import localtime
 from delay_radar import site_data as sd
 from delay_radar import site_render as sr
 
@@ -68,16 +70,26 @@ def readings_table(doc: dict) -> str:
     return f'<details class="readings"><summary>Show every reading ({total})</summary>{tables}</details>'
 
 
+def hour_words(utc_hour: int, doc: dict) -> str:
+    """'04:00 UTC (8 p.m. local)'; just the UTC time when the hub's time zone is not known."""
+    stamp = doc["generated_at_utc"]
+    try:
+        day = date.fromisoformat(stamp[:10])
+    except ValueError:
+        return sr._hh(utc_hour)
+    local = localtime.local_clock(utc_hour, doc["hub"], day)
+    return sr._hh(utc_hour) + (f" ({local} local)" if local else "")
+
+
 def week_note(doc: dict) -> str:
     """The seven-day numbers for this hub in two plain sentences. Left out while the log is too young."""
     w = doc.get("week")
     if not w:
         return ""
-    hh = sr._hh
     return (f'<h2 id="week">The last 7 days</h2><p>Over {int(w["days"])} {"day" if w["days"] == 1 else "days"} of '
             f'readings, {escape(doc["city"])} averaged <b>{int(w["mean_pct"])}%</b>, peaked at <b>{int(w["max_pct"])}%</b> '
             f'and spent <b>{int(w["share_high_pct"])}%</b> of runs in the high band.</p>'
-            f'<p>It tends to be calmest around {hh(w["calmest_hour_utc"])} and busiest around {hh(w["busiest_hour_utc"])} '
+            f'<p>It tends to be calmest around {hour_words(w["calmest_hour_utc"], doc)} and busiest around {hour_words(w["busiest_hour_utc"], doc)} '
             '(the median reading at that hour).</p>')
 
 
