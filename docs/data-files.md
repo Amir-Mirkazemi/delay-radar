@@ -112,6 +112,12 @@ you need and ignore the rest. Inside a list, a path such as `board.departure.pct
 | `week.share_high_pct` | number from 0 to 100 |
 | `week.calmest_hour_utc` | number from 0 to 23 |
 | `week.busiest_hour_utc` | number from 0 to 23 |
+| `streaks` | list of objects |
+| `streaks.hub` | text |
+| `streaks.level` | one of Low, Moderate, High |
+| `streaks.pct` | number from 0 to 100 |
+| `streaks.since_utc` | text |
+| `streaks.hours` | number |
 | `calibration` | list of objects |
 | `calibration.predicted` | number from 0 to 100 |
 | `calibration.observed` | number from 0 to 100 |

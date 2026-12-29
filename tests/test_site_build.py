@@ -397,3 +397,12 @@ def test_hub_csv_ends_with_one_newline_and_uses_unix_line_endings():
     text = site_data.hub_csv({"hub": "ATL", "series": [{"airline": "A", "direction": "arrival",
                                                          "readings": [{"time_utc": "t", "risk_pct": 1}]}]})
     assert text.endswith("\n") and not text.endswith("\n\n") and "\r" not in text
+
+
+def test_read_streaks_reads_the_log_and_any_failure_gives_none(tmp_path):
+    from tests.test_streaks import log
+    path = tmp_path / "log.csv"
+    log(days=1, risk=lambda t: 0.40).assign(logged_at_utc=lambda d: d["logged_at_utc"].astype(str)).to_csv(path, index=False)
+    (row,) = sb.read_streaks(path)
+    assert row["hub"] == "ATL" and row["level"] == "High" and row["hours"] == 23.5
+    assert sb.read_streaks(tmp_path / "missing.csv") == []

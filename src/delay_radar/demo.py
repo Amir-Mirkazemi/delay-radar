@@ -69,7 +69,7 @@ def build(out: Path = OUT, now: datetime | None = None) -> Path:
         history = sb.read_history(now, log)
         live_metrics = json.loads((lm.MODELS / "live.json").read_text())
         sb.build(scored, cfg, live_metrics, None, out, now, history, sb.read_what_if(scored), None, None,
-                 sb.read_sensitivity(scored), sb.read_usual(log), log, week=sb.read_week(log))
+                 sb.read_sensitivity(scored), sb.read_usual(log), log, week=sb.read_week(log), streaks=sb.read_streaks(log))
     for name in ["index.html", "404.html", *sorted(f"hubs/{p.name}" for p in (out / "hubs").glob("*.html"))]:
         mark(out / name)                      # every page that shows invented numbers says so, not only the board
     (out / "DEMO.txt").write_text(NOTE)

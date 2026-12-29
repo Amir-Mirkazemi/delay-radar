@@ -50,6 +50,9 @@ PER_FLIGHT_BLOCK = {"accuracy": NUM, "always_on_time": NUM, "simple_rule": Maybe
 WEEK_FIELDS = {"days": INT, "runs": INT, "mean_pct": PCT, "max_pct": PCT, "share_high_pct": PCT,
                "calmest_hour_utc": Range(0, 23), "busiest_hour_utc": Range(0, 23)}
 
+# How long each hub has been in its current band, from the page's own log (streaks.py).
+STREAK_FIELDS = {"level": LEVEL, "pct": PCT, "since_utc": STR, "hours": NUM}
+
 DATA = {
     "schema_version": OneOf((1,)),
     "generated_at_utc": STR,
@@ -76,6 +79,7 @@ DATA = {
                            "points": ListOf({"x": Range(-1000, 1000000), "pct": PCT})}),
     "usual": ListOf({"hub": STR, "now_pct": PCT, "usual_pct": PCT, "days": INT, "change": INT, "word": STR}),
     "week": ListOf({"hub": STR, **WEEK_FIELDS}),
+    "streaks": ListOf({"hub": STR, **STREAK_FIELDS}),
     "calibration": ListOf({"predicted": PCT, "observed": PCT, "n": INT}),
     "calibration_gap": Maybe(Range(0, 100)),
     "per_flight": Maybe({"data_to": STR, "rows": INT,

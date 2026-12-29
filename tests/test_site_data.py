@@ -59,7 +59,7 @@ def test_per_flight_numbers_and_missing_baseline():
 def test_assemble_has_every_section():
     d = sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08T18:00:00Z")
     assert set(d) == {"schema_version", "generated_at_utc", "board", "highest", "bands", "missing", "live_model", "network", "hubs", "conditions", "day_strip",
-                    "scenarios", "sensitivity", "usual", "week", "calibration", "calibration_gap", "per_flight", "outlook"}
+                    "scenarios", "sensitivity", "usual", "week", "streaks", "calibration", "calibration_gap", "per_flight", "outlook"}
     assert d["live_model"]["auc"] == 0.725
 
 
@@ -660,3 +660,9 @@ def test_each_hub_file_carries_a_one_line_summary_of_its_highest_reading():
     assert docs["hubs/SEA.json"]["summary"] == "Seattle is in the high band: the highest reading is 34% (Alaska, departures)."
     assert docs["hubs/ATL.json"]["summary"].startswith("Atlanta is in the low band: the highest reading is 13% (Delta, arrivals)")
     assert sd.hub_sentence("Nowhere", "Low", []) == "Nowhere has no current reading."
+
+
+def test_streaks_pass_through_assemble_and_default_to_an_empty_list():
+    rows = [{"hub": "ATL", "level": "Low", "pct": 9, "since_utc": "2026-12-29 10:00", "hours": 2.5}]
+    assert sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08T18:00:00Z", streaks=rows)["streaks"] == rows
+    assert sd.assemble(scored(), AIRLINES, LIVE, PIPE, "2026-12-08T18:00:00Z")["streaks"] == []

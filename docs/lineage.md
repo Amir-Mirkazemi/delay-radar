@@ -12,6 +12,7 @@ this says where to start looking. The shape of each file is in `docs/data-files.
 | `scenarios` | The saved model, asked about made-up weather | `src/delay_radar/scenarios.py` |
 | `sensitivity` | The saved model, one weather input changed at a time | `src/delay_radar/sensitivity.py` |
 | `usual` | The whole prediction log, same UTC hour on earlier days | `src/delay_radar/usual.py` |
+| `streaks` | How long each hub has been in its current band: the band, the reading, when the streak began and how many hours it has lasted (a gap over 90 minutes between runs ends it) | `src/delay_radar/streaks.py` |
 | `week` | The last seven days of the prediction log: each hub's average, peak, time spent high and calmest and busiest hours | `src/delay_radar/weekly.py` |
 | `outlook` | The hubs in `hubs`, worded as one sentence about the worst band present | `src/delay_radar/site_data.py` |
 | `live_model`, `calibration`, `calibration_gap` | `models/live.json`, saved when the model was last trained on past flights | `src/delay_radar/live_model.py` |

@@ -316,7 +316,8 @@ def per_flight(pipeline_metrics: dict | None) -> dict | None:
 def assemble(scored: pd.DataFrame, airlines: list[dict], live_metrics: dict,
              pipeline_metrics: dict | None, generated_at_utc: str, history: dict | None = None,
              airports: dict | None = None, scenarios: list | None = None,
-             sensitivity: list | None = None, usual: list | None = None, week: list | None = None) -> dict:
+             sensitivity: list | None = None, usual: list | None = None, week: list | None = None,
+             streaks: list | None = None) -> dict:
     rows = board(scored, airlines, history)
     shown = {r["airline"] for r in rows}
     hubs = hub_summary(rows, airports)
@@ -340,6 +341,7 @@ def assemble(scored: pd.DataFrame, airlines: list[dict], live_metrics: dict,
             "sensitivity": sensitivity or [],
             "usual": usual or [],
             "week": week or [],
+            "streaks": streaks or [],
             "calibration": calibration(live_metrics),
             "calibration_gap": calibration_gap(live_metrics.get("reliability", [])),
             "per_flight": per_flight(pipeline_metrics)}
