@@ -17,7 +17,7 @@ from delay_radar.config import log_path
 
 
 def _clock(utc_hour: int, hub: str, on: date) -> str:
-    local = localtime.local_clock(utc_hour, hub, on)
+    local = localtime.local_label(utc_hour, hub, on)
     return f"{utc_hour:02d}:00 UTC" + (f" ({local})" if local else "")
 
 

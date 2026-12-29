@@ -12,7 +12,7 @@ def test_the_note_has_a_row_per_hub_and_names_the_calmest_and_busiest():
     assert note.startswith("# Delay Radar, last 7 days (to 2026-12-13)")
     assert "| ATL | 3 | 10% | 10% | 0% |" in note and "| SEA | 3 |" in note
     assert "ATL was the calmest hub on average (10%) and SEA the busiest (21%)" in note
-    assert "18:00 UTC (10 a.m.)" in note                              # SEA, December: UTC-8
+    assert "18:00 UTC (10 a.m. PST)" in note                              # SEA, December: UTC-8
 
 
 def test_a_young_log_says_so_instead_of_printing_an_empty_table():
