@@ -4,16 +4,16 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "delay-radar"
-version = "0.1.0"
 description = "Predicts whether a flight at a major US hub will be 15+ minutes late, and publishes a live risk page."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
-dynamic = ["dependencies", "optional-dependencies"]
+dynamic = ["version", "dependencies", "optional-dependencies"]
 
 [project.scripts]
 delay-radar = "delay_radar.__main__:main"
 
 [tool.setuptools.dynamic]
+version = { attr = "delay_radar.__version__" }
 dependencies = { file = ["requirements.txt"] }
 
 # `pip install -e ".[api]"` and so on: the same pinned files the Makefile and CI use, never a second list.

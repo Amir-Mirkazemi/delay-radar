@@ -66,3 +66,13 @@ def test_the_package_builds_metadata_with_the_extras(tmp_path):
     assert out.returncode == 0, out.stderr[-400:]
     info = next(tmp_path.glob("*.egg-info/requires.txt")).read_text()
     assert "[api]" in info and "[warehouse]" in info and "[dev]" in info
+
+
+def test_the_version_is_written_once_in_the_package_and_read_from_there():
+    import re
+
+    import delay_radar
+    doc = load()
+    assert "version" not in doc["project"] and "version" in doc["project"]["dynamic"]
+    assert doc["tool"]["setuptools"]["dynamic"]["version"] == {"attr": "delay_radar.__version__"}
+    assert re.fullmatch(r"\d+\.\d+\.\d+", delay_radar.__version__)
