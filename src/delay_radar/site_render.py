@@ -771,6 +771,7 @@ def render(data: dict, commit: str | None = None, quality: dict | None = None) -
 <link rel="icon" href="{FAVICON}">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="alternate" type="application/atom+xml" title="Delay Radar: band changes" href="feed.xml">
+<link rel="alternate" type="application/feed+json" title="Delay Radar: band changes (JSON Feed)" href="feed.json">
 <link rel="alternate" type="application/json" title="Today's readings" href="data.json">
 <style>{CSS}</style></head>
 <body><a class="skip" href="#board">Skip to the delay board</a>
