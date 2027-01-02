@@ -919,3 +919,13 @@ logged_at_utc,hub,airline,direction,local_date,local_hour,risk,faa_program
 2027-01-02T00:07:17Z,LAS,Southwest,arrival,2027-01-01,16,0.393,True
 2027-01-02T00:07:17Z,SEA,Alaska,departure,2027-01-01,16,0.234,False
 2027-01-02T00:07:17Z,SEA,Alaska,arrival,2027-01-01,16,0.186,False
+2027-01-02T06:08:55Z,ATL,Delta,departure,2027-01-02,1,0.108,False
+2027-01-02T06:08:55Z,ATL,Delta,arrival,2027-01-02,1,0.184,False
+2027-01-02T06:08:55Z,DFW,American,departure,2027-01-02,0,0.256,False
+2027-01-02T06:08:55Z,DFW,American,arrival,2027-01-02,0,0.255,False
+2027-01-02T06:08:55Z,IAH,United,departure,2027-01-02,0,0.117,False
+2027-01-02T06:08:55Z,IAH,United,arrival,2027-01-02,0,0.17,False
+2027-01-02T06:08:55Z,LAS,Southwest,departure,2027-01-01,22,0.531,False
+2027-01-02T06:08:55Z,LAS,Southwest,arrival,2027-01-01,22,0.484,False
+2027-01-02T06:08:55Z,SEA,Alaska,departure,2027-01-01,22,0.192,False
+2027-01-02T06:08:55Z,SEA,Alaska,arrival,2027-01-01,22,0.223,False
